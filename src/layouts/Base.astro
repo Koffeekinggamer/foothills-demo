@@ -51,7 +51,7 @@ const NAV_ALIAS: Record<string, string> = { Benches: 'Dining', Visit: 'About' };
 const current = NAV_ALIAS[nav] ?? nav;
 const menuImgs = await Promise.all(MENUS.map(async (m) => m.img ? (await getImage({ src: img(m.img[0]), width: 480, format: 'webp' })).src : null));
 const FOOT: [string, MenuLink[]][] = [
-  ['Shop', [...ROOMS.map((r) => [r.label, `/collections/${r.handle}`] as MenuLink), ['Live edge', '/pages/live-edge-furniture'], ['Custom cabinetry', '/pages/cabinetry-page'], ['December sale', '/pages/21st-anniversary-sale']]],
+  ['Shop', [...ROOMS.map((r) => [r.label, `/collections/${r.handle}`] as MenuLink), ['Live edge', '/pages/live-edge-furniture'], ['Custom cabinetry', '/pages/cabinetry-page']]],
   ['Customize', [['Customization options', '/pages/customize'], ['Wood species', '/pages/wood-species-guide'], ['Wood finishes', '/pages/wood-finishes'], ['Hardware', '/pages/hardware'], ['Fabrics & leathers', '/pages/leather-fabric-upholstery-options'], ['Outdoor colors', '/pages/poly-outdoor-furniture-colors']]],
   ['About', [['Our story', '/pages/our-story'], ['Our team', '/pages/our-team'], ['Our difference', '/pages/why-foothills-amish-furniture'], ['Our services', '/pages/our-services'], ['Craftsmanship', '/pages/craftsmanship'], ['Reviews', '/pages/reviews-testimonials'], ['Careers', '/pages/careers']]],
   ['Help', [['Contact & visit', '/pages/contact-us'], ['Book an appointment', '/pages/book'], ['FAQ', '/pages/faq'], ['Shipping & delivery', '/pages/shipping-delivery'], ['Payments & financing', '/pages/payments-financing'], ['Furniture care', '/pages/furniture-care'], ['Store policies', '/pages/our-policies']]],

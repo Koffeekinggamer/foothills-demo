@@ -23,7 +23,7 @@
 @media (min-width: 640px) { .announce__addr-long { display: inline; } .announce__addr-short { display: none; } }
 .announce__label-long { display: none; }
 @media (max-width: 389px) { .announce__inner--status { column-gap: var(--sp-3); } }
-@media (min-width: 1360px) { .announce__label-long { display: inline; } .announce__label-short { display: none; } }
+@media (min-width: 1280px) { .announce__label-long { display: inline; } .announce__label-short { display: none; } }
 
 /* Hours table */
 .hours-table { border-collapse: collapse; width: 100%; max-width: 22rem; font-size: var(--fs-small); }
