@@ -57,8 +57,8 @@ const metaDesc = /\bcouch(?:es)?\b/i.test(`${title} ${baseMetaDesc}`) && !/\bsof
   ? `${baseMetaDesc} Custom couches and sofas in fabric and leather.`
   : baseMetaDesc;
 const help = isBenches
-  ? { h: 'Matching a bench to your table?', p: 'Bring your table length and finish, or a photo. We’ll match wood, stain and size in the showroom, and most benches are built to order.' }
-  : { h: `Don’t see the one you have in mind?`, p: `This is a selection${sample ? ` of ${items.length} from our ${c.total} ${parent ? c.label.toLowerCase() : `${room.label.toLowerCase()} pieces`}` : ''}. Most pieces can be built in another wood, stain or size, and we can order from every builder’s full catalog. Bring a photo or a measurement.` };
+  ? { h: 'Matching a bench to your table?', p: 'We only show a small portion of what we offer in-store on our website. Bring your table length and finish, or a photo — we’ll match wood, stain and size in the showroom, and most benches are built to order.' }
+  : { h: `Don’t see the one you have in mind?`, p: `We only show a small portion of what we offer in-store on our website. Most pieces can be built in another wood, stain or size, and we can order from every builder’s full catalog. Bring a photo or a measurement.` };
 ---
 <Base title={`${title} | Foothills Amish Furniture`} description={metaDesc} path={`/collections/${c.handle}`} nav={isBenches ? 'Benches' : room.label} bodyClass="page-collection" lcp={{ name: heroImg, sizes: '(min-width:1024px) 560px, 100vw', widths: [400, 800, 1200] }} jsonld={[ld, crumbs]}>
 <div class="wrap">
