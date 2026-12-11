@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { ALL_ROUTES } from '../data/routes';
-// Demo sitemap: preview URLs on GitHub Pages. Every page is also noindex,nofollow, so this is for link checking only.
+// URLs follow astro.config site + base. The demo build stays on GitHub Pages.
+// PUBLIC_SITE_MODE=production switches this file to https://foothillsamishfurniture.com.
 export const GET: APIRoute = ({ site }) => {
   const base = (site?.origin ?? '') + import.meta.env.BASE_URL.replace(/\/$/, '');
   const urls = ALL_ROUTES.map((p) => `<url><loc>${base}${p === '/' ? '/' : p}</loc></url>`).join('');

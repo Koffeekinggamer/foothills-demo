@@ -14,6 +14,8 @@ import { withBase } from '../../data/url';
 import { PRODUCTS, COLLECTIONS, items as itemsOf, homeOf, woodLabel, type Piece } from '../../data/catalog';
 import { POOL } from '../../data/collhero';
 import { productLd } from '../../data/ld';
+import { builtImageSrc, onThisSite } from '../../data/media';
+import Honeypot from '../../components/Honeypot.astro';
 
 export function getStaticPaths() { return Object.values(PRODUCTS).map((p) => ({ params: { handle: p.handle }, props: { p } })); }
 const { p } = Astro.props as { p: Piece };
@@ -34,7 +36,8 @@ const pool = itemsOf(home.handle).filter((b) => b.handle !== p.handle);
 const related = pool.filter((b) => b.vendor === p.vendor).slice(0, 4);
 const more = [...pool.filter((b) => b.vendor !== p.vendor), ...itemsOf(room.handle).filter((b) => b.handle !== p.handle && !pool.includes(b))];
 const rel = related.length >= 4 ? related : [...related, ...more].slice(0, 4);
-const ld = { '@context': 'https://schema.org', ...productLd(p) };
+const shot = onThisSite(await builtImageSrc(p.image), Astro.site);
+const ld = { '@context': 'https://schema.org', ...productLd(p, shot) };
 const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
   { '@type': 'ListItem', position: 1, name: 'Home', item: SITE.origin + '/' },
   { '@type': 'ListItem', position: 2, name: room.label, item: `${SITE.origin}/collections/${room.handle}` },
@@ -103,16 +106,14 @@ const seoSofa = /\bcouch(?:es)?\b/i.test(`${p.title} ${p.type || ''}`) ? ' Custo
       </dl>
     </div>
     <div class="form-card">
-      <!-- LIVE LEAD ROUTING: this form does not submit in the demo.
-           On the live site, submissions are emailed to travis@foothillsamish.com
-           and a text is sent to the store phone, (864) 457-2400. -->
-      <form class="form" id="contact_form" action="#" method="post" data-form="product_inquiry" data-demo-form="request" novalidate>
+      <form class="form" id="contact_form" action={withBase('/api/inquiry')} method="post" data-form="product_inquiry" novalidate>
+        <Honeypot id="hp-inquiry" />
         <div class="prefill"><Img name={p.image} alt="" sizes="48px" widths={[400]} /><div><span class="muted">About</span><br /><strong>{p.title}</strong></div></div>
         <input type="hidden" name="product_title" value={p.title} /><input type="hidden" name="product_handle" value={p.handle} /><input type="hidden" name="form_id" value="contact_form" />
         <div class="field"><label for="f-name">Name</label><input class="input" id="f-name" name="name" autocomplete="name" /></div>
         <div class="field"><label for="f-email">Email</label><input class="input" id="f-email" name="email" type="email" autocomplete="email" required aria-describedby="f-email-err" /><span class="field__error" id="f-email-err" hidden>Enter an email so we can reply, like name@example.com.</span></div>
         <div class="field"><label for="f-phone">Phone <span class="opt">(optional)</span></label><input class="input" id="f-phone" name="phone" type="tel" autocomplete="tel" /></div>
-        <div class="field"><label for="f-msg">What would you like to know?</label><textarea class="textarea" id="f-msg" name="message" rows="3">I’m interested in the {p.title}. </textarea></div>
+        <div class="field"><label for="f-msg">What would you like to know?</label><textarea class="textarea" id="f-msg" name="message" rows="3" required aria-describedby="f-msg-err">I’m interested in the {p.title}. </textarea><span class="field__error" id="f-msg-err" hidden>Add a note so we know what to send.</span></div>
         <button class="btn btn--block" type="submit">Send request</button>
         <p class="form__status" role="status" tabindex="-1" hidden></p>
       </form>

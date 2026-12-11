@@ -12,6 +12,7 @@ import { SITE } from '../../data/site';
 import { withBase } from '../../data/url';
 import { COLLECTIONS, COLLECTION, items as itemsOf, woodLabel, type Coll } from '../../data/catalog';
 import { productLd } from '../../data/ld';
+import { builtImageSrcs, onThisSite } from '../../data/media';
 import { heroFor } from '../../data/collhero';
 import { strip, lede as ledeOf, cleanHtml } from '../../data/text';
 
@@ -45,8 +46,9 @@ const allFacets = [
 const facets = isBenches ? allFacets : allFacets.filter((f) => f.opts.length > 1);
 const keys = facets.map((f) => f.key).join(',');
 const sample = items.length < c.total;
+const shots = await builtImageSrcs(items.map((p) => p.image));
 const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, url: `${SITE.origin}/collections/${c.handle}`,
-  mainEntity: { '@type': 'ItemList', numberOfItems: items.length, itemListElement: items.map((p, i) => ({ '@type': 'ListItem', position: i + 1, item: productLd(p) })) } };
+  mainEntity: { '@type': 'ItemList', numberOfItems: items.length, itemListElement: items.map((p, i) => ({ '@type': 'ListItem', position: i + 1, item: productLd(p, onThisSite(shots[i], Astro.site)) })) } };
 const crumbList = [{ name: 'Home', path: '/' }, ...(parent ? [{ name: parent.label, path: `/collections/${parent.handle}` }] : []), { name: parent ? c.label : title, path: `/collections/${c.handle}` }];
 const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbList.map((x, i) => ({ '@type': 'ListItem', position: i + 1, name: x.name, item: SITE.origin + x.path })) };
 const desc = isBenches ? '' : cleanHtml(c.description, 6);

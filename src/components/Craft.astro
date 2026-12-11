@@ -1,14 +1,14 @@
 ---
 import Img from './Img.astro';
-const { image = 'showroom-living', alt = 'A living room set styled in the Landrum showroom' } = Astro.props as { image?: string; alt?: string };
+const { image = 'showroom-living', alt = 'A living room set styled in the Landrum showroom', kicker = 'How it’s built', title = 'Built by hand, in solid wood', lede = 'Amish workshops in Ohio and Indiana make each piece to order in solid American hardwood. You choose the wood, the stain or paint, and the size.' } = Astro.props as { image?: string; alt?: string; kicker?: string; title?: string; lede?: string };
 ---
 <section class="section band cv" aria-labelledby="craft-h">
   <div class="wrap split">
     <div class="split__media split__media--room" data-reveal><Img name={image} alt={alt} sizes="(min-width:1024px) 600px, 100vw" /></div>
     <div class="split__copy" data-reveal>
-      <span class="eyebrow eyebrow--rule">Amish craftsmanship</span>
-      <h2 id="craft-h">Handcrafted the Amish way</h2>
-      <p class="lede" style="margin-top:var(--sp-4)">Each piece reflects time-honored traditions of integrity, simplicity and hard work, built by hand in solid American hardwood.</p>
+      <span class="eyebrow eyebrow--rule">{kicker}</span>
+      <h2 id="craft-h">{title}</h2>
+      <p class="lede" style="margin-top:var(--sp-4)">{lede}</p>
       <ul class="ticks">
         <li>Solid brown maple, cherry, quarter-sawn white oak, hickory, walnut or reclaimed barnwood.</li>
         <li>Mortise-and-tenon and peg joinery, built to order in your choice of wood, stain or paint, and size.</li>

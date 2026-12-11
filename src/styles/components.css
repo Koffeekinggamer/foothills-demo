@@ -339,6 +339,7 @@ body.has-actionbar { padding-bottom: calc(var(--actionbar-h) + env(safe-area-ins
 .field__hint { font-size: var(--fs-xs); color: var(--text-muted); }
 .form__legal { font-size: var(--fs-xs); color: var(--text-muted); }
 .form__status { padding: var(--sp-4); background: var(--c-forest-tint); color: var(--c-ink); border-left: 3px solid var(--accent); font-size: var(--fs-small); }
+.form__status[hidden] { display: none; }
 .prefill { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3); background: var(--c-linen); font-size: var(--fs-small); }
 .prefill img { width: 3rem; height: 3.75rem; object-fit: contain; mix-blend-mode: multiply; flex: none; }
 .form-card { background: var(--c-paper); border: 1px solid var(--c-line); padding: var(--sp-5); }

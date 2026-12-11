@@ -1,0 +1,120 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { withBase } from '../data/url';
+import { COLLECTIONS, PRODUCTS, ROOMS, woodLabel } from '../data/catalog';
+import { STATIC_PAGES, PAGE_ROUTES } from '../data/routes';
+import { SITE } from '../data/site';
+
+type Row = { k: string; t: string; h: string; d: string; q: string };
+const rows: Row[] = [];
+function add(k: string, title: string, href: string, detail: string, extra = '') {
+  rows.push({ k, t: title, h: withBase(href), d: detail, q: `${title} ${detail} ${extra} ${href}`.toLowerCase() });
+}
+for (const [title, href] of STATIC_PAGES) {
+  if (href === '/search' || href === '/sitemap') continue;
+  add('page', title, href, 'Page');
+}
+for (const [title, href] of PAGE_ROUTES) add('page', title, href, 'Page');
+for (const c of Object.values(COLLECTIONS)) add('collection', c.title, `/collections/${c.handle}`, c.label || 'Collection', c.description || '');
+for (const p of Object.values(PRODUCTS)) {
+  const home = p.primary && COLLECTIONS[p.primary] ? COLLECTIONS[p.primary].label : '';
+  const detail = [p.vendor, woodLabel(p.wood)].filter(Boolean).join(' · ');
+  add('product', p.title, `/products/${p.handle}`, detail, `${home} ${(p.rooms || []).join(' ')} ${p.type || ''} ${p.collection || ''}`);
+}
+const indexJson = JSON.stringify(rows).replace(/</g, '\\u003c');
+const rooms = ROOMS.map((r) => ({ label: r.label, href: withBase(`/collections/${r.handle}`) }));
+const ld = { '@context': 'https://schema.org', '@type': 'SearchResultsPage', name: 'Search', url: `${SITE.origin}/search` };
+---
+<Base title="Search | Foothills Amish Furniture" description="Search Foothills Amish Furniture for pieces, collections, and showroom pages." path="/search" bodyClass="page-search" jsonld={[ld]}>
+<div class="wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href={withBase('/')}>Home</a></li><li aria-current="page">Search</li></ol></nav>
+  <header class="page-hero page-hero--text">
+    <span class="eyebrow eyebrow--rule">Search</span>
+    <h1>Find a piece</h1>
+    <p class="lede">Search the furniture and collections on this site. Most pieces can also be built to order if you don’t see the exact one.</p>
+  </header>
+  <form class="coll-search search-form" action={withBase('/search')} method="get" role="search">
+    <label class="sr-only" for="q">Search furniture and collections</label>
+    <Icon name="search" />
+    <input class="input" id="q" name="q" type="search" placeholder="Try bedroom, cherry, bench, office…" autocomplete="off" enterkeyhint="search" />
+  </form>
+  <p class="search-count tnum" id="search-count" aria-live="polite"></p>
+  <ul class="search-hits" id="search-hits" role="list"></ul>
+  <div class="search-empty" id="search-empty" hidden>
+    <h2 class="h3">Nothing matches that yet</h2>
+    <p class="muted">Try a room, a wood, or a builder. Or tell us what you need and we will look through the full workshop catalogs.</p>
+    <div class="btn-row">
+      <a class="btn" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="search_empty">Call {SITE.telDisplay}</a>
+      <a class="btn btn--secondary" href={withBase('/pages/contact-us')}>Send a message</a>
+    </div>
+  </div>
+  <section class="search-rooms" aria-labelledby="search-rooms-h">
+    <h2 id="search-rooms-h" class="h3">Shop by room</h2>
+    <ul class="search-rooms__list" role="list">
+      {rooms.map((r) => <li><a href={r.href}>{r.label}</a></li>)}
+    </ul>
+  </section>
+</div>
+<script type="application/json" id="search-index" set:html={indexJson}></script>
+<script is:inline>
+(function () {
+  var index = [];
+  try { index = JSON.parse(document.getElementById("search-index").textContent || "[]"); } catch (e) { index = []; }
+  var input = document.getElementById("q");
+  var list = document.getElementById("search-hits");
+  var count = document.getElementById("search-count");
+  var empty = document.getElementById("search-empty");
+  var form = input && input.form;
+  function query() {
+    return new URLSearchParams(location.search).get("q") || "";
+  }
+  function render(raw) {
+    var q = raw.trim().toLowerCase();
+    var tokens = q.split(/\s+/).filter(Boolean);
+    var hits = tokens.length ? index.filter(function (row) {
+      return tokens.every(function (t) { return row.q.indexOf(t) !== -1; });
+    }) : [];
+    hits.sort(function (a, b) {
+      var as = a.t.toLowerCase().indexOf(q) === 0 ? 0 : 1;
+      var bs = b.t.toLowerCase().indexOf(q) === 0 ? 0 : 1;
+      return as - bs || a.t.localeCompare(b.t);
+    });
+    var shown = hits.slice(0, 40);
+    list.replaceChildren.apply(list, shown.map(function (row) {
+      var li = document.createElement("li");
+      var a = document.createElement("a");
+      a.setAttribute("href", row.h);
+      var kind = document.createElement("span");
+      kind.className = "search-kind";
+      kind.textContent = row.k;
+      var title = document.createElement("strong");
+      title.textContent = row.t;
+      var detail = document.createElement("span");
+      detail.textContent = row.d;
+      a.append(kind, title, detail);
+      li.append(a);
+      return li;
+    }));
+    empty.hidden = !(tokens.length && hits.length === 0);
+    if (!tokens.length) count.textContent = "Type to search " + index.length + " products, collections, and pages.";
+    else if (!hits.length) count.textContent = "No matches.";
+    else count.textContent = (hits.length > shown.length ? "Showing " + shown.length + " of " + hits.length : String(hits.length)) + (hits.length === 1 ? " match" : " matches");
+  }
+  if (form) form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var next = input.value.trim();
+    var url = location.pathname + (next ? "?q=" + encodeURIComponent(next) : "");
+    history.replaceState(null, "", url);
+    render(next);
+  });
+  if (input) {
+    input.addEventListener("input", function () { render(input.value); });
+    var initial = query();
+    if (initial) input.value = initial;
+    render(input.value);
+    if (!initial) input.focus();
+  }
+})();
+</script>
+</Base>

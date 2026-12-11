@@ -1,8 +1,14 @@
 import { defineConfig } from 'astro/config';
-// Static demo. No integrations, no UI frameworks.
+import { isProduction } from './src/data/production-mode.mjs';
+
+// Static site. No integrations, no UI frameworks.
+// GitHub Pages demo (default): site + base below, noindex, tags inert.
+// Cloudflare production: PUBLIC_SITE_MODE=production (or PUBLIC_ENABLE_LIVE_TAGS=true)
+// switches the origin, base, robots, and live tags together. Do not set that on the demo workflow.
+const production = isProduction();
 export default defineConfig({
-  site: 'https://koffeekinggamer.github.io',
-  base: '/foothills-demo',
+  site: production ? 'https://foothillsamishfurniture.com' : 'https://koffeekinggamer.github.io',
+  base: production ? '/' : '/foothills-demo',
   output: 'static',
   trailingSlash: 'never',
   build: { format: 'file', inlineStylesheets: 'always', assets: '_assets' },

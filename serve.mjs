@@ -11,7 +11,11 @@ const handler = (req, res) => {
   if (!f.startsWith(root)) { res.writeHead(403); res.end(); return; }
   if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = fs.existsSync(path.join(f, 'index.html')) || !fs.existsSync(f + '.html') ? path.join(f, 'index.html') : f + '.html'; // like GitHub Pages: /collections -> collections.html
   else if (!fs.existsSync(f) && fs.existsSync(f + '.html')) f = f + '.html';
-  if (!fs.existsSync(f)) { res.writeHead(404, { 'content-type': 'text/plain' }); res.end('Not in demo'); return; }
+  if (!fs.existsSync(f)) {
+    const missing = path.join(root, '404.html');
+    if (fs.existsSync(missing)) { res.writeHead(404, { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex, nofollow' }); res.end(fs.readFileSync(missing)); return; }
+    res.writeHead(404, { 'content-type': 'text/plain' }); res.end('Not in demo'); return;
+  }
   const ext = path.extname(f); const body = fs.readFileSync(f);
   const h = { 'content-type': types[ext] || 'application/octet-stream', 'cache-control': p.startsWith('/_assets/') || p.startsWith('/fonts/') ? 'public, max-age=31536000, immutable' : 'public, max-age=0, must-revalidate', 'x-robots-tag': 'noindex, nofollow' };
   const ae = req.headers['accept-encoding'] || '';

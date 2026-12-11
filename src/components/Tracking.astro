@@ -1,0 +1,48 @@
+---
+import { PRODUCTION, TAGS } from '../data/tags';
+interface Props { slot: 'head-lptm' | 'head-omni' | 'body-start' | 'body-end'; path: string; }
+const { slot, path } = Astro.props;
+const onSearch = /\/search$/.test(path);
+
+const headLptm = PRODUCTION
+  ? `<script>window.dataLayer=window.dataLayer||[];</script>
+<script async src="https://ftlaunchpad.ai/lptm.js?id=${TAGS.lptm}"></script>`
+  : `<script>window.dataLayer=window.dataLayer||[];</script>
+<!-- lptm.js (GA4 via Launchpad) is off until the production cutover flag is set. -->`;
+
+const headOmni = PRODUCTION
+  ? `<script src="https://omnisnippet1.com/inshop/launcher-v2.js" defer></script>
+<script>window.omnisend=window.omnisend||[];omnisend.push(["brandID","${TAGS.omnisend}"]);</script>`
+  : `<!-- Omnisend is off until the production cutover flag is set. -->`;
+
+const bodyStart = PRODUCTION
+  ? `<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${TAGS.gtm}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=${TAGS.metaPixel}&amp;ev=PageView&amp;noscript=1" /></noscript>`
+  : `<!-- GTM noscript and Meta noscript pixel are off until the production cutover flag is set. -->`;
+
+const popup = PRODUCTION && !onSearch
+  ? `<script>
+try {
+  var k = "faf_omni_popup";
+  if (sessionStorage.getItem(k)) document.documentElement.classList.add("faf-omni-seen");
+  sessionStorage.setItem(k, "1");
+} catch (e) {}
+</script>
+<style>html.faf-omni-seen .omnisend-form-popup,html.faf-omni-seen #omnisend-forms-wrapper,html.faf-omni-seen #omnisend-forms-container{display:none!important}</style>`
+  : '';
+
+const bodyEnd = PRODUCTION
+  ? `<script>
+window.dataLayer=window.dataLayer||[];
+window.addEventListener("load", function () {
+  (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({"gtm.start":new Date().getTime(),event:"gtm.js"});var f=d.createElement(s);f.async=true;f.src="https://www.googletagmanager.com/gtm.js?id="+i;d.head.appendChild(f);})(window,document,"script","dataLayer","${TAGS.gtm}");
+  !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version="2.0";n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,"script","https://connect.facebook.net/en_US/fbevents.js");
+  fbq("init","${TAGS.metaPixel}"); fbq("track","PageView");
+  var nx=document.createElement("script"); nx.async=true; nx.src="https://tag.brandcdn.com/autoscript/${TAGS.nexstar}/NEXSTAR.js"; document.body.appendChild(nx);
+});
+</script>
+${popup}`
+  : `<!-- GTM, Meta Pixel, and Nexstar load after window "load" only when the production cutover flag is set. Podium stays tap-to-load in site.js and never auto-opens. -->`;
+const html = slot === 'head-lptm' ? headLptm : slot === 'head-omni' ? headOmni : slot === 'body-start' ? bodyStart : bodyEnd;
+---
+<Fragment set:html={html} />

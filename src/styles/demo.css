@@ -35,15 +35,19 @@
 
 /* Hero / page meta lines */
 .hero__meta .status::before { display: none; }
+.hero__where { margin-top: var(--sp-4); color: var(--text-muted); max-width: 38rem; }
 .coll-hero__meta, .pdp__status, .book-hero__status { margin-top: var(--sp-4); display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); font-size: var(--fs-small); color: var(--text-muted); }
 .pdp__status { margin-top: var(--sp-4); }
 
-/* Trust strip */
-ul.truststrip { list-style: none; margin: 0; padding: var(--sp-5) 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4) var(--sp-5); border-block: 1px solid var(--c-line); font-size: var(--fs-small); color: var(--text-muted); }
-.truststrip li { display: flex; gap: var(--sp-3); align-items: flex-start; line-height: 1.4; }
+/* Trust strip. One row of four from tablet up (768px). Phones stack in a single column.
+   `ul.truststrip` is required: a `.truststrip`-only media query loses to this selector,
+   which is what left desktop stuck in a 2×2 grid. Product pages override below. */
+ul.truststrip { list-style: none; margin: 0; padding: var(--sp-5) 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4) var(--sp-5); border-block: 1px solid var(--c-line); font-size: var(--fs-small); color: var(--text-muted); }
+.truststrip li { display: flex; gap: var(--sp-3); align-items: flex-start; line-height: 1.4; min-width: 0; }
+.truststrip li span { min-width: 0; text-wrap: balance; }
 .truststrip svg { width: 1.25rem; height: 1.25rem; flex: none; color: var(--accent); margin-top: 1px; }
 .truststrip strong { display: block; color: var(--c-ink); font-weight: var(--fw-semibold); }
-@media (min-width: 1024px) { .truststrip { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 768px) { ul.truststrip { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .pdp__info .truststrip { margin-top: var(--sp-7); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 /* Reviews grid */
@@ -407,3 +411,24 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
 .lseo .prose > .eyebrow + h2 { margin-top: var(--sp-2); }
 .lseo .prose > h3 { margin-top: var(--sp-5); }
 .sheet__nav a > svg { width: 1.125rem; height: 1.125rem; flex: none; }
+
+/* Honeypot: off-screen, not display:none (some bots skip those). */
+.hp-field { position: absolute !important; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
+.form__status.is-ok { background: var(--c-forest-tint); border-left-color: var(--accent); }
+.form__status.is-error { background: #f8f1ee; border-left-color: var(--error); }
+.footer .form__status { margin-top: var(--sp-3); }
+.footer .field__error { color: #f3d2cb; }
+
+/* Search */
+.search-count { margin: var(--sp-3) 0 var(--sp-2); color: var(--text-muted); font-size: var(--fs-small); min-height: 1.5rem; }
+.search-hits { list-style: none; margin: 0; padding: 0; }
+.search-hits a { display: grid; gap: 2px; padding: var(--sp-4) 0; border-bottom: 1px solid var(--c-line); text-decoration: none; color: inherit; }
+.search-hits a:hover strong { color: var(--accent); }
+.search-hits strong { font-family: var(--font-serif); font-weight: 500; font-size: var(--fs-h4); }
+.search-hits span { color: var(--text-muted); font-size: var(--fs-small); }
+.search-kind { letter-spacing: .08em; text-transform: uppercase; font-size: var(--fs-xs) !important; color: var(--c-muted) !important; }
+.search-empty { margin-top: var(--sp-5); }
+.search-rooms { margin-top: var(--sp-8); padding-top: var(--sp-6); border-top: 1px solid var(--c-line); }
+.search-rooms__list { list-style: none; margin: var(--sp-3) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); }
+.search-rooms__list a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: var(--fw-semibold); }
+.miss-links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-3); }

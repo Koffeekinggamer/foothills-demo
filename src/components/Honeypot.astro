@@ -1,0 +1,8 @@
+---
+interface Props { id: string; }
+const { id } = Astro.props;
+---
+<div class="hp-field" aria-hidden="true">
+  <label for={id}>Company website</label>
+  <input id={id} name="company_website" type="text" tabindex="-1" autocomplete="off" value="" />
+</div>
