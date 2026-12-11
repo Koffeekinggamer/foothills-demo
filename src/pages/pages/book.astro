@@ -18,7 +18,7 @@ import { BOOKING_CATEGORIES, bookingTitle } from '../../data/team';
 // appointment-schedule URL. Confirmations go to that person.
 //
 //   lauren-manzin     Director of Cabinetry – Charleston
-//   michael-holladay  Sales Manager & Director of Cabinetry – Landrum
+//   michael-holladay  Director of Cabinetry – Landrum
 //   lexi-wertheim     Furniture Specialist (Landrum)
 //   savannah-russel   Furniture Specialist (Landrum)
 //   kyra-yoder        Furniture Specialist (Landrum)
@@ -78,14 +78,14 @@ const ld = { '@context': 'https://schema.org', '@type': 'WebPage', name: 'Book a
               </div>
               <div class="book-intro__copy">
                 <p class="book-flow__kicker"><span class="tnum">2</span> of 2</p>
-                <h2 class="h3">Who would you like to meet?</h2>
+                <h2 class="h3">{c.id === 'cabinetry' ? 'Which location would you like to meet at?' : 'Who would you like to meet?'}</h2>
                 <p class="muted" style="margin-top:var(--sp-2)">{c.blurb}</p>
               </div>
             </div>
           ) : (
             <>
               <p class="book-flow__kicker"><span class="tnum">2</span> of 2</p>
-              <h2 class="h3">Who would you like to meet?</h2>
+              <h2 class="h3">{c.id === 'cabinetry' ? 'Which location would you like to meet at?' : 'Who would you like to meet?'}</h2>
               <p class="muted" style="margin-top:var(--sp-2)">{c.blurb}</p>
             </>
           )}
@@ -146,7 +146,7 @@ const ld = { '@context': 'https://schema.org', '@type': 'WebPage', name: 'Book a
   <div class="wrap">
     <div class="section-head" data-reveal><span class="eyebrow">The showroom</span><h2 id="rooms-h">Rooms you can walk through</h2></div>
     <div class="room-strip">
-      <figure data-reveal style="--i:0"><Img name="room-living" alt="A sofa and chairs on the Landrum showroom floor, under high beams and windows" sizes="(min-width:1024px) 410px, (min-width:768px) 31vw, 100vw" widths={[400, 800]} /><figcaption>Living</figcaption></figure>
+      <figure data-reveal style="--i:0"><Img name="room-living" alt="A couch (sofa) and chairs on the Landrum showroom floor, under high beams and windows" sizes="(min-width:1024px) 410px, (min-width:768px) 31vw, 100vw" widths={[400, 800]} /><figcaption>Living</figcaption></figure>
       <figure data-reveal style="--i:1"><Img name="room-dining" alt="A live-edge dining table with a matching bench and chairs in the showroom" sizes="(min-width:1024px) 410px, (min-width:768px) 31vw, 100vw" widths={[400, 800]} /><figcaption>Dining</figcaption></figure>
       <figure data-reveal style="--i:2"><Img name="room-bedroom" alt="A hardwood bedroom set with a sleigh bed, chest and dresser" sizes="(min-width:1024px) 410px, (min-width:768px) 31vw, 100vw" widths={[400, 800]} /><figcaption>Bedroom</figcaption></figure>
     </div>
