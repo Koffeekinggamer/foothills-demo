@@ -21,7 +21,7 @@ export const LOCAL: LocalPage[] = [
     sections: [
       S('Worth the short drive', 'The Upstate’s largest Amish furniture showroom, close to Greenville',
         'Greenville families have been making the drive up to Landrum for years. Our showroom on E. Rutherford Street is the largest Amish furniture showroom in the Foothills, with dining rooms, bedrooms, living rooms, home offices and outdoor furniture set up the way they would look at home.',
-        'Every piece is handcrafted by Amish woodworkers in Ohio, Pennsylvania and Indiana from solid American hardwoods. No particle board and no veneers.'),
+        'Every piece is handcrafted by Amish woodworkers in Ohio and Indiana from solid American hardwoods. No particle board and no veneers.'),
       S('Built for your home', 'Made to fit Greenville homes, from downtown lofts to lake houses',
         'Most of what you see is built to order, so a table can be sized for a narrow dining room, a bed can be made in a different wood, and a cabinet can take the hardware you already have. Bring your measurements, a photo or a paint chip and we’ll help you choose.'),
       S('Delivery', 'White glove delivery to Greenville',
@@ -62,7 +62,7 @@ export const LOCAL: LocalPage[] = [
       S('Just over the state line', 'From the mountains to the Foothills',
         'Asheville, Hendersonville and Tryon customers make the drive to Landrum for one reason: there is more Amish furniture under one roof here than anywhere else in the region. Plan an hour or two, and book a visit if you’d like a specialist’s full attention.'),
       S('Mountain style', 'Live edge, reclaimed and rustic, or clean and modern',
-        'Live edge tables, reclaimed barnwood from century-old Ohio barns, and rustic cherry and hickory suit mountain homes. So do clean shaker lines in quarter sawn white oak. Every wood piece is solid American hardwood, built by Amish craftsmen in Ohio, Pennsylvania and Indiana.'),
+        'Live edge tables, reclaimed barnwood from century-old Ohio barns, and rustic cherry and hickory suit mountain homes. So do clean shaker lines in quarter sawn white oak. Every wood piece is solid American hardwood, built by Amish craftsmen in Ohio and Indiana.'),
       S('Delivery', 'Delivered to Western North Carolina',
         'We offer white glove delivery to Asheville and nationwide. Our team carries your furniture to the room you choose and sets it up: beds assembled, hutch tops placed.',
         'Custom orders typically ship in 8 to 10 weeks.'),

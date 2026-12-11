@@ -18,7 +18,7 @@ export const PAGES: Record<string, PageCfg> = {
   // ---------------- About ----------------
   'our-story': { kind: 'content', group: 'About', crumb: 'Our story', eyebrow: 'About us', h1: 'Our story',
     lede: 'One of the largest collections of handcrafted, American-made solid wood furniture in the Foothills of South Carolina.',
-    description: 'Foothills Amish Furniture is family-owned by Judson and Patricia Miller in Landrum, SC: handcrafted Amish solid wood furniture from Ohio, Pennsylvania and Indiana.',
+    description: 'Foothills Amish Furniture is family-owned by Judson and Patricia Miller in Landrum, SC: handcrafted Amish solid wood furniture from Ohio and Indiana.',
     hero: ['storefront', 'The Foothills Amish Furniture storefront on E. Rutherford Street in Landrum'],
     images: [['judson-patricia-miller', 'Judson and Patricia Miller with their children, seated on a bench under a tree'], ['associate-counter', 'A Foothills sales associate at the showroom counter'], ['wood-closeup', 'Close-up of a hand-finished solid wood tabletop']],
     drop: ['Experience the style, prestige'], visit: true },
