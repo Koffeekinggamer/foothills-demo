@@ -1,5 +1,5 @@
 /** New local landing pages (no live equivalent yet). Copy is written for the demo from facts on the live site:
- *  showroom address and hours, white glove delivery within about 100 miles (FAQ), typical 8–10 week build
+ *  showroom address and hours, nationwide white glove delivery (FAQ), typical 8–10 week build
  *  times (FAQ), our commitment to standing behind our product (Our Story) and financing (Payments & Financing).
  *  Drive times are approximate and should be confirmed by the store before launch. */
 export interface LocalPage {
@@ -64,7 +64,7 @@ export const LOCAL: LocalPage[] = [
       S('Mountain style', 'Live edge, reclaimed and rustic, or clean and modern',
         'Live edge tables, reclaimed barnwood from century-old Ohio barns, and rustic cherry and hickory suit mountain homes. So do clean shaker lines in quarter sawn white oak. Every wood piece is solid American hardwood, built by Amish craftsmen in Ohio, Pennsylvania and Indiana.'),
       S('Delivery', 'Delivered to Western North Carolina',
-        'Asheville is within our white glove delivery area of roughly 100 miles. Our team carries your furniture to the room you choose and sets it up. Farther out, we ship nationwide with professional furniture carriers.',
+        'We offer white glove delivery to Asheville and nationwide. Our team carries your furniture to the room you choose and sets it up: beds assembled, hutch tops placed.',
         'Custom orders typically ship in 8 to 10 weeks.'),
       S('Peace of mind', 'We stand behind our product',
         'We are a company that stands behind every piece we sell. If an issue ever comes up, our team is here to help make it right. Financing is available with approved credit.'),

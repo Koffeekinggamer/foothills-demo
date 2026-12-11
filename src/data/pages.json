@@ -1271,7 +1271,7 @@
      {
       "q": "Will you deliver the furniture to our home?",
       "a": [
-       "We offer White Glove delivery up to approximately 100 miles from our store location. This service includes delivery into your home and assembly of all items. Our professional delivery team will place the furniture in the room(s) you designate and handle any assembly (i.e., assemble beds, place hutch tops on hutch bases, shelf placement, etc.). Delivery fees apply and are based on the delivery location."
+       "We offer White Glove delivery nationwide. This service includes delivery into your home and assembly of all items. Our professional delivery team will place the furniture in the room(s) you designate and handle any assembly (i.e., assemble beds, place hutch tops on hutch bases, shelf placement, etc.). Delivery fees apply and are based on the delivery location."
       ]
      },
      {
@@ -1444,7 +1444,7 @@
     "h": "White Glove Delivery Right to Your Door",
     "eyebrow": "Delivery",
     "paras": [
-     "Your handcrafted furniture experience doesn't end at the showroom. We offer local white-glove delivery, handling everything from careful transport to in-home setup. From the moment your order leaves our shop to the moment it's placed in your home, we ensure the process is seamless and stress-free."
+     "Your handcrafted furniture experience doesn't end at the showroom. We offer nationwide white-glove delivery, handling everything from careful transport to in-home setup. From the moment your order leaves our shop to the moment it's placed in your home, we ensure the process is seamless and stress-free."
     ],
     "cards": [],
     "faq": []
@@ -2652,7 +2652,7 @@
   "title": "Shipping & Delivery",
   "intro": [
    "Nationwide shipping",
-   "We ship handcrafted Amish furniture nationwide across the United States: white-glove delivery near our Landrum showroom, and professional furniture carriers coast to coast.",
+   "We ship handcrafted Amish furniture nationwide across the United States with white-glove delivery coast to coast.",
    "Foothills Amish Furniture proudly ships Amish-made furniture anywhere in the world!"
   ],
   "sections": [

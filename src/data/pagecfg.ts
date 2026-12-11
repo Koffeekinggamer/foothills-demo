@@ -70,7 +70,7 @@ export const PAGES: Record<string, PageCfg> = {
     lede: 'Every question deserves an answer. If you have more, our furniture specialists are glad to help.',
     description: 'Answers about Foothills Amish Furniture: showroom location and hours, where the furniture is made, lead times, delivery, warranty, financing and poly furniture.', visit: true },
   'shipping-delivery': { kind: 'content', group: 'Help', crumb: 'Shipping & delivery', eyebrow: 'Nationwide shipping', h1: 'Shipping & delivery',
-    description: 'White glove delivery near our Landrum, SC showroom and professional furniture carriers nationwide. Inspection, pickup, packaging and freight details.',
+    description: 'Nationwide white glove delivery from our Landrum, SC showroom. Inspection, pickup, packaging and freight details.',
     hero: ['showroom-wide', 'The Landrum showroom floor'], cardsAs: 'grid', visit: true },
   'payments-financing': { kind: 'content', group: 'Help', crumb: 'Payments & financing', eyebrow: 'Payments & financing', h1: 'Payment options',
     description: 'Cash, checks, credit cards and special financing with the Foothills Amish Furniture credit card, issued with approved credit by Wells Fargo Bank, N.A.',
