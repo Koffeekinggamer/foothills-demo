@@ -50,9 +50,12 @@ const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 
 const crumbList = [{ name: 'Home', path: '/' }, ...(parent ? [{ name: parent.label, path: `/collections/${parent.handle}` }] : []), { name: parent ? c.label : title, path: `/collections/${c.handle}` }];
 const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbList.map((x, i) => ({ '@type': 'ListItem', position: i + 1, name: x.name, item: SITE.origin + x.path })) };
 const desc = isBenches ? '' : cleanHtml(c.description, 6);
-const metaDesc = isBenches
+const baseMetaDesc = isBenches
   ? 'Amish dining benches in solid hardwood and reclaimed barnwood: trestle, storage and backed benches built to order to match your table. Landrum, SC showroom.'
   : `${lede.slice(0, 120).replace(/\s+\S*$/, '')}. Built to order by Amish workshops. See them at our Landrum, SC showroom.`.replace('..', '.');
+const metaDesc = /\bcouch(?:es)?\b/i.test(`${title} ${baseMetaDesc}`) && !/\bsofas?\b/i.test(baseMetaDesc)
+  ? `${baseMetaDesc} Custom couches and sofas in fabric and leather.`
+  : baseMetaDesc;
 const help = isBenches
   ? { h: 'Matching a bench to your table?', p: 'Bring your table length and finish, or a photo. We’ll match wood, stain and size in the showroom, and most benches are built to order.' }
   : { h: `Don’t see the one you have in mind?`, p: `This is a selection${sample ? ` of ${items.length} from our ${c.total} ${parent ? c.label.toLowerCase() : `${room.label.toLowerCase()} pieces`}` : ''}. Most pieces can be built in another wood, stain or size, and we can order from every builder’s full catalog. Bring a photo or a measurement.` };

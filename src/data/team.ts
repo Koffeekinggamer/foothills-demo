@@ -164,7 +164,7 @@ export const BOOKING_CATEGORIES = [
     label: 'Furniture',
     blurb: 'Furniture sales at the Landrum showroom, from design help to the pieces on the floor.',
     image: 'hero-living',
-    imageAlt: 'Living room furniture in the Landrum showroom, with sofas, chairs and tables under high windows',
+    imageAlt: 'Living room furniture in the Landrum showroom, with couches, sofas, chairs and tables under high windows',
     intro: undefined as string | undefined,
     introAlt: undefined as string | undefined,
     accent: undefined as string | undefined,
