@@ -136,8 +136,22 @@
       var step = panel && panel.getAttribute("data-step") || "";
       return step.indexOf("people-") === 0 ? step.slice(7) : "furniture";
     }
-    function show(name) {
+    function stepFromHash(h) {
+      var key = (h || "").replace(/^#/, "");
+      if (key && flow.querySelector('[data-step="cal-' + key + '"]')) return "cal-" + key;
+      if (key && flow.querySelector('[data-step="people-' + key + '"]')) return "people-" + key;
+      return "category";
+    }
+    function hashForStep(name) {
+      if (name.indexOf("cal-") === 0) return "#" + name.slice(4);
+      if (name.indexOf("people-") === 0) return "#" + name.slice(7);
+      return "";
+    }
+    function show(name, push) {
       current = name;
+      if (push) {
+        try { history.pushState({ bookStep: name }, "", location.pathname + location.search + hashForStep(name)); } catch (_) {}
+      }
       flow.querySelectorAll("[data-step]").forEach(function (el) {
         el.classList.toggle("is-active", el.getAttribute("data-step") === name);
       });
@@ -149,20 +163,23 @@
       }
     }
     flow.setAttribute("data-ready", "");
-    var hash = (location.hash || "").replace(/^#/, "");
-    if (hash && flow.querySelector('[data-step="cal-' + hash + '"]')) show("cal-" + hash);
-    else if (hash && flow.querySelector('[data-step="people-' + hash + '"]')) show("people-" + hash);
-    else show("category");
+    var initial = stepFromHash(location.hash);
+    show(initial, false);
+    try { history.replaceState({ bookStep: initial }, "", location.href); } catch (_) {}
+    window.addEventListener("popstate", function (e) {
+      var next = (e.state && e.state.bookStep) || stepFromHash(location.hash);
+      show(next, false);
+    });
     flow.querySelectorAll("[data-choose]").forEach(function (b) {
-      b.addEventListener("click", function () { show("people-" + b.getAttribute("data-choose")); });
+      b.addEventListener("click", function () { show("people-" + b.getAttribute("data-choose"), true); });
     });
     flow.querySelectorAll("[data-pick-person]").forEach(function (b) {
-      b.addEventListener("click", function () { show("cal-" + b.getAttribute("data-pick-person")); });
+      b.addEventListener("click", function () { show("cal-" + b.getAttribute("data-pick-person"), true); });
     });
     flow.querySelectorAll("[data-book-back]").forEach(function (b) {
       b.addEventListener("click", function () {
-        if (current.indexOf("cal-") === 0) show("people-" + personCategory(current.slice(4)));
-        else show("category");
+        if (current.indexOf("cal-") === 0) show("people-" + personCategory(current.slice(4)), true);
+        else show("category", true);
       });
     });
   }
