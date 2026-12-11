@@ -78,14 +78,14 @@ const ld = { '@context': 'https://schema.org', '@type': 'WebPage', name: 'Book a
               </div>
               <div class="book-intro__copy">
                 <p class="book-flow__kicker"><span class="tnum">2</span> of 2</p>
-                <h2 class="h3">Who would you like to meet?</h2>
+                <h2 class="h3">{c.id === 'cabinetry' ? 'Which location would you like to meet at?' : 'Who would you like to meet?'}</h2>
                 <p class="muted" style="margin-top:var(--sp-2)">{c.blurb}</p>
               </div>
             </div>
           ) : (
             <>
               <p class="book-flow__kicker"><span class="tnum">2</span> of 2</p>
-              <h2 class="h3">Who would you like to meet?</h2>
+              <h2 class="h3">{c.id === 'cabinetry' ? 'Which location would you like to meet at?' : 'Who would you like to meet?'}</h2>
               <p class="muted" style="margin-top:var(--sp-2)">{c.blurb}</p>
             </>
           )}
