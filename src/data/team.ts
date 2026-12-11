@@ -35,10 +35,10 @@ export const TEAM: TeamMember[] = [
   {
     slug: 'michael-holladay',
     name: 'Michael Holladay',
-    title: 'Sales Manager & Director of Cabinetry – Landrum',
-    bio: 'Michael serves as Sales Manager and as Director of Cabinetry for MillerBilt in Landrum. He brings deep product knowledge and a keen eye for craftsmanship to every interaction. With over 25 years of experience, he helps customers confidently select pieces that reflect their style and needs. Michael is committed to delivering a high-quality experience through thoughtful guidance and personalized support.',
+    title: 'Director of Cabinetry – Landrum',
+    bio: 'Michael serves as Director of Cabinetry for MillerBilt in Landrum. He brings deep product knowledge and a keen eye for craftsmanship to every interaction. With over 25 years of experience, he helps customers confidently select pieces that reflect their style and needs. Michael is committed to delivering a high-quality experience through thoughtful guidance and personalized support.',
     photo: 'michael-holladay',
-    alt: 'Michael Holladay, Sales Manager and Director of Cabinetry in Landrum',
+    alt: 'Michael Holladay, Director of Cabinetry in Landrum',
     booking: 'cabinetry',
     location: 'Landrum',
   },
