@@ -24,7 +24,7 @@ export const PAGES: Record<string, PageCfg> = {
     drop: ['Experience the style, prestige'], visit: true },
   'why-foothills-amish-furniture': { kind: 'content', group: 'About', crumb: 'Our difference', eyebrow: 'Our difference', h1: 'The Foothills Amish Furniture difference',
     lede: 'You have more choice when it comes to buying furniture. Here is what you get when you choose us.',
-    description: 'Why Foothills Amish Furniture: master craftsmanship, any size, wood, finish, hardware and upholstery, a 10-year service promise and sustainably sourced American hardwoods.',
+    description: 'Why Foothills Amish Furniture: master craftsmanship, any size, wood, finish, hardware and upholstery, a team that stands behind every piece and sustainably sourced American hardwoods.',
     hero: ['showroom-floor', 'The Landrum showroom floor with dining and living furniture'], images: [['design-consult', 'A Foothills specialist helping a couple choose furniture'], ['wood-closeup', 'Close-up of a hand-finished solid wood tabletop']], cardsAs: 'grid', visit: true },
   'our-services': { kind: 'content', group: 'About', crumb: 'Our services', eyebrow: 'Our services', h1: 'Our services',
     description: 'Complimentary furniture design help, white glove delivery and commercial furniture sales from Foothills Amish Furniture in Landrum, SC.',

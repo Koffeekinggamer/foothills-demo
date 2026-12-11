@@ -1,6 +1,6 @@
 /** New local landing pages (no live equivalent yet). Copy is written for the demo from facts on the live site:
  *  showroom address and hours, white glove delivery within about 100 miles (FAQ), typical 8–10 week build
- *  times (FAQ), the 10-year service promise (Our Story) and financing (Payments & Financing).
+ *  times (FAQ), our commitment to standing behind our product (Our Story) and financing (Payments & Financing).
  *  Drive times are approximate and should be confirmed by the store before launch. */
 export interface LocalPage {
   handle: string; city: string; region: string; crumb: string; h1: string; eyebrow: string; lede: string;
@@ -27,8 +27,8 @@ export const LOCAL: LocalPage[] = [
       S('Delivery', 'White glove delivery to Greenville',
         'Greenville is well inside our white glove delivery area. Our own two-person team calls ahead to schedule, carries your furniture into the room you choose and sets it up: beds assembled, hutch tops placed.',
         'Custom orders typically ship in 8 to 10 weeks, and delivery from our warehouse is usually within about 10 days.'),
-      S('Peace of mind', 'Looked after for ten years',
-        'We service your furniture at no charge within ten years of delivery, whether it’s construction, finish, fabric or a part. Financing is available with approved credit.'),
+      S('Peace of mind', 'We stand behind our product',
+        'We are a company that stands behind every piece we sell. If anything needs attention, our team is here to help, and we honor every manufacturer warranty. Financing is available with approved credit.'),
     ],
   },
   {
@@ -48,7 +48,7 @@ export const LOCAL: LocalPage[] = [
         'Spartanburg is inside our white glove delivery area. Our team schedules a day and time with you, carries everything to the room you choose and handles the set-up.',
         'Custom orders typically ship in 8 to 10 weeks, and in-home delivery is usually within about 10 days after your piece reaches our warehouse.'),
       S('Family-owned', 'Real people, not a phone tree',
-        'Foothills Amish Furniture is owned by Judson and Patricia Miller. When you call, you reach a furniture specialist, not voicemail. We service your furniture at no charge within ten years of delivery.'),
+        'Foothills Amish Furniture is owned by Judson and Patricia Miller. When you call, you reach a furniture specialist, not voicemail. We stand behind every piece we sell and are here to help long after delivery.'),
     ],
   },
   {
@@ -66,8 +66,8 @@ export const LOCAL: LocalPage[] = [
       S('Delivery', 'Delivered to Western North Carolina',
         'Asheville is within our white glove delivery area of roughly 100 miles. Our team carries your furniture to the room you choose and sets it up. Farther out, we ship nationwide with professional furniture carriers.',
         'Custom orders typically ship in 8 to 10 weeks.'),
-      S('Peace of mind', 'Service for ten years',
-        'We service your furniture at no charge within ten years of delivery, whatever the issue: construction, finish, fabric or a part. Financing is available with approved credit.'),
+      S('Peace of mind', 'We stand behind our product',
+        'We are a company that stands behind every piece we sell. If an issue ever comes up, our team is here to help make it right. Financing is available with approved credit.'),
     ],
   },
 ];
