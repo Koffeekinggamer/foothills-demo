@@ -18,7 +18,7 @@ picture { display: contents; }
 a { color: inherit; }
 button, input, select, textarea { font: inherit; color: inherit; }
 h1, h2, h3, h4, p, ul, ol, figure, blockquote, dl, dd { margin: 0; }
-ul[role="list"], ol[role="list"] { list-style: none; padding: 0; }
+:where(ul[role="list"], ol[role="list"]) { list-style: none; padding: 0; }
 ::selection { background: var(--c-forest-tint); color: var(--c-ink); }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .on-dark :focus-visible, .footer :focus-visible { outline-color: var(--c-paper); }
