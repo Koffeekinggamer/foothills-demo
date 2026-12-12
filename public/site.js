@@ -153,7 +153,7 @@
     });
   });
 
-  /* 5. Click-to-load facades (map, booking calendar): no third-party iframe until asked. */
+  /* 5. Click-to-load map facades: no third-party map until asked. */
   document.querySelectorAll("[data-facade]").forEach(function (box) {
     var btn = box.querySelector("button");
     if (!btn) return;
@@ -164,6 +164,18 @@
       box.classList.add("is-loaded");
       box.innerHTML = ""; box.appendChild(f); f.focus();
     });
+  });
+
+  /* 5a. Booking calendars are in the page already. Drop the loading line once the frame is ready. */
+  document.querySelectorAll("[data-cal]").forEach(function (box) {
+    var frame = box.querySelector("iframe");
+    var facade = box.querySelector(".cal-facade") || box;
+    if (!frame) return;
+    function done() { facade.classList.add("is-loaded"); }
+    frame.addEventListener("load", done);
+    try {
+      if (frame.getAttribute("src") && frame.contentDocument && frame.contentDocument.readyState === "complete" && frame.contentDocument.URL !== "about:blank") done();
+    } catch (_) {}
   });
 
   /* 5b. Booking flow on /pages/book: step 1 category, step 2 person, then that person's calendar. */

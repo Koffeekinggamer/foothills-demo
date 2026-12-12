@@ -245,6 +245,7 @@ ul.truststrip { list-style: none; margin: 0; padding: var(--sp-5) 0; display: gr
 .book-cal__photo { width: 4.5rem; aspect-ratio: 4 / 5; overflow: hidden; background: var(--c-linen); flex: none; }
 .book-cal__photo img { width: 100%; height: 100%; object-fit: cover; }
 .book-cal__rules { font-size: var(--fs-small); color: var(--text-muted); max-width: 40rem; margin-bottom: var(--sp-5); }
+.cal-embed__fallback { margin: var(--sp-3) 0 0; font-size: var(--fs-small); }
 .page-book .cal-facade { min-height: 28rem; }
 @media (min-width: 1024px) { .page-book .cal-facade { min-height: 36rem; } }
 @media (max-width: 1023px) { .page-book .cal-facade:has(iframe) { min-height: 44rem; } }

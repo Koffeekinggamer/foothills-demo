@@ -1,7 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Img from '../../components/Img.astro';
-import Icon from '../../components/Icon.astro';
 import OpenStatus from '../../components/OpenStatus.astro';
 import Reviews from '../../components/Reviews.astro';
 import Team from '../../components/Team.astro';
@@ -87,7 +86,9 @@ const ld = { '@context': 'https://schema.org', '@type': 'WebPage', name: 'Book a
         </div>
       ))}
 
-      {bookable.map((p) => (
+      {bookable.map((p) => {
+        const calSrc = isLiveCalendarUrl(CALENDAR_URLS[p.slug]) ? CALENDAR_URLS[p.slug] : withBase(`/booking-embed-placeholder.html?person=${p.slug}`);
+        return (
         <div class="book-flow__step" data-step={`cal-${p.slug}`} data-person-panel={p.slug}>
           <button class="textlink book-flow__back" type="button" data-book-back>Choose a different person</button>
           <div class="book-cal__who">
@@ -99,23 +100,16 @@ const ld = { '@context': 'https://schema.org', '@type': 'WebPage', name: 'Book a
             </div>
           </div>
           <p class="book-cal__rules">{BOOKING.hoursLabel}.</p>
-          <div
-            class="cal-facade"
-            id={`cal-${p.slug}`}
-            data-facade
-            data-person={p.slug}
-            data-title={`Book an appointment with ${p.name}`}
-            data-src={isLiveCalendarUrl(CALENDAR_URLS[p.slug]) ? CALENDAR_URLS[p.slug] : withBase(`/booking-embed-placeholder.html?person=${p.slug}`)}
-          >
-            <div class="cal-facade__inner">
-              <Icon name="cal" class="cal" />
-              <h3 class="h3">See open times</h3>
-              <p class="muted">Times come from {p.name.split(' ')[0]}’s calendar. On the live site, confirmations go to {p.name}. The calendar loads only when you ask for it.</p>
-              <button class="btn" type="button" data-track="book_appointment_click" data-cta-location={`booking_embed_${p.slug}`}>Show available times</button>
+          <div class="cal-embed" data-cal data-person={p.slug}>
+            <div class="cal-facade" id={`cal-${p.slug}`}>
+              <p class="cal-facade__status" role="status">Loading available times.</p>
+              <iframe src={calSrc} title={`Book an appointment with ${p.name}`} loading="eager" allow="fullscreen" onload="this.closest('.cal-facade').classList.add('is-loaded')"></iframe>
             </div>
+            <p class="cal-embed__fallback"><a class="textlink" href={calSrc} target="_blank" rel="noopener">Open the calendar in a new tab</a></p>
           </div>
         </div>
-      ))}
+        );
+      })}
     </div>
     <p class="small muted book-flow__call">Prefer to call? <a class="link tnum" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="booking">{SITE.telDisplay}</a></p>
   </div>
