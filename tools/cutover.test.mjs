@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { isProduction } from '../src/data/production-mode.mjs';
 import { isLiveCalendarUrl } from '../src/data/calendar-url.mjs';
-import { honeypotTripped, validate } from '../functions/_lib/validate.js';
+import { honeypotTripped, photoFileError, photoFromBase64, validate } from '../functions/_lib/validate.js';
 
 test('production flag stays off unless explicitly set', () => {
   assert.equal(isProduction({}), false);
@@ -37,6 +37,23 @@ test('form validation and honeypot', () => {
   assert.equal(validate('newsletter', { email: 'pat@example.com' }).ok, true);
   assert.equal(validate('testimonial', { email: 'pat@example.com', message: 'Loved it', photo: 'notaurl' }).ok, false);
   assert.equal(validate('testimonial', { email: 'pat@example.com', message: 'Loved it', photo: 'https://example.com/a.jpg' }).ok, true);
+  assert.equal(validate('testimonial', { email: 'pat@example.com', message: 'Loved it' }).ok, true);
+});
+
+test('review photo upload accepts images and rejects the wrong file', () => {
+  assert.equal(photoFileError({ size: 0, type: '', name: '' }), '');
+  assert.equal(photoFileError({ size: 2048, type: 'image/jpeg', name: 'table.jpg' }), '');
+  assert.equal(photoFileError({ size: 2048, type: 'image/heic', name: 'IMG_2048.HEIC' }), '');
+  assert.match(photoFileError({ size: 2048, type: 'application/pdf', name: 'note.pdf' }), /JPEG/);
+  assert.match(photoFileError({ size: 5 * 1024 * 1024 + 1, type: 'image/png', name: 'big.png' }), /5 MB/);
+  const png = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  const ok = photoFromBase64('kitchen.png', 'image/png', Buffer.from(png).toString('base64'));
+  assert.equal(ok.name, 'kitchen.png');
+  assert.equal(ok.bytes.length, png.length);
+  const bad = photoFromBase64('notes.txt', 'text/plain', Buffer.from('hello').toString('base64'));
+  assert.equal(typeof bad.error, 'string');
+  const dataUrl = photoFromBase64('', '', `data:image/webp;base64,${Buffer.from(png).toString('base64')}`);
+  assert.equal(dataUrl.name, 'review-photo.webp');
 });
 
 test('redirect map sends ads and appointment URLs to the new site', () => {

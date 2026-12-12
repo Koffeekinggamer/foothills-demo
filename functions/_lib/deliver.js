@@ -1,20 +1,22 @@
 const DEFAULT_TO = 'travis@foothillsamish.com';
 
-export async function deliverLead(env, { subject, text, replyTo }) {
+export async function deliverLead(env, { subject, text, replyTo, attachments }) {
   const to = String(env.LEAD_TO_EMAIL || DEFAULT_TO).trim();
   const from = String(env.LEAD_FROM_EMAIL || '').trim();
   const key = String(env.RESEND_API_KEY || '').trim();
   if (!key || !from) return { ok: false, code: 'not_configured' };
+  const payload = {
+    from,
+    to: [to],
+    subject,
+    text,
+    reply_to: replyTo || undefined,
+  };
+  if (attachments?.length) payload.attachments = attachments;
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      from,
-      to: [to],
-      subject,
-      text,
-      reply_to: replyTo || undefined,
-    }),
+    body: JSON.stringify(payload),
   });
   if (!res.ok) return { ok: false, code: 'send_failed' };
   return { ok: true };

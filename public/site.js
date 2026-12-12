@@ -93,27 +93,64 @@
     clearTimeout(toastT); toastT = setTimeout(function () { toastEl.hidden = true; }, 4000);
   }
 
-  /* 4. Podium: NEVER auto-open, including on phones. Below 1024px the bottom action
-     bar's Text button is the only Text entry (the floating .podium-facade is hidden).
-     The widget script is not on the page at load. A Text tap injects it only when the
-     production build set data-podium-token. No auto-open / proactive campaign flag. */
-  var PODIUM_TOKEN = html.getAttribute("data-podium-token") || "";
-  function openPodium(src) {
+  /* 4. Podium Webchat is on every page (deferred). Text controls open the bubble.
+     If the widget is blocked or still missing, fall back to the showroom sms: link.
+     Never pass an auto-open flag. The stand-in "Text us" button hides once the real bubble exists. */
+  var SMS_FALLBACK = html.getAttribute("data-sms") || "sms:+18644572400";
+  function podiumOpened() {
+    try {
+      if (window.PodiumWebChat && typeof window.PodiumWebChat.open === "function") {
+        window.PodiumWebChat.open();
+        return true;
+      }
+    } catch (_) {}
+    var bubble = document.getElementById("podium-bubble");
+    if (!bubble) return false;
+    var btn = bubble.matches("button, a, [role='button']") ? bubble : bubble.querySelector("button, a, [role='button']");
+    if (btn) { btn.click(); return true; }
+    if (typeof bubble.click === "function") { bubble.click(); return true; }
+    return false;
+  }
+  function hideStandIn() {
+    if (!document.getElementById("podium-bubble")) return;
+    document.querySelectorAll(".podium-facade").forEach(function (el) { el.hidden = true; });
+  }
+  function placePodiumBubble() {
+    var bubble = document.getElementById("podium-bubble");
+    if (!bubble) return;
+    var mobile = window.matchMedia("(max-width: 1023px)").matches;
+    var bottom = mobile
+      ? "calc(var(--actionbar-h) + env(safe-area-inset-bottom, 0px) + 0.75rem)"
+      : "1.25rem";
+    bubble.style.setProperty("bottom", bottom, "important");
+    bubble.style.setProperty("z-index", "50", "important");
+  }
+  if (window.MutationObserver) {
+    var podiumWatch = new MutationObserver(function () { hideStandIn(); placePodiumBubble(); });
+    podiumWatch.observe(document.documentElement, { childList: true, subtree: true });
+    setTimeout(function () { podiumWatch.disconnect(); }, 20000);
+  }
+  window.addEventListener("resize", placePodiumBubble);
+  function openPodium(src, fallback) {
     window.dataLayer.push({ event: "podium_open", cta_location: src || "" });
-    if (!PODIUM_TOKEN) { toast("Text chat opens here on the live site. Nothing was loaded."); return; }
-    if (window.PodiumWebChat && window.PodiumWebChat.open) { window.PodiumWebChat.open(); return; }
-    if (document.getElementById("podium-widget")) return;
-    var s = document.createElement("script");
-    s.id = "podium-widget"; s.defer = true;
-    s.src = "https://connect.podium.com/widget.js#API_TOKEN=" + encodeURIComponent(PODIUM_TOKEN);
-    s.setAttribute("data-api-token", PODIUM_TOKEN);
-    s.onload = function () {
-      if (window.PodiumWebChat && window.PodiumWebChat.open) window.PodiumWebChat.open();
-    };
-    document.body.appendChild(s);
+    if (podiumOpened()) return;
+    var waited = 0;
+    var timer = setInterval(function () {
+      waited += 200;
+      if (podiumOpened()) { clearInterval(timer); return; }
+      if (waited >= 2000) {
+        clearInterval(timer);
+        if (fallback) window.location.href = fallback;
+      }
+    }, 200);
   }
   document.querySelectorAll("[data-podium]").forEach(function (b) {
-    b.addEventListener("click", function (e) { e.preventDefault(); openPodium(b.getAttribute("data-cta-location")); });
+    b.addEventListener("click", function (e) {
+      e.preventDefault();
+      var href = b.getAttribute("href") || b.getAttribute("data-sms") || SMS_FALLBACK;
+      if (href.indexOf("sms:") !== 0) href = SMS_FALLBACK;
+      openPodium(b.getAttribute("data-cta-location"), href);
+    });
   });
 
   /* 5. Click-to-load facades (map, booking calendar): no third-party iframe until asked. */
@@ -188,9 +225,107 @@
     });
   }
 
+  /* 5b. Optional review photo: drag-and-drop or browse, images only, 5 MB. */
+  var PHOTO_OK = /^image\/(jpeg|png|webp|heic|heif)$/i;
+  var PHOTO_EXT = /\.(jpe?g|png|webp|heic|heif)$/i;
+  var PHOTO_MAX = 5 * 1024 * 1024;
+  function photoProblem(file) {
+    if (!file || !file.size) return "";
+    var type = (file.type || "").toLowerCase();
+    var named = PHOTO_EXT.test(file.name || "");
+    if (!(PHOTO_OK.test(type) || (!type && named) || (type === "application/octet-stream" && named))) return "Please choose a JPEG, PNG, WebP, or HEIC image.";
+    if (file.size > PHOTO_MAX) return "That photo is too large. Please choose an image under 5 MB.";
+    return "";
+  }
+  function photoSize(n) {
+    if (n < 1024) return n + " B";
+    if (n < 1024 * 1024) return (n / 1024).toFixed(n < 10240 ? 1 : 0) + " KB";
+    return (n / (1024 * 1024)).toFixed(1) + " MB";
+  }
+  document.querySelectorAll("[data-dropzone]").forEach(function (zone) {
+    var input = zone.querySelector("input[type=file]");
+    var idle = zone.querySelector(".dropzone__idle");
+    var picked = zone.querySelector(".dropzone__picked");
+    var thumb = zone.querySelector(".dropzone__thumb");
+    var nameEl = zone.querySelector(".dropzone__name");
+    var sizeEl = zone.querySelector(".dropzone__size");
+    var err = document.getElementById(input.getAttribute("aria-describedby").split(/\s+/).pop());
+    var previewUrl = "";
+    var dragDepth = 0;
+    function showError(msg) {
+      zone.classList.toggle("is-invalid", !!msg);
+      zone.setAttribute("data-invalid", msg ? "true" : "false");
+      input.setAttribute("aria-invalid", msg ? "true" : "false");
+      if (err) { err.hidden = !msg; err.textContent = msg || ""; }
+    }
+    function revoke() { if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = ""; } }
+    function clearPreview() {
+      revoke();
+      zone.classList.remove("has-file");
+      if (idle) idle.hidden = false;
+      if (picked) picked.hidden = true;
+      if (thumb) { thumb.removeAttribute("src"); thumb.hidden = false; }
+    }
+    function showPreview(file) {
+      clearPreview();
+      zone.classList.add("has-file");
+      if (idle) idle.hidden = true;
+      if (picked) picked.hidden = false;
+      if (nameEl) nameEl.textContent = file.name || "Photo";
+      if (sizeEl) sizeEl.textContent = photoSize(file.size);
+      if (thumb && file.type && file.type.indexOf("image/") === 0 && file.type !== "image/heic" && file.type !== "image/heif") {
+        previewUrl = URL.createObjectURL(file);
+        thumb.src = previewUrl;
+        thumb.onerror = function () { thumb.hidden = true; };
+      } else if (thumb) thumb.hidden = true;
+      showError("");
+    }
+    function take(file) {
+      var msg = photoProblem(file);
+      if (msg) {
+        input.value = "";
+        clearPreview();
+        showError(msg);
+        return;
+      }
+      var dt = new DataTransfer();
+      dt.items.add(file);
+      input.files = dt.files;
+      showPreview(file);
+    }
+    input.addEventListener("change", function () {
+      var file = input.files && input.files[0];
+      if (!file) { clearPreview(); showError(""); return; }
+      var msg = photoProblem(file);
+      if (msg) { input.value = ""; clearPreview(); showError(msg); return; }
+      showPreview(file);
+    });
+    zone.addEventListener("dragenter", function (e) { e.preventDefault(); dragDepth++; zone.classList.add("is-drag"); });
+    zone.addEventListener("dragover", function (e) { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = "copy"; });
+    zone.addEventListener("dragleave", function () { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) zone.classList.remove("is-drag"); });
+    zone.addEventListener("drop", function (e) {
+      e.preventDefault();
+      dragDepth = 0;
+      zone.classList.remove("is-drag");
+      var file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) take(file);
+    });
+    var clearBtn = zone.querySelector("[data-dropzone-clear]");
+    if (clearBtn) clearBtn.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      input.value = "";
+      clearPreview();
+      showError("");
+    });
+    var form = zone.closest("form");
+    if (form) form.addEventListener("reset", function () { clearPreview(); showError(""); });
+  });
+
   /* 6. Forms post to /api/*. form_submit is pushed only after a 200.
      generate_lead is contact + product inquiry only (not reviews or the newsletter).
-     Email goes out only when the Pages Function has RESEND_API_KEY. See CUTOVER.md. */
+     Email goes out only when the Pages Function has RESEND_API_KEY. See CUTOVER.md.
+     A review photo is sent as multipart; other forms stay JSON. */
   document.querySelectorAll("form[data-form]").forEach(function (form) {
     form.addEventListener("submit", function (e) {
       e.preventDefault();
@@ -203,6 +338,8 @@
         if (!ok && !bad) bad = inp;
       });
       var st = form.querySelector(".form__status");
+      var thanks = form.querySelector("[data-review-thanks]");
+      if (thanks) thanks.hidden = true;
       function show(msg, ok) {
         if (!st) { toast(msg); return; }
         st.hidden = false;
@@ -211,18 +348,30 @@
         st.classList.toggle("is-error", !ok);
         st.focus && st.focus();
       }
+      var zone = form.querySelector("[data-dropzone]");
+      if (zone && zone.getAttribute("data-invalid") === "true") {
+        if (st) st.hidden = true;
+        var photo = zone.querySelector("input[type=file]");
+        photo && photo.focus();
+        return;
+      }
       if (bad) { if (st) st.hidden = true; bad.focus(); return; }
+      var fd = new FormData(form);
       var data = {};
-      new FormData(form).forEach(function (v, k) { if (typeof v === "string") data[k] = v; });
+      var hasFile = false;
+      fd.forEach(function (v, k) {
+        if (typeof v === "string") data[k] = v;
+        else if (v && v.size) hasFile = true;
+      });
       var btn = form.querySelector("[type=submit]");
       if (btn) btn.disabled = true;
       var kind = form.getAttribute("data-form");
-      fetch(form.action, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Accept": "application/json", "X-Requested-With": "fetch" },
-        body: JSON.stringify(data)
-      }).then(function (res) {
-        return res.json().catch(function () { return {}; }).then(function (body) { return { res: res, body: body }; });
+      var headers = { "Accept": "application/json", "X-Requested-With": "fetch" };
+      var body;
+      if (hasFile) body = fd;
+      else { headers["Content-Type"] = "application/json"; body = JSON.stringify(data); }
+      fetch(form.action, { method: "POST", headers: headers, body: body }).then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (payload) { return { res: res, body: payload }; });
       }).then(function (out) {
         if (!out.res.ok || !out.body.ok) {
           show(out.body.error || "We couldn’t send that. Please call (864) 457-2400.", false);
@@ -246,6 +395,7 @@
         };
         show(okMsg[kind] || "Thank you. We received it.", true);
         form.reset();
+        if (thanks) thanks.hidden = false;
       }).catch(function () {
         show("We couldn’t send that. Please call (864) 457-2400.", false);
       }).then(function () { if (btn) btn.disabled = false; });

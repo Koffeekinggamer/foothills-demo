@@ -1,34 +1,16 @@
 /* ==========================================================================
-   Foothills Amish Furniture — design tokens  (v1.0, 2026-11-17)
-   One accent (forest), warm neutrals, Fraunces + Inter, 8px rhythm.
+   Foothills Amish Furniture: design tokens (v1.0, 2026-11-17)
+   One accent (forest), warm neutrals, Source Serif 4 + Inter, 8px rhythm.
    All text/background pairs below are WCAG 2.2 AA-verified (see spec.md §2).
    ========================================================================== */
 
 /* ---- Self-hosted fonts: latin subset, variable, swap ---------------------
-   fraunces-var-latin.woff2  ≈50 KB  (wght 400–500, opsz 28–144)
-   inter-var-latin.woff2     ≈25 KB  (wght 400–600)
+   source-serif-4-latin.woff2 ≈50 KB  (variable wght 200–900, latin)
+   inter-var-latin.woff2      ≈25 KB  (wght 400–600)
    The @font-face rules live in Base.astro so url() includes
    import.meta.env.BASE_URL (public files are not rebased).
-   Both files are preloaded. Tested without the Fraunces preload: no LCP gain
-   and CLS rose to 0.031 on collection pages, so keep both.
-   Licenses (SIL OFL 1.1): public/fonts/OFL-Fraunces.txt, OFL-Inter.txt.        */
-/* Metric-matched fallbacks (CLS ≈ 0 on font swap) */
-@font-face {
-  font-family: "Fraunces Fallback";
-  src: local("Georgia"), local("Times New Roman");
-  size-adjust: 104%;
-  ascent-override: 95%;
-  descent-override: 25%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: "Inter Fallback";
-  src: local("Arial"), local("Helvetica Neue"), local("Liberation Sans");
-  size-adjust: 107%;
-  ascent-override: 90%;
-  descent-override: 22%;
-  line-gap-override: 0%;
-}
+   Both files are preloaded. These are the only two font families on the site.
+   Licenses (SIL OFL 1.1): public/fonts/OFL-SourceSerif4.txt, OFL-Inter.txt. */
 
 :root {
   color-scheme: light;
@@ -61,8 +43,8 @@
   --error:         #8C2F23;            /* form errors only, 7.4:1 on paper */
 
   /* ---- Typography ------------------------------------------------------ */
-  --font-serif: "Fraunces", "Fraunces Fallback", Georgia, serif;
-  --font-sans:  "Inter", "Inter Fallback", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --font-serif: "Source Serif 4", serif;
+  --font-sans:  "Inter", sans-serif;
 
   /* Fluid type scale: mobile (390px) → desktop (1440px).
      Values: clamp(min, preferred, max). px equivalents in comments.       */
@@ -91,7 +73,7 @@
   --fw-regular: 400;
   --fw-medium:  500;
   --fw-semibold:600;
-  --fw-heading: 400;            /* Fraunces regular; 500 only for h4    */
+  --fw-heading: 400;            /* Source Serif 4 regular; 500 only for h4 */
 
   --ls-heading: -0.02em;
   --ls-display: -0.025em;
@@ -124,7 +106,7 @@
   --announce-h:  2.5rem;          /* 40 sale bar                        */
   --actionbar-h: 4rem;            /* 64 mobile action bar (+safe area) */
 
-  /* Breakpoints (for reference — use literal values in @media):
+  /* Breakpoints (for reference. Use literal values in @media):
      sm 480px · md 768px · lg 1024px · xl 1280px · 2xl 1440px            */
 
   /* ---- Radii: square, architectural ------------------------------------ */

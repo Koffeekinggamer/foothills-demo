@@ -37,7 +37,7 @@ Cabinetry appointments are with Lauren Manzin or Michael Holladay. Furniture sal
 Contact and product-inquiry forms are inert in the demo (they validate and push `generate_lead` to a local `dataLayer`, but never submit). On the live site, those leads are emailed to `travis@foothillsamish.com` and a text is sent to the store phone, (864) 457-2400. Code comments in the forms, in `src/data/site.ts` (`LEAD`), and in `public/site.js` record this. Email signup stays on Omnisend only.
 
 ## Podium
-Podium never auto-opens, including on phones. Below 1024px the bottom bar's Text button is the only Text entry (the floating "Text us" facade is hidden). The widget script is not on the page at load; it would be injected only after a tap, and in the demo it is not injected at all.
+Podium Webchat loads on every page, including the demo, from `connect.podium.com/widget.js` (`defer`, never auto-open). Text buttons open the bubble and fall back to `sms:` if the widget is blocked. On small screens the bubble sits above the action bar. The stand-in “Text us” button hides once the real bubble is on the page.
 
 ## Data
 - `src/data/benches.json`: built from the Shopify capture (`foothills-migration/raw/prod_*.json`). The collection contains Bench products tagged Dining Room. Wood comes from "Pictured in …" in the description.
@@ -49,13 +49,13 @@ Podium never auto-opens, including on phones. Below 1024px the bottom bar's Text
 Selected shots from `/workspace/foothills-demo-photos/` (March 2026 web-size frames, larger showroom/lifestyle stills, and six kitchen/cabinetry raw masters) are cropped to the design-system ratios, given a light warm-neutral grade (no heavy filters), and stored as mid-size JPEGs under `src/assets/img/` (sources cap around 2400–2880px wide). Originals and raw masters are not committed. Astro's `<Picture>` (sharp) builds AVIF/WebP srcsets. The brass faucet close-up (master 028) is a small 3:2 inset on the home cabinetry band. The sage cabinetry still (master 018) is a small inset on the booking cabinetry intro, sized so it does not compete with the forest accent color. There are no masters for the storefront or the living-room hero; the contact/visit hero stays the 1800px `store-exterior.jpg` sign shot, and the home hero stays the 2500×1668 living-room showroom photograph. See the PR for slot-by-slot sources.
 
 ## Performance standard
-- Fonts: Fraunces and Inter are self-hosted variable woff2 files (latin subset) in `public/fonts/`, with `font-display: swap`, both preloaded, and metric matched fallbacks. No Google Fonts requests. The SIL Open Font License for each font ships beside it (`OFL-Fraunces.txt`, `OFL-Inter.txt`).
+- Fonts: only two families. Source Serif 4 (headings) and Inter (body, nav, UI) are self-hosted variable woff2 files (latin subset) in `public/fonts/`, with `font-display: swap`, both preloaded. No other family is loaded. The SIL Open Font License for each font ships beside it (`OFL-SourceSerif4.txt`, `OFL-Inter.txt`).
 - Favicon: `public/favicon.svg` (171 bytes).
 - Images: `src/components/Img.astro` builds AVIF and WebP srcsets with `sizes`, width and height, `decoding="async"`, lazy loading below the fold, and eager loading with `fetchpriority="high"` for the hero. The `<img>` fallback is WebP (no JPEG copies are built). Logos are 264px WebP with `decoding="async"`.
 - Target: Lighthouse mobile 95+ performance, 100 accessibility and best practices, CLS 0. SEO scores 66 only because every page is intentionally `noindex,nofollow`.
 
 ## Tags
-Slots sit where they live today: `lptm.js` and Omnisend in `<head>`, the GTM `<noscript>` at the start of `<body>`, and the load-deferred GTM, Meta Pixel and NEXSTAR at the end of `<body>`. They render only when `PUBLIC_SITE_MODE=production` or `PUBLIC_ENABLE_LIVE_TAGS=true`. The GitHub Pages build leaves that unset, so the demo stays `noindex,nofollow` and does not load the tags. Podium is a click facade and never auto-opens. See `CUTOVER.md`.
+Slots sit where they live today: `lptm.js` and Omnisend in `<head>`, the GTM `<noscript>` at the start of `<body>`, and the load-deferred GTM, Meta Pixel and NEXSTAR at the end of `<body>`. They render only when `PUBLIC_SITE_MODE=production` or `PUBLIC_ENABLE_LIVE_TAGS=true`. The GitHub Pages build leaves that unset, so the demo stays `noindex,nofollow` and does not load those tags. Podium Webchat is separate: it loads on the demo and in production, and never auto-opens. See `CUTOVER.md`.
 
 ## Tools
 - `tools/build_catalog.py`: read-only fetch of public collection `products.json` → `src/data/catalog.json` + `src/assets/products/*.jpg` (8 per sub-collection, 24 per room)

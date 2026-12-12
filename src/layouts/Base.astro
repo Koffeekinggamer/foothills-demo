@@ -27,7 +27,10 @@ interface Props {
 const { title, description, path, nav = '', bodyClass = '', product, lcp, jsonld = [] } = Astro.props;
 
 let preload: string | undefined;
-if (lcp) {
+let preloadHref: string | undefined;
+const refreshedLcp = !!lcp && lcp.name.replace(/\.jpg$/i, '') === 'farmhouse-heritage-amish-reclaimed-wood-bedroom-collection';
+if (lcp && refreshedLcp) preloadHref = withBase('/images/refreshed-bedroom-set.jpg');
+else if (lcp) {
   const src = img(lcp.name);
   const want = lcp.widths ?? [400, 800, 1200, 1600];
   const ws = want.filter((w) => w <= src.width);
@@ -46,8 +49,8 @@ const MENUS: Menu[] = [
   { label: 'Custom Cabinetry', href: '/pages/cabinetry-page', links: [] },
   ...ROOMS.map((r) => ({ label: r.label, href: `/collections/${r.handle}`, links: [...r.subs.map((c) => [c.label, `/collections/${c.handle}`] as MenuLink), ...(EXTRA[r.handle] ?? [])],
     all: [`Shop all ${r.label}`, `/collections/${r.handle}`] as MenuLink, img: heroFor(r.handle, null) })),
-  { label: 'Customize', href: '/pages/customize', links: CUSTOMIZE_MENU, all: ['Shop all Customize', '/pages/customize'], img: ['stain-samples', 'Wood and stain samples in the showroom'] },
-  { label: 'About', href: '/pages/our-story', links: ABOUT_MENU, all: ['Shop all About Us', '/pages/our-story'], img: ['storefront', 'The Foothills Amish Furniture storefront in Landrum'] },
+  { label: 'Customize', href: '/pages/customize', links: CUSTOMIZE_MENU, all: ['Explore customization', '/pages/customize'], img: ['stain-samples', 'Wood and stain samples in the showroom'] },
+  { label: 'About', href: '/pages/our-story', links: ABOUT_MENU, all: ['Learn about us', '/pages/our-story'], img: ['storefront', 'The Foothills Amish Furniture storefront in Landrum'] },
 ];
 // Pages map their old nav names onto the new groups.
 const NAV_ALIAS: Record<string, string> = { Benches: 'Dining', Visit: 'About' };
@@ -98,7 +101,7 @@ const store = {
 const ld = [organization, website, store, ...jsonld];
 ---
 <!doctype html>
-<html lang="en" data-demo={PRODUCTION ? undefined : true} data-podium-token={PRODUCTION ? TAGS.podium : undefined}>
+<html lang="en" data-demo={PRODUCTION ? undefined : true} data-podium-token={TAGS.podium} data-sms={SITE.sms}>
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -121,11 +124,12 @@ const ld = [organization, website, store, ...jsonld];
 <link rel="icon" href={withBase('/favicon.svg')} type="image/svg+xml" />
 <Tracking slot="head-lptm" path={path} />
 <Fragment set:html={`<style>
-@font-face{font-family:"Fraunces";src:url("${withBase('/fonts/fraunces-var-latin.woff2')}") format("woff2");font-weight:400 500;font-style:normal;font-display:swap}
+@font-face{font-family:"Source Serif 4";src:url("${withBase('/fonts/source-serif-4-latin.woff2')}") format("woff2");font-weight:200 900;font-style:normal;font-display:swap}
 @font-face{font-family:"Inter";src:url("${withBase('/fonts/inter-var-latin.woff2')}") format("woff2");font-weight:400 600;font-style:normal;font-display:swap}
 </style>`} />
 <link rel="preload" href={withBase('/fonts/inter-var-latin.woff2')} as="font" type="font/woff2" crossorigin />
-<link rel="preload" href={withBase('/fonts/fraunces-var-latin.woff2')} as="font" type="font/woff2" crossorigin />
+<link rel="preload" href={withBase('/fonts/source-serif-4-latin.woff2')} as="font" type="font/woff2" crossorigin />
+{preloadHref && <link rel="preload" as="image" href={preloadHref} fetchpriority="high" />}
 {preload && <link rel="preload" as="image" type="image/avif" fetchpriority="high" imagesrcset={preload} imagesizes={lcp!.sizes} />}
 {ld.map((o) => <script type="application/ld+json" set:html={JSON.stringify(o)} />)}
 <Tracking slot="head-omni" path={path} />
@@ -151,7 +155,7 @@ const ld = [organization, website, store, ...jsonld];
             <div class="wrap mega__inner">
               <ul class="mega__links" role="list">{m.links.map(([t, h]) => <li><a href={withBase(h)}>{t}</a></li>)}</ul>
               <div class="mega__side">
-                {menuImgs[i] && <img class="mega__img" src={menuImgs[i]!} alt="" width="240" height="300" loading="lazy" decoding="async" />}
+                {menuImgs[i] && <img class="mega__img" src={menuImgs[i]!} alt="" width="256" height="160" loading="lazy" decoding="async" />}
                 {m.all && <a class="textlink mega__all" href={withBase(m.all[1])}>{m.all[0]} <span class="arrow" aria-hidden="true">→</span></a>}
               </div>
             </div>
@@ -188,7 +192,7 @@ const ld = [organization, website, store, ...jsonld];
   <a href={SITE.sms} data-podium data-track="text_us_click" data-cta-location="actionbar"><Icon name="chat" /><span>Text</span></a>
   <a class="is-primary" href={SITE.book} data-track="book_appointment_click" data-cta-location="actionbar"><Icon name="cal" /><span>Book</span></a>
 </nav>
-<button class="podium-facade" type="button" data-podium data-track="text_us_click" data-cta-location="floating"><Icon name="chat" />Text us</button>
+<button class="podium-facade" type="button" data-podium data-sms={SITE.sms} data-track="text_us_click" data-cta-location="floating"><Icon name="chat" />Text us</button>
 <div class="toast" role="status" aria-live="polite" hidden></div>
 
 <footer class="footer on-dark">
@@ -221,6 +225,7 @@ const ld = [organization, website, store, ...jsonld];
   </div>
 </footer>
 <script is:inline src={withBase('/site.js')} defer></script>
+<Fragment set:html={`<script defer id="podium-widget" data-api-token="${TAGS.podium}" src="https://connect.podium.com/widget.js#API_TOKEN=${TAGS.podium}"></script>`} />
 <Tracking slot="body-end" path={path} />
 </body>
 </html>

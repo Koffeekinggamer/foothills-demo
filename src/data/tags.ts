@@ -18,7 +18,7 @@ export const TAGS = {
   ga4: 'G-ETJNE4J4YG',
   metaPixel: '773532643673688',
   nexstar: 'foothillsamishfurniture_vfhwumqwmvvsvda9',
-  /** Tap-to-load only. Never pass an auto-open flag. */
+  /** Webchat widget token. Loaded on the demo and in production. Never pass an auto-open flag. */
   podium: '76756e51-28bc-4ccc-8d29-6c6d6f288881',
   omnisend: '65283f058530cf73f8d2ec72',
 } as const;
