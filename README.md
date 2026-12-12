@@ -21,10 +21,10 @@ Requires Node `>=22.23.4`. Internal links go through `import.meta.env.BASE_URL` 
 | `/pages/book` | `src/pages/pages/book.astro` (two-step flow: Cabinetry or Furniture, then a person; each person has a click-to-load calendar facade) |
 | `/pages/our-team` | `src/pages/pages/our-team.astro` (live roster from foothillsamishfurniture.com/pages/our-team) |
 | `/collections` | `src/pages/collections/index.astro` (rooms index) |
-| `/collections/<handle>` (47: 5 rooms + 42 sub-collections, the live mega-menu paths) | `src/pages/collections/[handle].astro` (generic template: category chips, Category/Builder/Wood/Room facets, instant search; a small real sample per collection) |
+| `/collections/<handle>` (50: 5 rooms + 42 sub-collections + hardwood, Smith Brothers, and Amish upholstery) | `src/pages/collections/[handle].astro` (generic template: category chips, Category/Builder/Wood/Room facets, instant search; a small real sample per collection) |
 | `/products/<handle>` (355 sample products) | `src/pages/products/[handle].astro` (Product JSON-LD from `src/data/ld.ts`) |
 | `/pages/cabinetry-page` | `src/pages/pages/cabinetry-page.astro` (Landrum + Charleston, series, team) |
-| `/pages/21st-anniversary-sale` | `src/pages/pages/21st-anniversary-sale.astro` (SaleEvent JSON-LD) |
+| `/pages/december-sale` | `src/pages/pages/december-sale.astro` (20% off storewide through December 31, 2026; SaleEvent JSON-LD) |
 | `/pages/<handle>` (story, why, services, craftsmanship, reviews, careers, customize, species, finishes, hardware, upholstery, poly colors, live edge, FAQ, shipping, financing, care, policies, privacy, terms, six Landrum pages, Greenville/Spartanburg/Asheville) | `src/pages/pages/[handle].astro` driven by `src/data/pagecfg.ts`, `src/data/pages.json` and `src/data/local.ts` |
 | `/sitemap`, `/sitemap.xml` | `src/pages/sitemap.astro`, `src/pages/sitemap.xml.ts` (from `src/data/routes.ts`) |
 

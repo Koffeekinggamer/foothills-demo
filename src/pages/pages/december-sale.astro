@@ -1,0 +1,94 @@
+---
+import Base from '../../layouts/Base.astro';
+import Img from '../../components/Img.astro';
+import Icon from '../../components/Icon.astro';
+import { SITE } from '../../data/site';
+import { withBase } from '../../data/url';
+
+const facts = ['20% off storewide', 'Landrum, SC', 'Monday through Saturday, 10 AM to 5 PM'];
+const rooms = [
+  ['Dining room', '/collections/amish-dining-room-furniture', 'dec-sale-dining', 'Walnut dining table set for dinner with upholstered chairs'],
+  ['Live edge sideboards', '/collections/credenzas', 'dec-sale-sideboard', 'Live edge walnut sideboard with a river inlay'],
+  ['Dressers', '/collections/dressers', 'dec-sale-dresser', 'Solid hardwood dresser with a live edge top'],
+  ['Bedroom', '/collections/amish-bedroom-furniture', 'dec-sale-bed', 'Solid wood bed in a furnished bedroom'],
+];
+const ld = {
+  '@context': 'https://schema.org', '@type': 'SaleEvent', name: 'December Sale: 20% off storewide',
+  startDate: '2026-12-01', endDate: '2026-12-31',
+  eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', eventStatus: 'https://schema.org/EventScheduled',
+  location: { '@id': `${SITE.origin}/#store` }, organizer: { '@id': `${SITE.origin}/#store` },
+  description: '20% off storewide now through December 31, 2026 at the Landrum, South Carolina showroom.',
+};
+const heroAlt = 'Walnut dining table with upholstered chairs and a sideboard in the Foothills Amish Furniture showroom';
+---
+<Base title="December Sale | 20% Off Storewide | Foothills Amish Furniture" description="Handcrafted furniture from Amish craftsmen in Ohio and Indiana, on sale at our Landrum, South Carolina showroom. 20% off storewide now through December 31, 2026." path="/pages/december-sale" bodyClass="page-sale" lcp={{ name: 'dec-sale-hero', sizes: '(min-width:1024px) 560px, 100vw', widths: [400, 800, 1200] }} jsonld={[ld]}>
+<section class="sale-hero">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href={withBase('/')}>Home</a></li><li aria-current="page">December sale</li></ol></nav>
+    <div class="sale-hero__inner">
+      <div>
+        <span class="eyebrow eyebrow--rule">December Sale</span>
+        <h1 class="display">20% off storewide</h1>
+        <p class="sale-hero__when">Now through December 31, 2026</p>
+        <p class="lede">Handcrafted furniture from Amish craftsmen in Ohio and Indiana, on sale at our Landrum, South Carolina showroom. Stop in, see the wood and the finishes in person, and take your time.</p>
+        <div class="btn-row">
+          <a class="btn" href={SITE.book} data-track="book_appointment_click" data-cta-location="sale_hero">Book an appointment</a>
+          <a class="btn btn--secondary" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="sale_hero">Call {SITE.telDisplay}</a>
+        </div>
+        <p class="sale-hero__hours">Open Monday through Saturday, 10 AM to 5 PM. Closed Sunday.</p>
+      </div>
+      <div class="split__media sale-hero__media sale-hero__media--banner"><Img name="dec-sale-hero" alt={heroAlt} sizes="(min-width:1024px) 560px, 100vw" widths={[400, 800, 1200]} eager /></div>
+    </div>
+    <ul class="sale-facts" role="list">
+      {facts.map((f) => <li>{f}</li>)}
+    </ul>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="showroom-h">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="eyebrow">In the showroom</span>
+      <h2 id="showroom-h">Furniture to see in person</h2>
+      <p class="lede">Come see the wood, the construction and the finishes up close.</p>
+    </div>
+    <ul class="tiles tiles--4 tiles--sale" role="list">
+      {rooms.map(([title, href, img, alt], i) => (
+        <li data-reveal style={`--i:${i}`}>
+          <a class="tile" href={withBase(href)}>
+            <div class="tile__media"><Img name={img} alt={alt} sizes="(min-width:1024px) 280px, (min-width:768px) 46vw, 100vw" widths={[400, 800]} /></div>
+            <h3 class="tile__title">{title}</h3>
+            <span class="tile__cta">Browse <span aria-hidden="true">→</span></span>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <p class="sale-all"><a class="btn" href={withBase('/collections')}>Browse all furniture</a></p>
+  </div>
+</section>
+
+<section class="section band">
+  <div class="wrap">
+    <div class="visit">
+      <div data-reveal>
+        <span class="eyebrow eyebrow--rule">Visit us</span>
+        <h2>Foothills Amish Furniture</h2>
+        <dl class="visit__facts">
+          <div><dt>Address</dt><dd>{SITE.street}<br />{SITE.city}, {SITE.region} {SITE.zip}</dd></div>
+          <div><dt>Hours</dt><dd>Monday through Saturday, 10 AM to 5 PM. Closed Sunday.</dd></div>
+        </dl>
+        <div class="btn-row" style="margin-top:var(--sp-6)">
+          <a class="btn" href={SITE.book} data-track="book_appointment_click" data-cta-location="sale_visit">Book an appointment</a>
+          <a class="btn btn--secondary" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="sale_visit">Call {SITE.telDisplay}</a>
+          <a class="btn btn--secondary" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="sale_visit"><Icon name="pin" />Get directions</a>
+        </div>
+        <p class="sale-ship">Ships out of state. Call or send us a message to ask about delivery to your area. <a href={withBase('/pages/contact-us')}>Contact us</a>.</p>
+      </div>
+      <div class="map-facade" data-facade data-title="Map to Foothills Amish Furniture" data-src={SITE.mapEmbed} data-reveal>
+        <Img name="store-exterior" alt="The Foothills Amish Furniture hanging sign and awning on E. Rutherford Street in Landrum" sizes="(min-width:1024px) 640px, 100vw" />
+        <button class="btn btn--light btn--sm map-facade__btn" type="button" data-track="map_load" data-cta-location="sale_visit"><Icon name="pin" />Show map</button>
+      </div>
+    </div>
+  </div>
+</section>
+</Base>

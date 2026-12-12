@@ -3,7 +3,7 @@
 // `label` shows on wide screens; `short` replaces it below 1280px so the bar never wraps awkwardly.
 export const ANNOUNCE = {
   show: true,
-  label: 'December Sale: 20% off storewide, select pieces 30 to 50% off. Through Dec 31.',
+  label: 'December Sale: 20% off storewide. Through December 31.',
   short: 'December Sale: 20% off',
-  href: '/collections',
+  href: '/pages/december-sale',
 };

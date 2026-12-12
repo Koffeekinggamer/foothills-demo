@@ -7,7 +7,7 @@ const BASE = process.argv[2] || 'http://localhost:4400/foothills-demo';
 const OUT = process.argv[3] || 'qa-after.json';
 const PAGES = ['/', '/collections', '/collections/amish-dining-room-furniture', '/collections/dining-benches', '/collections/poly-outdoor-chairs',
  '/products/brooklyn-deluxe-bed', '/products/build-your-own-live-edge-table', '/pages/amish-furniture-showroom-landrum-sc', '/pages/amish-furniture-greenville-sc',
- '/pages/cabinetry-page', '/pages/21st-anniversary-sale', '/pages/our-story', '/pages/our-team', '/pages/customize', '/pages/faq', '/pages/contact-us', '/pages/book',
+ '/pages/cabinetry-page', '/pages/december-sale', '/pages/our-story', '/pages/our-team', '/pages/customize', '/pages/faq', '/pages/contact-us', '/pages/book',
  '/pages/live-edge-furniture', '/pages/furniture-care', '/sitemap'];
 const WIDTHS = [[360,780],[390,844],[430,932],[768,1024],[820,1180],[1024,1366],[1180,820],[1366,1024],[1280,800],[1440,900],[1920,1080]];
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
