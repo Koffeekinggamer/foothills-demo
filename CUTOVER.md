@@ -17,7 +17,7 @@ Leave both unset for the demo (the GitHub Actions workflow does not set them). W
 - switches canonicals’ host match, `sitemap.xml`, and `robots.txt` (Allow + sitemap)
 - changes the robots meta from `noindex,nofollow` to `index,follow`
 - loads GTM `GTM-K29PP6G`, Launchpad `e8b6f8` (GA4 `G-ETJNE4J4YG`), Meta `773532643673688` (including the noscript pixel), Nexstar `foothillsamishfurniture_vfhwumqwmvvsvda9`, Omnisend `65283f058530cf73f8d2ec72`
-- enables the Podium tap-to-load token `76756e51-28bc-4ccc-8d29-6c6d6f288881` (never auto-opens)
+- does not gate Podium. The Webchat snippet (`76756e51-28bc-4ccc-8d29-6c6d6f288881`) is on every page, demo included, and never auto-opens
 
 Tag order matches the live theme: Launchpad and Omnisend in `<head>`, GTM `<noscript>` then the Meta `<noscript>` image at the start of `<body>`, and GTM, Meta, then Nexstar after `window` `load`.
 

@@ -42,7 +42,7 @@ window.addEventListener("load", function () {
 });
 </script>
 ${popup}`
-  : `<!-- GTM, Meta Pixel, and Nexstar load after window "load" only when the production cutover flag is set. Podium stays tap-to-load in site.js and never auto-opens. -->`;
+  : `<!-- GTM, Meta Pixel, and Nexstar load after window "load" only when the production cutover flag is set. Podium Webchat loads on its own and never auto-opens. -->`;
 const html = slot === 'head-lptm' ? headLptm : slot === 'head-omni' ? headOmni : slot === 'body-start' ? bodyStart : bodyEnd;
 ---
 <Fragment set:html={html} />

@@ -1,4 +1,9 @@
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHOTO_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/heic', 'image/heif']);
+const PHOTO_EXT = /\.(jpe?g|png|webp|heic|heif)$/i;
+export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+const PHOTO_TYPE_ERROR = 'Please choose a JPEG, PNG, WebP, or HEIC image.';
+const PHOTO_SIZE_ERROR = 'That photo is too large. Please choose an image under 5 MB.';
 
 export function clip(value, max) {
   return String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -50,4 +55,50 @@ export function validate(kind, body) {
     value.formId = 'contact-us-page';
   }
   return { ok: true, value };
+}
+
+/** Empty file is allowed (photo is optional). A bad type or anything over 5 MB is not. */
+export function photoFileError(file) {
+  const size = Number(file?.size || 0);
+  if (!size) return '';
+  const type = String(file?.type || '').toLowerCase().split(';')[0].trim();
+  const name = String(file?.name || '');
+  const typeOk = PHOTO_TYPES.has(type) || (!type && PHOTO_EXT.test(name)) || (type === 'application/octet-stream' && PHOTO_EXT.test(name));
+  if (!typeOk) return PHOTO_TYPE_ERROR;
+  if (size > MAX_PHOTO_BYTES) return PHOTO_SIZE_ERROR;
+  return '';
+}
+
+export function safePhotoName(name, type) {
+  const base = String(name || '').split(/[/\\]/).pop().replace(/[^\w.\-]+/g, '-').replace(/^-+/, '').replace(/^\.+/, '').slice(0, 80);
+  if (base && PHOTO_EXT.test(base)) return base;
+  const ext = { 'image/jpeg': 'jpg', 'image/jpg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'image/heif': 'heif' }[String(type || '').toLowerCase()] || 'jpg';
+  return `review-photo.${ext}`;
+}
+
+/** Decode a base64 or data-URL photo. Returns { name, type, bytes } or { error } or null when absent. */
+export function photoFromBase64(name, type, data) {
+  if (!data) return null;
+  let declared = String(type || '').toLowerCase().split(';')[0].trim();
+  let raw = String(data).trim();
+  const match = raw.match(/^data:([^;,]+)(?:;(base64))?,(.*)$/is);
+  if (match) {
+    declared = declared || match[1].toLowerCase();
+    if ((match[2] || '').toLowerCase() !== 'base64') return { error: PHOTO_TYPE_ERROR };
+    raw = match[3].replace(/\s/g, '');
+  } else {
+    raw = raw.replace(/\s/g, '');
+  }
+  if (raw.length > Math.ceil(MAX_PHOTO_BYTES * 4 / 3) + 256) return { error: PHOTO_SIZE_ERROR };
+  let bytes;
+  try {
+    const bin = atob(raw);
+    bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  } catch {
+    return { error: 'We could not read that photo. Please choose a JPEG, PNG, WebP, or HEIC image.' };
+  }
+  const error = photoFileError({ size: bytes.length, type: declared, name });
+  if (error) return { error };
+  return { name: safePhotoName(name, declared), type: declared || 'image/jpeg', bytes };
 }

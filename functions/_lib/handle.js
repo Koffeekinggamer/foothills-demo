@@ -1,4 +1,4 @@
-import { honeypotTripped, validate } from './validate.js';
+import { honeypotTripped, photoFileError, photoFromBase64, safePhotoName, validate } from './validate.js';
 import { checkTurnstile, deliverLead, subscribeOmnisend } from './deliver.js';
 
 function json(data, status) {
@@ -39,16 +39,58 @@ function sameOrigin(request) {
   try { return new URL(origin).host === new URL(request.url).host; } catch { return false; }
 }
 
-async function readBody(request) {
-  const ctype = request.headers.get('content-type') || '';
-  if (ctype.includes('application/json')) return await request.json();
-  const fd = await request.formData();
-  const out = {};
-  for (const [k, v] of fd.entries()) if (typeof v === 'string') out[k] = v;
-  return out;
+function bytesToBase64(bytes) {
+  if (typeof Buffer !== 'undefined') return Buffer.from(bytes).toString('base64');
+  let bin = '';
+  const chunk = 8192;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
 }
 
-function leadText(kind, value) {
+function inlinePhoto(body) {
+  if (!body || typeof body !== 'object') return { fields: body, file: null, error: '' };
+  const data = body.photoData || body.photo_data || (typeof body.photo === 'string' && body.photo.startsWith('data:image') ? body.photo : '');
+  if (!data) return { fields: body, file: null, error: '' };
+  const parsed = photoFromBase64(body.photoName || body.photo_name || '', body.photoType || body.photo_type || '', data);
+  if (parsed?.error) return { fields: body, file: null, error: parsed.error };
+  const fields = { ...body };
+  delete fields.photoData;
+  delete fields.photo_data;
+  delete fields.photoName;
+  delete fields.photo_name;
+  delete fields.photoType;
+  delete fields.photo_type;
+  if (typeof fields.photo === 'string' && fields.photo.startsWith('data:')) fields.photo = '';
+  return { fields, file: parsed, error: '' };
+}
+
+async function readBody(request) {
+  const ctype = request.headers.get('content-type') || '';
+  if (ctype.includes('application/json')) return inlinePhoto(await request.json());
+  const fd = await request.formData();
+  const fields = {};
+  let file = null;
+  for (const [k, v] of fd.entries()) {
+    if (typeof v === 'string') fields[k] = v;
+    else if (k === 'photo' && v && typeof v.arrayBuffer === 'function' && v.size) file = v;
+  }
+  return { fields, file, error: '' };
+}
+
+async function toAttachment(file) {
+  if (!file) return null;
+  if (file.bytes) return { filename: safePhotoName(file.name, file.type), content: bytesToBase64(file.bytes) };
+  const declared = photoFileError({ size: file.size, type: file.type, name: file.name });
+  if (declared) return { error: declared };
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const measured = photoFileError({ size: bytes.length, type: file.type, name: file.name });
+  if (measured) return { error: measured };
+  return { filename: safePhotoName(file.name, file.type), content: bytesToBase64(bytes) };
+}
+
+function leadText(kind, value, attachmentName) {
   const lines = [
     `Form: ${kind}`,
     `Name: ${value.name || '(not given)'}`,
@@ -57,6 +99,7 @@ function leadText(kind, value) {
   ];
   if (value.productTitle) lines.push(`Piece: ${value.productTitle}`, `Handle: ${value.productHandle || '(none)'}`);
   if (value.photo) lines.push(`Photo: ${value.photo}`);
+  if (attachmentName) lines.push(`Photo attached: ${attachmentName}`);
   lines.push('', value.message, '', 'Sent from the Foothills website form.');
   return lines.join('\n');
 }
@@ -71,12 +114,27 @@ export async function handleForm(context, kind) {
   const { request, env } = context;
   if (request.method !== 'POST') return json({ ok: false, error: 'Method not allowed' }, 405);
   const length = Number(request.headers.get('content-length') || 0);
-  if (length > 50_000) return json({ ok: false, error: 'That message is too long.' }, 413);
+  const limit = kind === 'testimonial' ? 8 * 1024 * 1024 : 50_000;
+  if (length > limit) {
+    const error = kind === 'testimonial'
+      ? 'That photo is too large. Please choose an image under 5 MB.'
+      : 'That message is too long.';
+    return json({ ok: false, error }, 413);
+  }
   if (!sameOrigin(request)) return json({ ok: false, error: 'Bad origin' }, 403);
 
-  let body;
-  try { body = await readBody(request); } catch { return respond(request, { ok: false, error: 'We could not read that form.' }, 400); }
+  let incoming;
+  try { incoming = await readBody(request); } catch { return respond(request, { ok: false, error: 'We could not read that form.' }, 400); }
+  const body = incoming.fields || {};
   if (honeypotTripped(body)) return respond(request, { ok: true }, 200);
+  if (incoming.error) return respond(request, { ok: false, error: incoming.error }, 400);
+
+  let attachment = null;
+  if (incoming.file) {
+    try { attachment = await toAttachment(incoming.file); }
+    catch { return respond(request, { ok: false, error: 'We could not read that photo. Please choose a JPEG, PNG, WebP, or HEIC image.' }, 400); }
+    if (attachment?.error) return respond(request, { ok: false, error: attachment.error }, 400);
+  }
 
   const parsed = validate(kind, body);
   if (!parsed.ok) return respond(request, { ok: false, error: parsed.error }, 400);
@@ -97,7 +155,12 @@ export async function handleForm(context, kind) {
   const subject = kind === 'inquiry' && value.productTitle
     ? `Product inquiry: ${value.productTitle}`
     : SUBJECT[kind];
-  const sent = await deliverLead(env, { subject, text: leadText(kind, value), replyTo: value.email });
+  const sent = await deliverLead(env, {
+    subject,
+    text: leadText(kind, value, attachment?.filename),
+    replyTo: value.email,
+    attachments: attachment ? [{ filename: attachment.filename, content: attachment.content }] : undefined,
+  });
   if (!sent.ok) {
     const status = sent.code === 'not_configured' ? 503 : 502;
     return respond(request, { ok: false, code: sent.code, error: 'The form is not connected yet. Please call (864) 457-2400.' }, status);

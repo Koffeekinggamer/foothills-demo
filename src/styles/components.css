@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Foothills Amish Furniture — components  (depends on tokens.css)
+   Foothills Amish Furniture: components  (depends on tokens.css)
    Naming: plain BEM-ish classes. No utility framework required.
    ========================================================================== */
 
@@ -192,6 +192,15 @@ body.has-actionbar { padding-bottom: calc(var(--actionbar-h) + env(safe-area-ins
   .podium-facade svg { width: 1.125rem; height: 1.125rem; color: var(--accent); }
   .podium-facade:hover { border-color: var(--c-ink); }
 }
+.podium-facade[hidden] { display: none !important; }
+/* Real Podium bubble sits above the mobile action bar so the two don’t cover each other. */
+@media (max-width: 1023px) {
+  #podium-bubble,
+  iframe#podium-bubble,
+  #podium-prompt {
+    bottom: calc(var(--actionbar-h) + env(safe-area-inset-bottom, 0px) + 0.75rem) !important;
+  }
+}
 
 /* ---- 9. Hero (split, MillerBilt-style) --------------------------------- */
 .hero { display: grid; gap: var(--sp-6); padding-block: var(--sp-6) var(--section-y-sm); }
@@ -225,7 +234,7 @@ body.has-actionbar { padding-bottom: calc(var(--actionbar-h) + env(safe-area-ins
 .crumbs a { color: var(--text-muted); text-decoration: none; }
 .crumbs a:hover { color: var(--c-ink); text-decoration: underline; }
 
-/* ---- 11. Room tiles ("View furniture" — pixel trigger text) ------------ */
+/* ---- 11. Room tiles ("View furniture", pixel trigger text) ------------ */
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-5) var(--grid-gap); list-style: none; padding: 0; margin: 0; }
 @media (min-width: 768px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-7) var(--grid-gap); } }
 .tile { display: block; text-decoration: none; color: var(--c-ink); }
@@ -297,10 +306,17 @@ body.has-actionbar { padding-bottom: calc(var(--actionbar-h) + env(safe-area-ins
 .gallery__main { aspect-ratio: 4 / 5; background: var(--c-linen); display: grid; place-items: center; padding: 8%; overflow: hidden; margin-inline: calc(var(--gutter) * -1); }
 @media (min-width: 768px) { .gallery__main { margin-inline: 0; } }
 .gallery__main img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+.gallery__main:has(img.is-lifestyle) { padding: 0; }
+.gallery__main img.is-lifestyle,
+.gallery__thumbs img.is-lifestyle,
+.pcard__media img.is-lifestyle,
+.prefill img.is-lifestyle { mix-blend-mode: normal; object-fit: cover; }
+.pcard__media:has(img.is-lifestyle) { padding: 0; }
 .gallery__thumbs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3); list-style: none; padding: 0; margin: 0; }
 .gallery__thumbs button { display: block; width: 100%; padding: 0; border: 1px solid transparent; background: var(--c-linen); aspect-ratio: 4 / 5; overflow: hidden; cursor: pointer; }
 .gallery__thumbs button[aria-current="true"] { border-color: var(--c-ink); }
 .gallery__thumbs img { width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; }
+.gallery__thumbs img.is-lifestyle { mix-blend-mode: normal; }
 .pdp__info { align-self: start; }
 @media (min-width: 1024px) { .pdp__info { position: sticky; top: calc(var(--header-h) + var(--sp-6)); } }
 .pdp__maker { font-size: var(--fs-small); color: var(--text-muted); margin-top: var(--sp-3); }
@@ -337,6 +353,37 @@ body.has-actionbar { padding-bottom: calc(var(--actionbar-h) + env(safe-area-ins
 .input[aria-invalid="true"], .textarea[aria-invalid="true"] { border-color: var(--error); box-shadow: 0 0 0 1px var(--error); }
 .field__error { font-size: var(--fs-xs); color: var(--error); }
 .field__hint { font-size: var(--fs-xs); color: var(--text-muted); }
+.dropzone {
+  position: relative; display: grid; place-items: center; min-height: 7.5rem;
+  padding: var(--sp-4); border: 1px dashed var(--c-line-strong); background: var(--c-linen);
+  text-align: center; cursor: pointer;
+}
+.dropzone.is-drag { border-color: var(--accent); background: var(--c-forest-tint); }
+.dropzone.is-invalid { border-color: var(--error); }
+.dropzone__input {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer;
+}
+.dropzone__idle { display: grid; gap: var(--sp-1); justify-items: center; pointer-events: none; }
+.dropzone__idle[hidden] { display: none; }
+.dropzone__title { font-size: var(--fs-small); font-weight: var(--fw-medium); }
+.dropzone__picked {
+  position: relative; z-index: 1; display: flex; align-items: center; gap: var(--sp-3);
+  width: 100%; text-align: left; background: var(--c-paper); border: 1px solid var(--c-line); padding: var(--sp-3);
+}
+.dropzone__picked[hidden] { display: none; }
+.dropzone__thumb { width: 4.5rem; height: 4.5rem; object-fit: cover; background: var(--c-linen); flex: none; }
+.dropzone__meta { display: grid; gap: 2px; min-width: 0; }
+.dropzone__name { font-size: var(--fs-small); font-weight: var(--fw-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dropzone__size { font-size: var(--fs-xs); color: var(--text-muted); }
+.dropzone__clear {
+  justify-self: start; margin-top: 2px; padding: 0; border: 0; background: none; cursor: pointer;
+  font: inherit; font-size: var(--fs-small); font-weight: var(--fw-medium); color: var(--accent); text-decoration: underline; text-underline-offset: 2px;
+}
+.dropzone__clear:hover { color: var(--accent-hover); }
+.dropzone.has-file .dropzone__input { pointer-events: none; }
+.review-form__actions .btn { flex: 1 1 12rem; }
+.review-thanks { display: grid; gap: var(--sp-3); }
+.review-thanks[hidden] { display: none; }
 .form__legal { font-size: var(--fs-xs); color: var(--text-muted); }
 .form__status { padding: var(--sp-4); background: var(--c-forest-tint); color: var(--c-ink); border-left: 3px solid var(--accent); font-size: var(--fs-small); }
 .form__status[hidden] { display: none; }

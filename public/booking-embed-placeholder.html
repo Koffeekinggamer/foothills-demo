@@ -6,12 +6,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Appointment schedule placeholder</title>
 <style>
-@font-face{font-family:"Fraunces";src:url("fonts/fraunces-var-latin.woff2") format("woff2");font-weight:400 500;font-style:normal;font-display:swap}
+@font-face{font-family:"Source Serif 4";src:url("fonts/source-serif-4-latin.woff2") format("woff2");font-weight:200 900;font-style:normal;font-display:swap}
 @font-face{font-family:"Inter";src:url("fonts/inter-var-latin.woff2") format("woff2");font-weight:400 600;font-style:normal;font-display:swap}
 :root{
   --paper:#FAF8F4; --linen:#F2EEE7; --line:#E2DCD2; --ink:#1F1D1A;
   --muted:#5E5850; --forest:#3F5641; --forest-deep:#2F4231; --tint:#E6EBE4; --white:#fff;
-  --serif:"Fraunces","Georgia",serif; --sans:"Inter",system-ui,sans-serif;
+  --serif:"Source Serif 4",serif; --sans:"Inter",sans-serif;
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 var(--sans);min-height:100%}
@@ -47,7 +47,7 @@ body{padding:20px 20px 24px}
 <body>
 <div class="cal">
   <h1>Choose a time</h1>
-  <p class="who" id="who">One-hour appointments, booked at least 24 hours ahead, with a one-hour buffer between visits. Monday–Saturday, 10 a.m. to 5 p.m. Eastern.</p>
+  <p class="who" id="who">Monday–Saturday, 10 a.m. to 5 p.m. Eastern.</p>
   <div class="nav">
     <button type="button" id="prev" aria-label="Previous month">‹</button>
     <h2 id="month"></h2>
@@ -75,7 +75,7 @@ body{padding:20px 20px 24px}
   var BUFFER_MIN = 60;
   var NOTICE_MS = 24 * 60 * 60 * 1000;
   var OPEN = 10 * 60, CLOSE = 17 * 60; // minutes from midnight
-  // 10:00, 12:00, 14:00, 16:00 — 1-hour appointments with a 1-hour gap
+  // 10:00, 12:00, 14:00, 16:00. One-hour appointments with a one-hour gap.
   var STARTS = [10 * 60, 12 * 60, 14 * 60, 16 * 60];
   var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   var DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];

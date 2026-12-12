@@ -1,11 +1,24 @@
 ---
 import { Picture } from 'astro:assets';
 import { img } from '../data/img';
+import { withBase } from '../data/url';
 interface Props { name: string; alt: string; sizes: string; eager?: boolean; class?: string; widths?: number[]; }
 const { name, alt, sizes, eager = false, class: cls, widths = [400, 800, 1200, 1600] } = Astro.props;
-const src = img(name);
-let ws = widths.filter((w) => w <= src.width);
-if (!ws.length || (src.width > ws[ws.length - 1] && widths.some((w) => w > src.width))) ws.push(src.width);
+/** Public file (base-prefixed). Replaces the old stone-wall Farmhouse Heritage set photo. */
+const REFRESHED = 'farmhouse-heritage-amish-reclaimed-wood-bedroom-collection';
+const refreshed = name.replace(/\.jpg$/i, '') === REFRESHED;
+const refreshedAlt = 'Solid-wood Amish bedroom set with weathered gray stain, walnut trim, nightstands, chest, and dresser in a sunlit bedroom';
+const showAlt = refreshed && alt ? refreshedAlt : alt;
+const src = refreshed ? null : img(name);
+let ws: number[] = [];
+if (src) {
+  ws = widths.filter((w) => w <= src.width);
+  if (!ws.length || (src.width > ws[ws.length - 1] && widths.some((w) => w > src.width))) ws.push(src.width);
+}
 ---
-<Picture src={src} alt={alt} widths={ws} sizes={sizes} formats={['avif', 'webp']} fallbackFormat="webp"
-  loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : undefined} decoding="async" class={cls} />
+{refreshed ? (
+  <img src={withBase('/images/refreshed-bedroom-set.jpg')} alt={showAlt} width="1280" height="720" class:list={[cls, 'is-lifestyle']} loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : undefined} decoding="async" />
+) : (
+  <Picture src={src!} alt={alt} widths={ws} sizes={sizes} formats={['avif', 'webp']} fallbackFormat="webp"
+    loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : undefined} decoding="async" class={cls} />
+)}

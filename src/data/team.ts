@@ -131,7 +131,7 @@ export const TEAM: TeamMember[] = [
     slug: 'gilligan',
     name: 'Gilligan',
     title: 'Store Mascot',
-    bio: 'Gilligan is our store mascot and a fan favorite. Come see her when you visit the Landrum showroom — she’d love to meet you.',
+    bio: 'Gilligan is our store mascot and a fan favorite. Come see her when you visit the Landrum showroom. She’d love to meet you.',
     photo: 'gilligan',
     alt: 'Gilligan, the Foothills Amish Furniture store mascot, a blue and white parakeet',
   },

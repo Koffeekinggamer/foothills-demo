@@ -11,6 +11,9 @@ export const SITE = {
   // GTM trigger "Directions": Click URL starts with https://maps.google.com/ AND Click Text equals DIRECTIONS
   directions: 'https://maps.google.com/?daddr=106+E.+Rutherford+St,+Landrum,+SC+29356',
   mapEmbed: 'https://www.google.com/maps?q=106+E.+Rutherford+St,+Landrum,+SC+29356&output=embed',
+  // Opens the Maps listing for this address. The repo has no place id; a
+  // search.google.com/local/writereview?placeid= URL can replace this later.
+  googleReviews: 'https://www.google.com/maps/search/?api=1&query=Foothills+Amish+Furniture,+106+E.+Rutherford+St,+Landrum,+SC+29356',
   book: withBase('/pages/book'),
   geo: { lat: 35.1751, lng: -82.1890 },
 };
@@ -46,6 +49,6 @@ export const REVIEWS = [
 
 export const BUILDERS = [
   { name: 'Urban Barnwood', where: 'Ohio', text: 'Amish woodworkers in Ohio build each piece from local century-old barns: rough-sawn oak barnwood, hand-worn corners and a finish that lasts as long as the barns did.' },
-  { name: 'A&J Woodworking', where: 'Amish workshop', text: 'Straight lines, mortise-and-tenon supports and peg joinery. Nearly every A&J piece is built to order in your choice of wood, stain or paint, and size.' },
+  { name: 'A&J Woodworking', where: 'Amish workshop', text: 'Straight lines, mortise-and-tenon frames and dovetailed drawers. Nearly every A&J piece is built to order in your choice of wood, stain or paint, and size.' },
   { name: 'RH Yoder', where: 'Amish workshop', text: 'Solid oak bases paired with true reclaimed barnwood tops, in sizes made to fit your table and your room.' },
 ];

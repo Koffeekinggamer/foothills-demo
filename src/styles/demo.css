@@ -276,14 +276,14 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
   .nav > ul { gap: clamp(.9rem, 1.4vw, 1.75rem); }
   .mega { display: none; position: absolute; left: 0; right: 0; top: 100%; background: var(--c-paper); border-top: 1px solid var(--c-line); box-shadow: var(--shadow-2); }
   .has-mega:hover > .mega, .has-mega:focus-within > .mega { display: block; animation: mega-in var(--dur-2) var(--ease-out); }
-  .mega__inner { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: var(--sp-8); padding-block: var(--sp-6) var(--sp-7); }
-  .nav .mega__links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--sp-6); justify-content: start; align-content: start; height: auto; }
+  .mega__inner { display: grid; grid-template-columns: minmax(0, 1fr) 16rem; gap: var(--sp-6); padding-block: var(--sp-4) var(--sp-5); align-items: start; }
+  .nav .mega__links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--sp-5); justify-content: start; align-content: start; height: auto; }
   .nav .mega__links li { display: block; height: auto; border-bottom: 1px solid var(--c-line); }
-  .nav .mega__links a { display: flex; min-height: 2.75rem; font-weight: var(--fw-regular); font-size: var(--fs-small); }
-  .nav .mega__links a::after { bottom: .7rem; right: auto; width: 100%; max-width: max-content; }
-  .mega__side { display: grid; gap: var(--sp-3); align-content: start; }
-  .mega__img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; background: var(--c-linen); }
-  .nav .mega__all { min-height: 2.75rem; font-size: var(--fs-small); }
+  .nav .mega__links a { display: flex; align-items: center; min-height: 2.375rem; padding-block: .3rem; font-weight: var(--fw-regular); font-size: var(--fs-small); }
+  .nav .mega__links a::after { bottom: .15rem; right: auto; width: 100%; max-width: max-content; }
+  .mega__side { display: grid; gap: var(--sp-2); align-content: start; }
+  .mega__img { width: 100%; height: auto; aspect-ratio: 16 / 10; max-height: 11.25rem; object-fit: cover; object-position: center; background: var(--c-linen); }
+  .nav .mega__all { min-height: 2.25rem; font-size: var(--fs-small); }
   .nav .mega__all::after { display: none; }
 }
 @keyframes mega-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }

@@ -184,16 +184,40 @@ const localSecs = sections;
           <section class="section" aria-labelledby="review-form-h">
             <div class="wrap split split--7-5" style="align-items:start">
               <div data-reveal><span class="eyebrow eyebrow--rule">Share your story</span><h2 id="review-form-h">Submit your review</h2>
-                <p class="lede" style="margin-top:var(--sp-4)">Bought from us? We’d love to hear how it’s going. You can also review us on Google or Facebook.</p></div>
+                <p class="lede" style="margin-top:var(--sp-4)">Bought from us? We’d love to hear how it’s going. A photo of the piece in your home is welcome, and a Google review helps neighbors find the showroom.</p></div>
               <div class="form-card">
-                <form class="form" id="testimonial" action={withBase('/api/testimonial')} method="post" data-form="testimonial" novalidate>
+                <form class="form" id="testimonial" action={withBase('/api/testimonial')} method="post" data-form="testimonial" enctype="multipart/form-data" novalidate>
                   <Honeypot id="hp-review" />
                   <div class="field"><label for="t-name">Name</label><input class="input" id="t-name" name="name" autocomplete="name" /></div>
                   <div class="field"><label for="t-email">Email</label><input class="input" id="t-email" name="email" type="email" autocomplete="email" required aria-describedby="t-email-err" /><span class="field__error" id="t-email-err" hidden>Enter an email so we can reply, like name@example.com.</span></div>
-                  <div class="field"><label for="t-photo">Link to a photo <span class="opt">(optional)</span></label><input class="input" id="t-photo" name="photo" type="url" inputmode="url" /></div>
+                  <div class="field">
+                    <label for="t-photo">Photo <span class="opt">(optional)</span></label>
+                    <div class="dropzone" data-dropzone>
+                      <input class="dropzone__input" id="t-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" aria-describedby="t-photo-hint t-photo-err" />
+                      <div class="dropzone__idle">
+                        <span class="dropzone__title">Drag a photo here, or click to browse</span>
+                        <span class="field__hint" id="t-photo-hint">JPEG, PNG, WebP, or HEIC. Up to 5 MB.</span>
+                      </div>
+                      <div class="dropzone__picked" hidden>
+                        <img class="dropzone__thumb" alt="" />
+                        <div class="dropzone__meta">
+                          <span class="dropzone__name"></span>
+                          <span class="dropzone__size"></span>
+                          <button class="dropzone__clear" type="button" data-dropzone-clear>Remove</button>
+                        </div>
+                      </div>
+                    </div>
+                    <span class="field__error" id="t-photo-err" hidden></span>
+                  </div>
                   <div class="field"><label for="t-msg">Your review</label><textarea class="textarea" id="t-msg" name="message" rows="4" required aria-describedby="t-msg-err"></textarea><span class="field__error" id="t-msg-err" hidden>Add a review so we know what to share.</span></div>
-                  <button class="btn btn--block" type="submit">Send review</button>
+                  <div class="btn-row review-form__actions">
+                    <button class="btn" type="submit">Send review</button>
+                    <a class="btn btn--secondary" href={SITE.googleReviews} target="_blank" rel="noopener noreferrer">Leave a review on Google</a>
+                  </div>
                   <p class="form__status" role="status" tabindex="-1" hidden></p>
+                  <div class="review-thanks" data-review-thanks hidden>
+                    <a class="btn btn--secondary" href={SITE.googleReviews} target="_blank" rel="noopener noreferrer">Leave a review on Google</a>
+                  </div>
                 </form>
               </div>
             </div>

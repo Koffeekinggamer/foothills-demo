@@ -17,12 +17,11 @@ const bookable = BOOKING_CATEGORIES.flatMap((c) => c.people);
 const ld = { '@context': 'https://schema.org', '@type': 'WebPage', name: 'Book a showroom appointment', url: `${SITE.origin}/pages/book`,
   potentialAction: { '@type': 'ReserveAction', target: `${SITE.origin}/pages/book`, result: { '@type': 'Reservation', name: 'Furniture design consultation' } }, about: { '@id': `${SITE.origin}/#store` } };
 ---
-<Base title="Book a Showroom Appointment | Foothills Amish Furniture" description="Reserve a one-hour appointment with a furniture or cabinetry specialist, at least 24 hours ahead. Landrum, SC showroom, Monday–Saturday 10 a.m.–5 p.m." path="/pages/book" bodyClass="page-book" jsonld={[ld]}>
+<Base title="Book a Showroom Appointment | Foothills Amish Furniture" description="Reserve a showroom appointment with a furniture or cabinetry specialist. Landrum, SC showroom, Monday–Saturday 10 a.m.–5 p.m." path="/pages/book" bodyClass="page-book" jsonld={[ld]}>
 <section class="wrap book-hero" aria-labelledby="book-h">
   <div>
     <span class="eyebrow eyebrow--rule">Book a visit</span>
     <h1 id="book-h">Reserve time with a specialist</h1>
-    <p class="lede">Appointments are one hour, reserved at least 24 hours ahead, with an hour between visits so we can give you our full attention.</p>
     <p class="book-hero__status"><OpenStatus long /><span>{BOOKING.hoursLabel}</span></p>
   </div>
 </section>
@@ -99,7 +98,7 @@ const ld = { '@context': 'https://schema.org', '@type': 'WebPage', name: 'Book a
               {p.location && <p class="book-cal__location">{p.location}</p>}
             </div>
           </div>
-          <p class="book-cal__rules">One-hour appointments, booked at least 24 hours ahead, with a one-hour buffer between visits. {BOOKING.hoursLabel}.</p>
+          <p class="book-cal__rules">{BOOKING.hoursLabel}.</p>
           <div
             class="cal-facade"
             id={`cal-${p.slug}`}
