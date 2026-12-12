@@ -78,7 +78,8 @@ test('redirect map sends ads and appointment URLs to the new site', () => {
   check('/collections/bedroom', '/collections/amish-bedroom-furniture');
   check('/collections/living-room', '/collections/living-room-furniture');
   check('/collections/office', '/collections/amish-office-furniture');
-  check('/pages/promotions', '/pages/21st-anniversary-sale');
+  check('/pages/promotions', '/pages/december-sale');
+  check('/pages/21st-anniversary-sale', '/pages/december-sale');
   check('/collections/all', '/collections');
   check('/visit/appointment', '/pages/book');
   assert.equal([...rules.values()].some((r) => r.dest.includes('/visit/appointment')), false);

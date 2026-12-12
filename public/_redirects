@@ -26,7 +26,8 @@
 /collections/office  /collections/amish-office-furniture  301  # Ads sitelink; live Shopify 301
 /collections/types  /collections  301
 /visit/appointment  /pages/book  301  # Old map target; booking lives at /pages/book
-/pages/promotions  /pages/21st-anniversary-sale  301  # Ads promotion asset. /pages/december-sale is not built; this is the current sale route
+/pages/promotions  /pages/december-sale  301  # Ads promotion asset
+/pages/21st-anniversary-sale  /pages/december-sale  301  # Former November sale URL
 /blogs/news.atom  /  301
 /collections/all  /collections  301  # Demo has no /collections/all page
 /pages/contact  /pages/contact-us  301

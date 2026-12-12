@@ -8,7 +8,7 @@
     "build": "astro build",
     "preview": "astro preview --port 4321",
     "serve": "node serve.mjs",
-    "test": "node --test tools/cutover.test.mjs"
+    "test": "node --test tools/cutover.test.mjs tools/collection-heroes.test.mjs"
   },
   "dependencies": {
     "astro": "^7.4.12",

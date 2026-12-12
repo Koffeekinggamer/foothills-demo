@@ -1,67 +1,20 @@
 {
- "21st-anniversary-sale": {
-  "title": "Buy more, save more",
+ "december-sale": {
+  "title": "20% off storewide",
   "intro": [
-   "November · Landrum, South Carolina",
-   "15% · 20% · 25%",
-   "On orders and inventory all month: dining, bedroom, living, office, and outdoor."
+   "December Sale",
+   "Now through December 31, 2026",
+   "Handcrafted furniture from Amish craftsmen in Ohio and Indiana, on sale at our Landrum, South Carolina showroom. Stop in, see the wood and the finishes in person, and take your time."
   ],
   "sections": [
    {
-    "h": "Buy more, save more",
-    "eyebrow": "All November",
+    "h": "Furniture to see in person",
+    "eyebrow": "In the showroom",
     "paras": [
-     "On all orders and inventory: dining, bedroom, living, office, outdoor, and more.",
-     "15%",
-     "Through $3,999",
-     "20%",
-     "$3,999–$10,000",
-     "25%",
-     "$10,000 and up"
-    ],
-    "cards": [],
-    "faq": []
-   },
-   {
-    "h": "Dates to know",
-    "eyebrow": "November",
-    "paras": [],
-    "cards": [
-     {
-      "h": "Early Black Friday",
-      "eyebrow": "November 16–23",
-      "paras": [
-       "Select marked items in the showroom, 30% to 50% off."
-      ]
-     },
-     {
-      "h": "Extra $100 off recliners",
-      "eyebrow": "November 27–30",
-      "paras": [
-       "Extra $100 off all recliners."
-      ]
-     }
-    ],
-    "faq": []
-   },
-   {
-    "h": "Shop by room",
-    "eyebrow": "Shop the sale",
-    "paras": [
-     "Dining",
-     "Bedroom",
-     "Living",
-     "Outdoor"
-    ],
-    "cards": [],
-    "faq": []
-   },
-   {
-    "h": "See it in person",
-    "eyebrow": "Landrum showroom",
-    "paras": [
-     "Walk the floor, sit at the tables, and see November savings in person. We ship handcrafted Amish furniture nationwide.",
-     "106 E. Rutherford St, Landrum, SC 29356 Monday–Saturday 10 a.m.–5 p.m."
+     "Come see the wood, the construction and the finishes up close.",
+     "20% off storewide",
+     "Landrum, SC",
+     "Monday through Saturday, 10 AM to 5 PM"
     ],
     "cards": [],
     "faq": []

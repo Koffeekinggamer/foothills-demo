@@ -5,8 +5,11 @@ import { SITE } from '../../data/site';
 import { withBase } from '../../data/url';
 import { ROOMS, COLLECTIONS } from '../../data/catalog';
 import { heroFor } from '../../data/collhero';
+const roomHandles = new Set(ROOMS.map((r) => r.handle));
+const MORE = Object.values(COLLECTIONS).filter((c) => !c.parent && !roomHandles.has(c.handle));
 const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Shop Amish furniture', url: `${SITE.origin}/collections`,
-  hasPart: ROOMS.map((r) => ({ '@type': 'CollectionPage', name: COLLECTIONS[r.handle].title, url: `${SITE.origin}/collections/${r.handle}` })) };
+  hasPart: [...ROOMS.map((r) => ({ '@type': 'CollectionPage', name: COLLECTIONS[r.handle].title, url: `${SITE.origin}/collections/${r.handle}` })),
+    ...MORE.map((c) => ({ '@type': 'CollectionPage', name: c.title, url: `${SITE.origin}/collections/${c.handle}` }))] };
 ---
 <Base title="Shop Amish Furniture by Room | Foothills Amish Furniture" description="Browse handcrafted Amish furniture by room: dining, bedroom, living, office and outdoor. Built to order in solid American hardwoods. Landrum, SC showroom." path="/collections" nav="" bodyClass="page-collections" jsonld={[ld]}>
 <div class="wrap">
@@ -34,6 +37,24 @@ const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 
         <ul role="list" class="rooms-index__subs"><li><a href={withBase('/pages/live-edge-furniture')}>Live edge furniture</a></li><li><a href={withBase('/pages/rustic-wood-furniture-landrum-sc')}>Rustic wood furniture</a></li><li><a href={withBase('/pages/cabinetry-page')}>Custom cabinetry</a></li></ul>
         <a class="textlink" href={withBase('/pages/live-edge-furniture')}>See live edge <span class="arrow" aria-hidden="true">→</span></a>
       </li>
+    </ul>
+  </div>
+</section>
+<section class="section" style="padding-top:0">
+  <div class="wrap">
+    <h2 class="h3" style="margin-bottom:var(--sp-5)">More collections</h2>
+    <ul class="rooms-index" role="list">
+      {MORE.map((c, i) => {
+        const [img] = heroFor(c.handle, null);
+        return (
+          <li class="rooms-index__item" data-reveal style={`--i:${i}`}>
+            <a class="rooms-index__media" href={withBase(`/collections/${c.handle}`)} tabindex="-1" aria-hidden="true"><Img name={img} alt="" sizes="(min-width:1024px) 400px, 100vw" widths={[400, 800]} /></a>
+            <h3 class="h3"><a href={withBase(`/collections/${c.handle}`)}>{c.title}</a></h3>
+            <p class="muted tnum" style="margin-top:var(--sp-2)">{c.total.toLocaleString('en-US')} pieces</p>
+            <a class="textlink" href={withBase(`/collections/${c.handle}`)}>Shop {c.label.toLowerCase()} <span class="arrow" aria-hidden="true">→</span></a>
+          </li>
+        );
+      })}
     </ul>
   </div>
 </section>

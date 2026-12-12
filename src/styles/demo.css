@@ -84,7 +84,7 @@ ul.truststrip { list-style: none; margin: 0; padding: var(--sp-5) 0; display: gr
 .coll-hero__copy h1 { max-width: 16ch; }
 .coll-hero__copy .lede { margin-top: var(--sp-4); }
 .coll-hero__media { aspect-ratio: 3 / 2; overflow: hidden; background: var(--c-linen); margin-inline: calc(var(--gutter) * -1); }
-.coll-hero__media img, .visit-hero__media img { width: 100%; height: 100%; object-fit: cover; }
+.coll-hero__media img, .visit-hero__media img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
 @media (min-width: 768px) { .coll-hero__media { margin-inline: 0; } }
 @media (min-width: 1024px) { .coll-hero { grid-template-columns: minmax(0, 1fr) 35rem; align-items: center; gap: var(--sp-9); padding-block: var(--sp-7) var(--sp-8); } }
 
@@ -383,7 +383,7 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
 @media (min-width: 768px) { .rooms-index { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 1024px) { .rooms-index { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .rooms-index__media { display: block; overflow: hidden; aspect-ratio: 4 / 3; background: var(--c-linen); }
-.rooms-index__media img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--dur-4) var(--ease-out); }
+.rooms-index__media img { width: 100%; height: 100%; object-fit: cover; object-position: center; transition: transform var(--dur-4) var(--ease-out); }
 .rooms-index__media:hover img { transform: scale(var(--zoom)); }
 .rooms-index__item h2 { margin-top: var(--sp-4); }
 .rooms-index__item h2 a { color: inherit; text-decoration: none; }
