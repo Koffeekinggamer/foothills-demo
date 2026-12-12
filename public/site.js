@@ -449,4 +449,60 @@
     });
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && sheet && !sheet.hidden) sheet.querySelector("[data-menu-toggle]").click(); });
+
+  /* 10. Header search: rotate showroom terms until the field is focused or filled. */
+  document.querySelectorAll("[data-header-search]").forEach(function (root) {
+    var input = root.querySelector("[data-header-search-input]");
+    var hint = root.querySelector("[data-header-search-hint]");
+    var items = Array.prototype.slice.call(root.querySelectorAll("[data-header-search-hint-item]"));
+    if (!input || !items.length) return;
+    var i = 0;
+    var timer = null;
+    function show(index) {
+      items.forEach(function (el, idx) { el.classList.toggle("is-active", idx === index); });
+    }
+    function busy() {
+      return Boolean(input.value && input.value.trim()) || document.activeElement === input;
+    }
+    function stop() {
+      if (timer) window.clearInterval(timer);
+      timer = null;
+    }
+    function hideHints() {
+      root.classList.add("is-typing");
+      if (hint) hint.hidden = true;
+      items.forEach(function (el) { el.classList.remove("is-active"); });
+    }
+    function showHints() {
+      root.classList.remove("is-typing");
+      if (hint) hint.hidden = false;
+      show(i);
+    }
+    function tick() {
+      if (busy()) { stop(); hideHints(); return; }
+      i = (i + 1) % items.length;
+      show(i);
+    }
+    function start() {
+      stop();
+      if (reduce || busy()) return;
+      timer = window.setInterval(tick, 2600);
+    }
+    function sync() {
+      if (reduce || busy()) { hideHints(); stop(); }
+      else { showHints(); start(); }
+    }
+    if (reduce) {
+      hideHints();
+      return;
+    }
+    input.addEventListener("focus", sync);
+    input.addEventListener("blur", sync);
+    input.addEventListener("input", sync);
+    root.addEventListener("click", function (e) {
+      if (!e.target.closest(".header-search__submit")) input.focus();
+    });
+    show(0);
+    start();
+  });
 })();

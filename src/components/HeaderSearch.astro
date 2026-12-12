@@ -1,0 +1,20 @@
+---
+import Icon from './Icon.astro';
+import { withBase } from '../data/url';
+
+const HINTS = ['Dining tables', 'Bedroom sets', 'Couches', 'Office desks', 'Outdoor sets'];
+---
+<form class="header-search" action={withBase('/search')} method="get" role="search" data-header-search>
+  <label class="header-search__label">
+    <span class="header-search__icon" aria-hidden="true"><Icon name="search" /></span>
+    <span class="header-search__field">
+      <input class="header-search__input" type="text" name="q" autocomplete="off" enterkeyhint="search" placeholder="Search furniture..." aria-label="Search furniture, couches, and sofas" data-header-search-input />
+      <span class="header-search__hint" data-header-search-hint aria-hidden="true">
+        <span class="header-search__hint-rotate">
+          {HINTS.map((term, i) => <span class:list={['header-search__hint-item', { 'is-active': i === 0 }]} data-header-search-hint-item>{term}</span>)}
+        </span>
+      </span>
+    </span>
+  </label>
+  <button class="header-search__submit" type="submit" aria-label="Search"><span aria-hidden="true">→</span></button>
+</form>
