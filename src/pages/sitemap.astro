@@ -2,6 +2,9 @@
 import Base from '../layouts/Base.astro';
 import { withBase } from '../data/url';
 import { STATIC_PAGES, PAGE_ROUTES, ROOMS } from '../data/routes';
+import { COLLECTIONS } from '../data/catalog';
+const roomHandles = new Set(ROOMS.map((r) => r.handle));
+const moreCollections = Object.values(COLLECTIONS).filter((c) => !c.parent && !roomHandles.has(c.handle));
 const groups = ['About', 'Customize', 'Help', 'Nearby'].map((g) => [g, PAGE_ROUTES.filter((r) => r[2] === g)] as const);
 ---
 <Base title="Sitemap | Foothills Amish Furniture" description="Every page on the Foothills Amish Furniture site." path="/sitemap" bodyClass="page-sitemap">
@@ -11,6 +14,7 @@ const groups = ['About', 'Customize', 'Help', 'Nearby'].map((g) => [g, PAGE_ROUT
   <div class="sitemap section" style="padding-top:0">
     <section><h2>Main</h2><ul>{STATIC_PAGES.map(([t, p]) => <li><a href={withBase(p)}>{t}</a></li>)}</ul></section>
     {ROOMS.map((r) => <section><h2><a href={withBase(`/collections/${r.handle}`)}>{r.label}</a></h2><ul>{r.subs.map((s) => <li><a href={withBase(`/collections/${s.handle}`)}>{s.label}</a></li>)}</ul></section>)}
+    <section><h2>More collections</h2><ul>{moreCollections.map((c) => <li><a href={withBase(`/collections/${c.handle}`)}>{c.title}</a></li>)}</ul></section>
     {groups.map(([g, list]) => <section><h2>{g}</h2><ul>{list.map(([t, p]) => <li><a href={withBase(p)}>{t}</a></li>)}</ul></section>)}
   </div>
 </div>
