@@ -10,9 +10,9 @@
  * redirects and often refuses to be framed. Keep a short link only as a
  * "open in a new tab" fallback if you add one later.
  *
- * Until a URL below passes isLiveCalendarUrl(), the page keeps the click-to-load
- * placeholder (public/booking-embed-placeholder.html). The cabinetry location
- * step and browser Back history are unchanged.
+ * Until a URL below passes isLiveCalendarUrl(), the page embeds the local
+ * placeholder (public/booking-embed-placeholder.html). It loads with the
+ * booking step. The cabinetry location step and browser Back history are unchanged.
  *
  * Rules already shown on the page: 60 minutes, 24 hours notice, 60 minutes
  * between appointments, Monday–Saturday 10 a.m.–5 p.m. Eastern.
