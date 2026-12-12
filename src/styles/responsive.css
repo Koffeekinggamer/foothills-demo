@@ -31,7 +31,7 @@
   /* Small standalone text links (phone, directions, address): grow the hit
      area with padding and cancel it with negative margin so layout is unchanged. */
   .announce__addr, .footer a.tnum, .footer a.u-caps, .footer__base a,
-  .visit__facts a, .infocard a, .visit-hero a.link, .loc a.link, a.link.tnum {
+  .visit__facts dd > a, .infocard a, .visit-hero a.link, .loc a.link, a.link.tnum {
     display: inline-flex; align-items: center; min-height: 2.75rem; margin-block: -.75rem; min-width: 2.75rem;
   }
   .footer__base a { justify-content: center; }
@@ -85,10 +85,34 @@
   .visit { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-7); align-items: start; }
 }
 
-/* ---- 6. Header at 1024–1279: 44px nav targets still fit on one line ---- */
-@media (min-width: 1024px) and (max-width: 1279px) {
-  .header__inner { gap: var(--sp-4); }
-  .nav > ul { gap: .75rem; }
+/* ---- 6. Header: nav, search, phone, and booking stay on one line ---- */
+@media (min-width: 1024px) {
+  .header__inner { gap: 0.55rem; }
+  .brand { flex: 0 0 auto; }
+  .header__actions { flex: 0 0 auto; }
+  .nav { flex: 1 1 auto; }
+  .nav > ul { flex-wrap: nowrap; gap: 0.45rem; }
+  .header__search { flex: 0 0 11.25rem; width: 11.25rem; }
+}
+/* 1024–1199 is the tight desktop: slightly smaller logo, type, and pill so nothing clips. */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .header__inner { gap: 0.4rem; }
+  .header .brand img { width: 136px; }
+  .nav > ul { gap: 0.3rem; }
+  .nav > ul > li > a { font-size: .8125rem; min-width: 0; }
+  .header__search { flex-basis: 9.5rem; width: 9.5rem; }
+  .header__actions { gap: 0.35rem; }
+  .header__cta { padding-inline: .75rem; }
+}
+@media (min-width: 1280px) {
+  .header__inner { gap: 0.65rem; }
+  .nav > ul { gap: 0.55rem; }
+  .header__search { flex-basis: 12.25rem; width: 12.25rem; }
+}
+@media (min-width: 1440px) {
+  .header__inner { gap: 0.85rem; }
+  .nav > ul { gap: 0.8rem; }
+  .header__search { flex-basis: 13.125rem; width: 13.125rem; }
 }
 /* More small links that need 44px hit areas on touch screens. */
 @media (max-width: 1023px), (pointer: coarse) {

@@ -37,12 +37,12 @@ const featShots = await builtImageSrcs(feat.map((p) => p.image));
 const itemList = { '@context': 'https://schema.org', '@type': 'ItemList', name: 'Featured dining room furniture',
   itemListElement: feat.map((p, i) => ({ '@type': 'ListItem', position: i + 1, item: productLd(p, onThisSite(featShots[i], Astro.site)) })) };
 ---
-<Base title="Foothills Amish Furniture in Landrum SC" description="Family-owned Amish furniture showroom at 106 E. Rutherford St, Landrum, SC. Solid American hardwood built to order in Ohio and Indiana. Open Monday through Saturday, 10 to 5." path="/" lcp={{ name: 'storefront', sizes: '(min-width:1024px) 56vw, 100vw' }} jsonld={[itemList]} bodyClass="page-home">
+<Base title="Foothills Amish Furniture in Landrum SC" description="Family-owned showroom at 106 E. Rutherford St, Landrum, SC. Solid American hardwood built primarily by Amish workshops in Ohio and Indiana. Open Monday through Saturday, 10 to 5." path="/" lcp={{ name: 'storefront', sizes: '(min-width:1024px) 56vw, 100vw' }} jsonld={[itemList]} bodyClass="page-home">
 <section class="wrap hero">
   <div class="hero__copy">
     <span class="eyebrow eyebrow--rule">Landrum, South Carolina</span>
     <h1 class="display">Come see the wood before you buy it</h1>
-    <p class="lede">We’re a family showroom on Rutherford Street. The furniture is solid American hardwood, built to order by Amish workshops in Ohio and Indiana. Walk the rooms, sit on a few pieces, and choose the wood, the stain and the size. Nobody will rush you.</p>
+    <p class="lede">We’re a family showroom on Rutherford Street. Our solid American hardwood furniture is built primarily by Amish workshops in Ohio and Indiana, alongside select American-made upholstery and home pieces.</p>
     <p class="hero__where">Open Monday through Saturday, 10 a.m. to 5 p.m. Closed Sunday.</p>
     <div class="btn-row hero__actions">
       <a class="btn" href={withBase('/collections')} data-track="shop_click" data-cta-location="hero">See the furniture</a>
@@ -73,7 +73,7 @@ const itemList = { '@context': 'https://schema.org', '@type': 'ItemList', name: 
 
 <Cabinetry />
 
-<Craft image="craft-kitchen" alt="Upholstered barstools along a hardwood kitchen island in the showroom" kicker="How it’s built" title="Built by hand, in solid wood" lede="Amish workshops in Ohio and Indiana make these pieces to order. You pick the wood, the stain or paint, and the size. We’ll help you sort that out on the showroom floor, or on the phone." />
+<Craft image="craft-kitchen" alt="Upholstered barstools along a hardwood kitchen island in the showroom" kicker="How it’s built" title="Built by hand, in solid wood" lede="Most of what we make is built to order by Amish workshops in Ohio and Indiana. You pick the wood, the stain or paint, and the size. We’ll help you sort that out on the showroom floor, or on the phone." />
 
 <section class="section" aria-labelledby="feat-h">
   <div class="wrap">

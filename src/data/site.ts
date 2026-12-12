@@ -18,6 +18,13 @@ export const SITE = {
   geo: { lat: 35.1751, lng: -82.1890 },
 };
 
+// Verified profiles from the live site. sameAs and the footer both read this list.
+export const SOCIAL = [
+  { name: 'Facebook', label: 'Foothills Amish Furniture on Facebook', href: 'https://www.facebook.com/FoothillsAmishFurniture', icon: 'fb' },
+  { name: 'Instagram', label: 'Foothills Amish Furniture on Instagram', href: 'https://www.instagram.com/foothillsamishfurniture/', icon: 'ig' },
+  { name: 'Pinterest', label: 'Foothills Amish Furniture on Pinterest', href: 'https://www.pinterest.com/foothillsamish/', icon: 'pinterest' },
+];
+
 // Booking rules (Judson, Nov 2026). Confirmations go to the specialist who was booked;
 // no other recipient has been named.
 export const BOOKING = {

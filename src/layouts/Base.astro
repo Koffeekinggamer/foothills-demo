@@ -6,7 +6,9 @@ import '../styles/responsive.css';
 import { getImage } from 'astro:assets';
 import Icon from '../components/Icon.astro';
 import OpenStatus from '../components/OpenStatus.astro';
-import { SITE, HOURS } from '../data/site';
+import { SITE, HOURS, SOCIAL } from '../data/site';
+import Social from '../components/Social.astro';
+import HeaderSearch from '../components/HeaderSearch.astro';
 import { withBase } from '../data/url';
 import { ANNOUNCE } from '../data/announce';
 import { img } from '../data/img';
@@ -73,11 +75,7 @@ const logoUrl = here(logoLd.src);
 const ogImage = storeImage;
 const canonical = SITE.origin + path;
 const searchPage = PRODUCTION ? `${SITE.origin}/search` : here(withBase('/search'));
-const sameAs = [
-  'https://www.facebook.com/foothillsamishfurniture',
-  'https://www.instagram.com/foothillsamishfurniture',
-  'https://www.pinterest.com/foothillsamish/',
-];
+const sameAs = SOCIAL.map((s) => s.href);
 const organization = {
   '@context': 'https://schema.org', '@type': 'Organization', '@id': `${SITE.origin}/#organization`,
   name: SITE.name, url: SITE.origin, telephone: SITE.tel, logo: logoUrl, image: storeImage, sameAs,
@@ -163,6 +161,7 @@ const ld = [organization, website, store, ...jsonld];
         )}
       </li>
     ))}</ul></nav>
+    <div class="header__search"><HeaderSearch /></div>
     <div class="header__actions">
       <a class="header__tel" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="header"><Icon name="phone" /><span class="header__tel-num tnum">{SITE.telDisplay}</span></a>
       <a class="btn btn--sm header__cta" href={SITE.book} data-track="book_appointment_click" data-cta-location="header">Book a visit</a>
@@ -172,6 +171,7 @@ const ld = [organization, website, store, ...jsonld];
 </header>
 <div class="sheet" id="menu" hidden>
   <div class="sheet__top"><img src={logoInkW.src} width="132" height="41" alt="" decoding="async" /><button class="icon-btn" type="button" aria-label="Close menu" data-menu-toggle><Icon name="close" /></button></div>
+  <div class="sheet__search"><HeaderSearch /></div>
   <nav class="sheet__nav" aria-label="Mobile">
     {MENUS.map((m) => m.links.length ? (
       <details class="sheet__group"><summary>{m.label}<Icon name="arrow" /></summary>
@@ -201,6 +201,7 @@ const ld = [organization, website, store, ...jsonld];
       <div class="footer__brand">
         <img src={logoPaperW.src} width="132" height="41" alt="Foothills Amish Furniture" loading="lazy" decoding="async" />
         <p>Handcrafted Amish hardwood furniture in Landrum, South Carolina. Family-owned. Delivered nationwide.</p>
+        <Social />
       </div>
       <div><h2>Visit</h2><address>{SITE.street}<br />{SITE.city}, {SITE.region} {SITE.zip}</address>
         <p style="margin-top:var(--sp-3)"><a class="tnum" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="footer">{SITE.telDisplay}</a></p>

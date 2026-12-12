@@ -7,7 +7,7 @@ import Visit from '../../components/Visit.astro';
 import Reviews from '../../components/Reviews.astro';
 import RoomTiles from '../../components/RoomTiles.astro';
 import Blocks from '../../components/Blocks.astro';
-import { SITE } from '../../data/site';
+import { SITE, SOCIAL } from '../../data/site';
 import { withBase } from '../../data/url';
 import { PAGES, type PageCfg } from '../../data/pagecfg';
 import { LOCAL, type LocalPage } from '../../data/local';
@@ -61,7 +61,8 @@ const pageLd: object = kind === 'faq'
   : kind === 'local'
     ? { '@context': 'https://schema.org', '@type': 'FurnitureStore', '@id': `${SITE.origin}/#store`, name: SITE.name, url: SITE.origin + path,
         telephone: SITE.tel, address: { '@type': 'PostalAddress', streetAddress: SITE.street, addressLocality: SITE.city, addressRegion: SITE.region, postalCode: SITE.zip, addressCountry: 'US' },
-        areaServed: city ? { '@type': 'City', name: `${city.city}, ${city.region}` } : { '@type': 'City', name: 'Landrum, SC' } }
+        areaServed: city ? { '@type': 'City', name: `${city.city}, ${city.region}` } : { '@type': 'City', name: 'Landrum, SC' },
+        sameAs: SOCIAL.map((s) => s.href) }
     : { '@context': 'https://schema.org', '@type': ['our-story', 'why-foothills-amish-furniture', 'craftsmanship', 'careers', 'our-services'].includes(handle) ? 'AboutPage' : 'WebPage', name: h1, url: SITE.origin + path, about: { '@id': `${SITE.origin}/#store` } };
 const faqAll = sections.flatMap((s) => s.faq);
 const localSecs = sections;
