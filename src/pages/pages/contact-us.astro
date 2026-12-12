@@ -10,6 +10,8 @@ import Team from '../../components/Team.astro';
 import TrustStrip from '../../components/TrustStrip.astro';
 import Craft from '../../components/Craft.astro';
 import { SITE } from '../../data/site';
+import { withBase } from '../../data/url';
+import Honeypot from '../../components/Honeypot.astro';
 const contactLd = { '@context': 'https://schema.org', '@type': 'ContactPage', name: 'Contact Foothills Amish Furniture', url: `${SITE.origin}/pages/contact-us`, about: { '@id': `${SITE.origin}/#store` } };
 ---
 <Base title="Contact & Visit | Foothills Amish Furniture" description="Hours, directions and phone for the Foothills Amish Furniture showroom at 106 E. Rutherford St, Landrum, SC. Open Monday to Saturday, 10 a.m. to 5 p.m." path="/pages/contact-us" nav="Visit" bodyClass="page-contact" lcp={{ name: 'store-exterior', sizes: '(min-width:1024px) 560px, 100vw', widths: [400, 800, 1200] }} jsonld={[contactLd]}>
@@ -20,7 +22,7 @@ const contactLd = { '@context': 'https://schema.org', '@type': 'ContactPage', na
     <p class="visit-hero__status"><OpenStatus long /></p>
     <address class="visit-hero__addr">{SITE.street}<br />{SITE.city}, {SITE.region} {SITE.zip}</address>
     <div class="visit-hero__actions">
-      <a class="btn btn--caps" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="contact_hero"><Icon name="pin" />Directions</a>
+      <a class="btn btn--caps" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="contact_hero"><Icon name="pin" />DIRECTIONS</a>
       <a class="btn btn--secondary" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="contact_hero"><Icon name="phone" /><span class="tnum">{SITE.telDisplay}</span></a>
     </div>
     <div class="visit-hero__hours"><h2 class="eyebrow">Hours (Eastern)</h2><Hours /></div>
@@ -45,7 +47,7 @@ const contactLd = { '@context': 'https://schema.org', '@type': 'ContactPage', na
         <li>Can’t visit? Call or text us, and we deliver nationwide.</li>
       </ul>
       <div class="btn-row" style="margin-top:var(--sp-6)">
-        <a class="btn btn--caps" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="contact_map">Directions</a>
+        <a class="btn btn--caps" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="contact_map">DIRECTIONS</a>
         <a class="btn btn--caps btn--secondary" href={SITE.book} data-track="book_appointment_click" data-cta-location="contact_map">Book a visit</a>
       </div>
     </div>
@@ -56,17 +58,17 @@ const contactLd = { '@context': 'https://schema.org', '@type': 'ContactPage', na
   <div class="wrap split split--7-5" style="align-items:start">
     <div class="form-card">
       <h2 id="msg-h" class="h3" style="margin-bottom:var(--sp-5)">Send us a message</h2>
-      <!-- LIVE LEAD ROUTING: this form does not submit in the demo.
-           On the live site, submissions are emailed to travis@foothillsamish.com
-           and a text is sent to the store phone, (864) 457-2400. -->
-      <form class="form" id="contact-us-page" action="#" method="post" data-form="contact_page" data-demo-form="message" novalidate>
+      <!-- Posts to the Cloudflare Pages Function /api/contact. Email is sent only when
+           RESEND_API_KEY and LEAD_FROM_EMAIL are set. See CUTOVER.md. -->
+      <form class="form" id="contact-us-page" action={withBase('/api/contact')} method="post" data-form="contact_page" novalidate>
+        <Honeypot id="hp-contact" />
         <input type="hidden" name="form_id" value="contact-us-page" />
         <div class="form__row form__row--2">
           <div class="field"><label for="c-name">Name</label><input class="input" id="c-name" name="name" autocomplete="name" /></div>
           <div class="field"><label for="c-phone">Phone <span class="opt">(optional)</span></label><input class="input" id="c-phone" name="phone" type="tel" autocomplete="tel" /></div>
         </div>
         <div class="field"><label for="c-email">Email</label><input class="input" id="c-email" name="email" type="email" autocomplete="email" required aria-describedby="c-email-err" /><span class="field__error" id="c-email-err" hidden>Enter a complete email address, like name@example.com.</span></div>
-        <div class="field"><label for="c-msg">Message</label><textarea class="textarea" id="c-msg" name="message" rows="4"></textarea></div>
+        <div class="field"><label for="c-msg">Message</label><textarea class="textarea" id="c-msg" name="message" rows="4" required aria-describedby="c-msg-err"></textarea><span class="field__error" id="c-msg-err" hidden>Add a message so we know how to help.</span></div>
         <button class="btn" type="submit">Send message</button>
         <p class="form__status" role="status" tabindex="-1" hidden></p>
       </form>

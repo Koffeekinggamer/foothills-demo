@@ -12,6 +12,7 @@ import { withBase } from '../../data/url';
 import { PAGES, type PageCfg } from '../../data/pagecfg';
 import { LOCAL, type LocalPage } from '../../data/local';
 import raw from '../../data/pages.json';
+import Honeypot from '../../components/Honeypot.astro';
 
 type Sec = { h: string; eyebrow?: string | null; paras: string[]; cards: { h: string; eyebrow?: string | null; paras: string[] }[]; faq: { q: string; a: string[] }[] };
 type Live = { title: string | null; intro: string[]; sections: Sec[] };
@@ -76,7 +77,7 @@ const localSecs = sections;
       <div><span class="eyebrow eyebrow--rule">{eyebrow ?? 'Landrum, South Carolina'}</span><h1>{h1}</h1>
         {lede && <p class="lede">{lede}</p>}
         <p class="hero__meta"><OpenStatus />{city && <span>{city.drive}</span>}</p>
-        <div class="btn-row" style="margin-top:var(--sp-5)"><a class="btn btn--caps" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="lseo_hero">Directions</a><a class="btn btn--caps btn--secondary" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="lseo_hero">Call {SITE.telDisplay}</a></div></div>
+        <div class="btn-row" style="margin-top:var(--sp-5)"><a class="btn btn--caps" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="lseo_hero">DIRECTIONS</a><a class="btn btn--caps btn--secondary" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="lseo_hero">Call {SITE.telDisplay}</a></div></div>
       {cfg.hero && <div class="split__media split__media--room"><Img name={cfg.hero[0]} alt={cfg.hero[1]} sizes="(min-width:1024px) 600px, 100vw" widths={[400, 800, 1200]} eager /></div>}
     </header>
   </div>
@@ -101,7 +102,7 @@ const localSecs = sections;
             <div><dt>Phone</dt><dd><a class="link tnum" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="lseo_card">{SITE.telDisplay}</a></dd></div>
           </dl>
           <a class="btn btn--caps btn--block" href={SITE.book} data-track="book_appointment_click" data-cta-location="lseo_card">Book an in-store appointment</a>
-          <a class="btn btn--caps btn--secondary btn--block" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="lseo_card">Directions</a>
+          <a class="btn btn--caps btn--secondary btn--block" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="lseo_card">DIRECTIONS</a>
         </div>
       </aside>
     </div>
@@ -185,12 +186,12 @@ const localSecs = sections;
               <div data-reveal><span class="eyebrow eyebrow--rule">Share your story</span><h2 id="review-form-h">Submit your review</h2>
                 <p class="lede" style="margin-top:var(--sp-4)">Bought from us? We’d love to hear how it’s going. You can also review us on Google or Facebook.</p></div>
               <div class="form-card">
-                <!-- Demo: inert. On the live site this is the Shopify contact form (testimonial). -->
-                <form class="form" action="#" method="post" data-form="testimonial" data-demo-form="testimonial" novalidate>
+                <form class="form" id="testimonial" action={withBase('/api/testimonial')} method="post" data-form="testimonial" novalidate>
+                  <Honeypot id="hp-review" />
                   <div class="field"><label for="t-name">Name</label><input class="input" id="t-name" name="name" autocomplete="name" /></div>
                   <div class="field"><label for="t-email">Email</label><input class="input" id="t-email" name="email" type="email" autocomplete="email" required aria-describedby="t-email-err" /><span class="field__error" id="t-email-err" hidden>Enter an email so we can reply, like name@example.com.</span></div>
                   <div class="field"><label for="t-photo">Link to a photo <span class="opt">(optional)</span></label><input class="input" id="t-photo" name="photo" type="url" inputmode="url" /></div>
-                  <div class="field"><label for="t-msg">Your review</label><textarea class="textarea" id="t-msg" name="message" rows="4"></textarea></div>
+                  <div class="field"><label for="t-msg">Your review</label><textarea class="textarea" id="t-msg" name="message" rows="4" required aria-describedby="t-msg-err"></textarea><span class="field__error" id="t-msg-err" hidden>Add a review so we know what to share.</span></div>
                   <button class="btn btn--block" type="submit">Send review</button>
                   <p class="form__status" role="status" tabindex="-1" hidden></p>
                 </form>

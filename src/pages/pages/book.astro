@@ -12,24 +12,7 @@ import Visit from '../../components/Visit.astro';
 import { SITE, BOOKING } from '../../data/site';
 import { withBase } from '../../data/url';
 import { BOOKING_CATEGORIES, bookingTitle } from '../../data/team';
-
-// LIVE BOOKING CALENDARS (inert in the demo: no real Google Calendar URLs).
-// Replace each person's CALENDAR_URLS[slug] with that person's Google Calendar
-// appointment-schedule URL. Confirmations go to that person.
-//
-//   lauren-manzin     Director of Cabinetry – Charleston
-//   michael-holladay  Director of Cabinetry – Landrum
-//   lexi-wertheim     Furniture Specialist (Landrum)
-//   savannah-russel   Furniture Specialist (Landrum)
-//   kyra-yoder        Furniture Specialist (Landrum)
-//
-const CALENDAR_URLS: Record<string, string> = {
-  'lauren-manzin': 'https://calendar.google.com/calendar/appointments/schedules/SCHEDULE_ID_LAUREN_MANZIN?gv=true',
-  'michael-holladay': 'https://calendar.google.com/calendar/appointments/schedules/SCHEDULE_ID_MICHAEL_HOLLADAY?gv=true',
-  'lexi-wertheim': 'https://calendar.google.com/calendar/appointments/schedules/SCHEDULE_ID_LEXI_WERTHEIM?gv=true',
-  'savannah-russel': 'https://calendar.google.com/calendar/appointments/schedules/SCHEDULE_ID_SAVANNAH_RUSSEL?gv=true',
-  'kyra-yoder': 'https://calendar.google.com/calendar/appointments/schedules/SCHEDULE_ID_KYRA_YODER?gv=true',
-};
+import { CALENDAR_URLS, isLiveCalendarUrl } from '../../data/booking';
 const bookable = BOOKING_CATEGORIES.flatMap((c) => c.people);
 const ld = { '@context': 'https://schema.org', '@type': 'WebPage', name: 'Book a showroom appointment', url: `${SITE.origin}/pages/book`,
   potentialAction: { '@type': 'ReserveAction', target: `${SITE.origin}/pages/book`, result: { '@type': 'Reservation', name: 'Furniture design consultation' } }, about: { '@id': `${SITE.origin}/#store` } };
@@ -123,8 +106,7 @@ const ld = { '@context': 'https://schema.org', '@type': 'WebPage', name: 'Book a
             data-facade
             data-person={p.slug}
             data-title={`Book an appointment with ${p.name}`}
-            data-src={withBase(`/booking-embed-placeholder.html?person=${p.slug}`)}
-            data-live-src={CALENDAR_URLS[p.slug]}
+            data-src={isLiveCalendarUrl(CALENDAR_URLS[p.slug]) ? CALENDAR_URLS[p.slug] : withBase(`/booking-embed-placeholder.html?person=${p.slug}`)}
           >
             <div class="cal-facade__inner">
               <Icon name="cal" class="cal" />

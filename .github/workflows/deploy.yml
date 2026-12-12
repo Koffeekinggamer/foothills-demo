@@ -27,6 +27,8 @@ jobs:
           node-version: 22
           cache: npm
       - name: Install and build
+        # Demo publish. Do not set PUBLIC_SITE_MODE or PUBLIC_ENABLE_LIVE_TAGS.
+        # Those flip noindex off and load the live tags. Production is a Cloudflare build.
         run: npm ci && npm run build
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

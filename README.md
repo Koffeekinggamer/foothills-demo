@@ -54,8 +54,8 @@ Selected shots from `/workspace/foothills-demo-photos/` (March 2026 web-size fra
 - Images: `src/components/Img.astro` builds AVIF and WebP srcsets with `sizes`, width and height, `decoding="async"`, lazy loading below the fold, and eager loading with `fetchpriority="high"` for the hero. The `<img>` fallback is WebP (no JPEG copies are built). Logos are 264px WebP with `decoding="async"`.
 - Target: Lighthouse mobile 95+ performance, 100 accessibility and best practices, CLS 0. SEO scores 66 only because every page is intentionally `noindex,nofollow`.
 
-## Tags: all inert
-Slots sit where they live today: `lptm.js` and Omnisend in `<head>`, the GTM noscript at the start of `<body>`, and the load-deferred GTM, Meta Pixel and NEXSTAR at the end of `<body>`. They are HTML comments with placeholder IDs. Podium is a click facade that only shows a toast in the demo. Constant Contact, the on.aws beacon, Sentry, GemPages and Elfsight are gone.
+## Tags
+Slots sit where they live today: `lptm.js` and Omnisend in `<head>`, the GTM `<noscript>` at the start of `<body>`, and the load-deferred GTM, Meta Pixel and NEXSTAR at the end of `<body>`. They render only when `PUBLIC_SITE_MODE=production` or `PUBLIC_ENABLE_LIVE_TAGS=true`. The GitHub Pages build leaves that unset, so the demo stays `noindex,nofollow` and does not load the tags. Podium is a click facade and never auto-opens. See `CUTOVER.md`.
 
 ## Tools
 - `tools/build_catalog.py`: read-only fetch of public collection `products.json` → `src/data/catalog.json` + `src/assets/products/*.jpg` (8 per sub-collection, 24 per room)

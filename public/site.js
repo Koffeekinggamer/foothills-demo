@@ -1,7 +1,6 @@
 /* Foothills demo runtime. Vanilla JS, no framework, deferred. */
 (function () {
   var html = document.documentElement;
-  var DEMO = html.hasAttribute("data-demo");
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   window.dataLayer = window.dataLayer || [];
 
@@ -94,18 +93,23 @@
     clearTimeout(toastT); toastT = setTimeout(function () { toastEl.hidden = true; }, 4000);
   }
 
-  /* 4. Podium: NEVER auto-open, especially on phones. Below 1024px the bottom action
+  /* 4. Podium: NEVER auto-open, including on phones. Below 1024px the bottom action
      bar's Text button is the only Text entry (the floating .podium-facade is hidden).
-     The widget script is not in the page on load; it is injected only after a user tap,
-     and in the demo it is not injected at all. When wiring the live token, do not pass
-     an auto-open / proactive campaign flag. */
+     The widget script is not on the page at load. A Text tap injects it only when the
+     production build set data-podium-token. No auto-open / proactive campaign flag. */
+  var PODIUM_TOKEN = html.getAttribute("data-podium-token") || "";
   function openPodium(src) {
     window.dataLayer.push({ event: "podium_open", cta_location: src || "" });
-    if (DEMO) { toast("Demo: Podium text chat would open here. Nothing was loaded."); return; }
-    if (window.PodiumWebChat) { window.PodiumWebChat.open && window.PodiumWebChat.open(); return; }
+    if (!PODIUM_TOKEN) { toast("Text chat opens here on the live site. Nothing was loaded."); return; }
+    if (window.PodiumWebChat && window.PodiumWebChat.open) { window.PodiumWebChat.open(); return; }
+    if (document.getElementById("podium-widget")) return;
     var s = document.createElement("script");
-    s.id = "podium-widget"; s.defer = true; s.src = "https://connect.podium.com/widget.js#API_TOKEN=PODIUM_TOKEN_PLACEHOLDER";
-    s.setAttribute("data-api-token", "PODIUM_TOKEN_PLACEHOLDER");
+    s.id = "podium-widget"; s.defer = true;
+    s.src = "https://connect.podium.com/widget.js#API_TOKEN=" + encodeURIComponent(PODIUM_TOKEN);
+    s.setAttribute("data-api-token", PODIUM_TOKEN);
+    s.onload = function () {
+      if (window.PodiumWebChat && window.PodiumWebChat.open) window.PodiumWebChat.open();
+    };
     document.body.appendChild(s);
   }
   document.querySelectorAll("[data-podium]").forEach(function (b) {
@@ -184,10 +188,9 @@
     });
   }
 
-  /* 6. Forms: validate, and in the demo never send anything.
-     LIVE LEAD ROUTING: contact-page and product-inquiry submissions are emailed to
-     travis@foothillsamish.com and a text is sent to the store phone, (864) 457-2400.
-     Email signup stays on Omnisend. Nothing is sent from this demo. */
+  /* 6. Forms post to /api/*. form_submit is pushed only after a 200.
+     generate_lead is contact + product inquiry only (not reviews or the newsletter).
+     Email goes out only when the Pages Function has RESEND_API_KEY. See CUTOVER.md. */
   document.querySelectorAll("form[data-form]").forEach(function (form) {
     form.addEventListener("submit", function (e) {
       e.preventDefault();
@@ -199,14 +202,53 @@
         if (err) err.hidden = ok;
         if (!ok && !bad) bad = inp;
       });
-      if (bad) { bad.focus(); return; }
-      window.dataLayer.push({ event: "generate_lead", form_id: form.id, form_name: form.getAttribute("data-form") });
       var st = form.querySelector(".form__status");
+      function show(msg, ok) {
+        if (!st) { toast(msg); return; }
+        st.hidden = false;
+        st.textContent = msg;
+        st.classList.toggle("is-ok", !!ok);
+        st.classList.toggle("is-error", !ok);
+        st.focus && st.focus();
+      }
+      if (bad) { if (st) st.hidden = true; bad.focus(); return; }
+      var data = {};
+      new FormData(form).forEach(function (v, k) { if (typeof v === "string") data[k] = v; });
+      var btn = form.querySelector("[type=submit]");
+      if (btn) btn.disabled = true;
       var kind = form.getAttribute("data-form");
-      var msg = kind === "email_signup"
-        ? "Demo only: nothing was sent. On the live site this Omnisend signup is the only email list."
-        : "Demo only: nothing was sent. On the live site this " + (form.getAttribute("data-demo-form") || "form") + " is emailed to travis@foothillsamish.com and a text is sent to (864) 457-2400.";
-      if (st) { st.hidden = false; st.textContent = msg; st.focus && st.focus(); } else toast(msg);
+      fetch(form.action, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json", "X-Requested-With": "fetch" },
+        body: JSON.stringify(data)
+      }).then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (body) { return { res: res, body: body }; });
+      }).then(function (out) {
+        if (!out.res.ok || !out.body.ok) {
+          show(out.body.error || "We couldn’t send that. Please call (864) 457-2400.", false);
+          return;
+        }
+        var payload = {
+          event: "form_submit",
+          form_id: form.id || "",
+          form_name: kind || "",
+          product_handle: (data.product_handle || document.body.getAttribute("data-product") || "")
+        };
+        window.dataLayer.push(payload);
+        if (kind === "contact_page" || kind === "product_inquiry") {
+          window.dataLayer.push({ event: "generate_lead", form_id: payload.form_id, form_name: kind, product_handle: payload.product_handle });
+        }
+        var okMsg = {
+          email_signup: "You’re on the list. You can unsubscribe anytime.",
+          contact_page: "Thank you. We received your message and will reply within one business day.",
+          product_inquiry: "Thank you. A specialist will reply within one business day.",
+          testimonial: "Thank you for the review. We read every one."
+        };
+        show(okMsg[kind] || "Thank you. We received it.", true);
+        form.reset();
+      }).catch(function () {
+        show("We couldn’t send that. Please call (864) 457-2400.", false);
+      }).then(function () { if (btn) btn.disabled = false; });
     });
   });
 

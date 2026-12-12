@@ -1,0 +1,20 @@
+---
+import Base from '../layouts/Base.astro';
+import { withBase } from '../data/url';
+---
+<Base title="Page not found | Foothills Amish Furniture" description="That page is not on the Foothills Amish Furniture site. Shop by room, search the catalog, book a visit, or contact the Landrum showroom." path="/404" bodyClass="page-404">
+<div class="wrap">
+  <header class="page-hero page-hero--text">
+    <span class="eyebrow eyebrow--rule">404</span>
+    <h1>We can’t find that page</h1>
+    <p class="lede">The link may be old, or the piece may have a new address. Try one of these.</p>
+  </header>
+  <ul class="miss-links" role="list">
+    <li><a class="btn" href={withBase('/collections')}>Shop by room</a></li>
+    <li><a class="btn btn--secondary" href={withBase('/search')}>Search</a></li>
+    <li><a class="btn btn--secondary" href={withBase('/pages/book')} data-track="book_appointment_click" data-cta-location="not_found">Book an appointment</a></li>
+    <li><a class="btn btn--secondary" href={withBase('/pages/contact-us')}>Contact</a></li>
+  </ul>
+  <p class="muted" style="margin-top:var(--sp-6)">Or call the showroom at <a class="link tnum" href="tel:+18644572400" data-track="click_to_call" data-cta-location="not_found">(864) 457-2400</a>.</p>
+</div>
+</Base>

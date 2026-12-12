@@ -24,8 +24,20 @@ for dp, _, fs in os.walk(ROOT):
             ok = exists(u)
             if ok is None: bad.setdefault(u, []).append(fp)
             elif not ok: bad.setdefault(u, []).append(fp)
-print(f'pages {pages}  broken targets {len(bad)}  missing-noindex {len(noidx)}  live external scripts {len(ext_scripts)}')
+LIVE = ('GTM-K29PP6G', 'ftlaunchpad.ai', 'connect.facebook.net', 'omnisnippet1.com', 'tag.brandcdn.com', '773532643673688')
+shop, leaks = [], []
+for dp, _, fs in os.walk(ROOT):
+    for fn in fs:
+        if not fn.endswith('.html') or fn == 'booking-embed-placeholder.html': continue
+        fp = os.path.join(dp, fn)
+        raw = open(fp, encoding='utf-8').read()
+        body = re.sub(r'<!--.*?-->', '', raw, flags=re.S)
+        if 'cdn.shopify.com' in body or '/cdn/shop/' in body: shop.append(fp)
+        if 'noindex,nofollow' in raw and any(tok in body for tok in LIVE): leaks.append(fp)
+print(f'pages {pages}  broken targets {len(bad)}  missing-noindex {len(noidx)}  live external scripts {len(ext_scripts)}  shopify urls {len(shop)}  tag leaks {len(leaks)}')
 for u, fps in sorted(bad.items())[:60]: print('  BROKEN', u, '<-', len(fps), 'pages, e.g.', fps[0])
 for f in noidx[:10]: print('  NOINDEX MISSING', f)
 for f, u in ext_scripts[:10]: print('  EXT SCRIPT', f, u)
-sys.exit(1 if bad or noidx or ext_scripts else 0)
+for f in shop[:5]: print('  SHOPIFY URL', f)
+for f in leaks[:5]: print('  TAG LEAK', f)
+sys.exit(1 if bad or noidx or ext_scripts or shop or leaks else 0)
