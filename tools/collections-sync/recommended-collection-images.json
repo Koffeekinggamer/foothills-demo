@@ -1,0 +1,508 @@
+{
+ "bedroom-accent-furniture": {
+  "file": "images/bedroom-accent-furniture.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/668e9e496c10082514ec23cb66e503ba.jpg?v=1630691788",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   560
+  ],
+  "sha256": "fb3b5e7fcccbb14ae6daeb183c13c1c4908cb2c93a093aa2be332a02c455a9c4"
+ },
+ "bedroom-armoires-wardrobes": {
+  "file": "images/bedroom-armoires-wardrobes.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/44561d5f21eaacabc1921df7113ff886.jpg?v=1630691794",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   556
+  ],
+  "sha256": "a4029f12b447fccbff94b9deb37a91f9dc9d5db897837745dbb24b57cf94653c"
+ },
+ "amish-bedroom-furniture": {
+  "file": "images/amish-bedroom-furniture.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/amish-furniture-bedroom-furniture2.jpg?v=1778443681",
+  "kind": "live collection image (banner)",
+  "size": [
+   1024,
+   683
+  ],
+  "sha256": "bc326b840873ca852cd0a4821bee8c79526d47fda88e99bf78543ae9d6a31066"
+ },
+ "bedroom-sets": {
+  "file": "images/bedroom-sets.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/ed2c92ee359a934ee23175eba0561419.jpg?v=1722519957",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   560
+  ],
+  "sha256": "d0c8c73a8827fe120f8f775b37f88dd0221794334eaaae64175aec23e8aba666"
+ },
+ "beds": {
+  "file": "images/beds.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/ff522b7b2e01c9ef52ca00cee395ce49.jpg?v=1630691789",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   560
+  ],
+  "sha256": "51f8259f1da4e95f1c9ca726ca077b59c4e6bb4b1235ecfb71fc37ef64d791a3"
+ },
+ "bookcases-book-cabinets": {
+  "file": "images/bookcases-book-cabinets.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/7bc83d6fc2fffde6f328bcbb55132032.jpg?v=1630691804",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   562
+  ],
+  "sha256": "0204ba9c02021dcf9ba65b61093f3292794572bc3dfa8dd3afd3df7fb7469a17"
+ },
+ "chest-of-drawers": {
+  "file": "images/chest-of-drawers.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/00add038e85fefdd466f6298780a1a72.jpg?v=1630691790",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   588
+  ],
+  "sha256": "b2ec756bed728a74e17ffaef553780450331e58187f33cd3860460386180aa67"
+ },
+ "chests-trunks": {
+  "file": "images/chests-trunks.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/dc0c3595f20ceaeca7be771118c55eb1.jpg?v=1630691795",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   560
+  ],
+  "sha256": "8078c8e7419112a89eecb57d21c2e42eb5041b28b0ac8a2068ba459e52f7cbcd"
+ },
+ "office-tables": {
+  "file": "images/office-tables.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/3251fcad9dd7fe606908b88f7e1770c5.jpg?v=1630691808",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   560
+  ],
+  "sha256": "69bd04e20f447c1f3ca97d2992f4c6c17ac4bb0b529859a5064a2ac126a179ca"
+ },
+ "curio-cabinets": {
+  "file": "images/curio-cabinets.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/009949b07d5dfac5e333f0a6004eb6e7.jpg?v=1630691809",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   560
+  ],
+  "sha256": "a417071d7199096e5a89af78bb49836ce77d161ca486dd4c1fe4be64ebd8441c"
+ },
+ "desks": {
+  "file": "images/desks.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/df8c3efb10e1dc4c67f86a5275a6f273.jpg?v=1630691806",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   569
+  ],
+  "sha256": "4fd8ae6b2fc4652f38e3e6d19bea1ecf9fa34bb32bfff73bc01f814b5f582528"
+ },
+ "dining-benches": {
+  "file": "images/dining-benches.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/71e8bbadfe5b26c7550d73199bcd7377.jpg?v=1630691820",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   560
+  ],
+  "sha256": "e9372c42799cac056ed5e78704aaedd48e34e0d442afb2a26559d6c57a29a554"
+ },
+ "buffets": {
+  "file": "images/buffets.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/27d4accd1803c360dfa09d0f2e341ca7.jpg?v=1630691784",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   560
+  ],
+  "sha256": "4b3c81bc2502744fb3e53822e9ef456bbf680a623674da30370b3c65f82be056"
+ },
+ "dining-chairs": {
+  "file": "images/dining-chairs.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/ba66730ede7770df2c4518948cf1fb8a.jpg?v=1630691783",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   566
+  ],
+  "sha256": "c700cf1cb8f919fcd35a0b5876b3929d786242b47e80436755532c936fb6f1b4"
+ },
+ "hutches": {
+  "file": "images/hutches.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/8f3de6d8b4c1e840890c6e69d6dc1ae3.jpg?v=1630691501",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   560
+  ],
+  "sha256": "d55b7acd5f5a322ca2938032732cfc8df4de8d794a15ba7ec1008c6e5cbbb2c8"
+ },
+ "amish-dining-room-furniture": {
+  "file": "images/amish-dining-room-furniture.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/amish-furniture-collection-dining-chairs.jpg?v=1778444153",
+  "kind": "live collection image (banner)",
+  "size": [
+   1024,
+   683
+  ],
+  "sha256": "5941e37cf93a736b43da0cc68e178b2af3d7a18649535924046210c1c62102dd"
+ },
+ "dining-sets": {
+  "file": "images/dining-sets.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/0aac36bf543d93bdede62ab04f86223a.jpg?v=1717616948",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   560
+  ],
+  "sha256": "a32e5ada2f51a9f2b26416c3507755235a8a81849052dcba3b59f80dd80c9bad"
+ },
+ "dining-tables": {
+  "file": "images/dining-tables.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/7a8c7971183ce76f20356f07308036d3.jpg?v=1630691453",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   560
+  ],
+  "sha256": "ffac16ebb0ebb5d827e94f5a643f08e080895194936852f05edecd202c5b7bc7"
+ },
+ "dressers": {
+  "file": "images/dressers.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/fab403736e09b7764691c2b857204367.jpg?v=1630691787",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   566
+  ],
+  "sha256": "54f888cb3407a455aec5f6f95c3ddfc70eaac18e5c763f53a71ceb3e513dda87"
+ },
+ "entertainment-centers": {
+  "file": "images/entertainment-centers.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/27a73714f328c2bb581c30652e978fe0.jpg?v=1630691796",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   565
+  ],
+  "sha256": "7fecfa24201d5ef7af3f497633067a7f9d11da8740b07a58d43fdbda3019e1b0"
+ },
+ "file-cabinets": {
+  "file": "images/file-cabinets.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/edaf22b6be031c10f17d47ef9397dfaa.jpg?v=1630691802",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   560
+  ],
+  "sha256": "5685d327c46828557dfd33d73bd230211d6d7c09adfe09778e584252eba71a84"
+ },
+ "amish-hardwood-furniture": {
+  "file": "images/amish-hardwood-furniture.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/products/Madison-Nightstand-T-011-Brown-Maple-with-Sandstone.jpg",
+  "kind": "distinct product image from this collection (Madison Amish 2-Drawer Nightstand)",
+  "product_handle": "madison-amish-2-drawer-nightstand",
+  "size": [
+   1200,
+   1000
+  ],
+  "sha256": "224cbb36d6fe0c1b951ac3e1a9d3cea8caf2206f8daf5a1dc64a15fd8ca9b24d",
+  "note": "live collection image is byte-identical to another collection image on foothillsamish.com"
+ },
+ "islands": {
+  "file": "images/islands.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/7e2ab682484be3032bb0dec12fcf71d5.jpg?v=1630691806",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   560
+  ],
+  "sha256": "87e0e45efac835acd2a1707794fea5601e82ca42cb48c99b53c6348c60cad30e"
+ },
+ "mattresses": {
+  "file": "images/mattresses.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/db45730e2f7ecc39fcf3a576c6390306.jpg?v=1743793162",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   560
+  ],
+  "sha256": "a0e9d897e54475ecce245ea3f2451e7471343818ba454a7849f5a34824ff7da1"
+ },
+ "nightstands": {
+  "file": "images/nightstands.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/products/amish-bedroom-furniture-bloomfield-nightstand_b5b25324-8f5a-4cd9-83af-2f8661b76742.jpg",
+  "kind": "distinct product image from this collection (Bloomfield Amish Nightstand)",
+  "product_handle": "bloomfield-nightstand",
+  "size": [
+   700,
+   700
+  ],
+  "sha256": "775269e0fda07d973b30b6e676f7b2ce800547b0bdac75f7fbae8f5f7ac0e3f0",
+  "note": "live collection image is byte-identical to another collection image on foothillsamish.com"
+ },
+ "occasional-tables": {
+  "file": "images/occasional-tables.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/ceb55a9a8d31eabb59c964c0291700e4.jpg?v=1630691794",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   564
+  ],
+  "sha256": "c208a919980394e55367ed952a3868b8ed571bea15cdebb9ff80e8498840a1c0"
+ },
+ "office-chairs": {
+  "file": "images/office-chairs.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/57cdf66852640dfc2467836754a74405.jpg?v=1627455042",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   560
+  ],
+  "sha256": "839450cc4f14e51fd23667316b98af0130424a934f2109ca796e2b56e99e8c18"
+ },
+ "credenzas": {
+  "file": "images/credenzas.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/4542f66a61211bdadd386052a51dad60.jpg?v=1630691799",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   566
+  ],
+  "sha256": "5a343737ce51dacb172b6e1e7f7ca6c4ff0800c5b558c6c8efa2d231f7916261"
+ },
+ "amish-office-furniture": {
+  "file": "images/amish-office-furniture.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/amish-furniture-office-furniture.jpg?v=1743793206",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   566
+  ],
+  "sha256": "4a942f5a5a69a7bf915cf5ef9c91458d09f810f4633bec1560d8a2a4d46f8504"
+ },
+ "office-furniture-collections": {
+  "file": "images/office-furniture-collections.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/65dfc95c6428adfd768818ec35a157ed.jpg?v=1630691800",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   560
+  ],
+  "sha256": "1fbb6ba048dad6cc67ea34fa9aff5f6c23c5f0c421a73c6b70d7876885103018"
+ },
+ "office-hutches": {
+  "file": "images/office-hutches.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/9c92ba80da57137a13ec9eec44c73222.jpg?v=1630691804",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   574
+  ],
+  "sha256": "074973febd946dc9229692050f44612c4af5842433c2dae7345112ec371ae2a4"
+ },
+ "amish-outdoor-furniture": {
+  "file": "images/amish-outdoor-furniture.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/amish-furniture-outdoor-furniture3.jpg?v=1778444321",
+  "kind": "live collection image (banner)",
+  "size": [
+   1024,
+   683
+  ],
+  "sha256": "81595afc4847ae8b24d58f60dbed41a015a8059b50d54d5228ba825d51b7cbf8"
+ },
+ "poly-outdoor-benches": {
+  "file": "images/poly-outdoor-benches.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/0f62b0193d2d06fb57597aeed8ddf4fc.jpg?v=1630691801",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   560
+  ],
+  "sha256": "5f94f3c0850393a816611fb08319bccb17a445150c499f1e0a77ef1340904999"
+ },
+ "poly-outdoor-chairs": {
+  "file": "images/poly-outdoor-chairs.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/5c11d4c6359e34750727b7a9dcf523d7.jpg?v=1630691804",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   578
+  ],
+  "sha256": "df5cd1a7b365a740c92d1d93837db561e1eeebe5f797ce47bd0aa5f33f9e6378"
+ },
+ "poly-outdoor-furniture-accessories": {
+  "file": "images/poly-outdoor-furniture-accessories.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/bf2aab95e2577f36c70e2394e265152d.jpg?v=1627454997",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   570
+  ],
+  "sha256": "c6274bd15fbfa6a0a8b0428f2f96857acec2ff1a946705afd5999a092221cc14"
+ },
+ "poly-outdoor-rockers-gliders": {
+  "file": "images/poly-outdoor-rockers-gliders.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/5fe8978a7349c5f36aff65c2536cdf99_5681314c-b120-4cb8-9ab4-b59626937774.jpg?v=1630691797",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   560
+  ],
+  "sha256": "72cef8eda268e56237e0eb137401e278e6863520bc3f9c854d90836b8b11054f"
+ },
+ "poly-outdoor-swings": {
+  "file": "images/poly-outdoor-swings.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/charleston-amish-furniture-outdoor-swings.jpg?v=1630691792",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   560
+  ],
+  "sha256": "689d5ecdb08a4d5af91f2138f2a3d06f476a2fa216f3e48b8e4435bdcb427702"
+ },
+ "poly-outdoor-tables": {
+  "file": "images/poly-outdoor-tables.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/7e9a4e8496b63efcb265dd8c03e4dae6.jpg?v=1630691794",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   560
+  ],
+  "sha256": "9e37031cb2ae173f58888c38de8554468e51591956ef94de440720bd0335696b"
+ },
+ "tv-stands-media-consoles": {
+  "file": "images/tv-stands-media-consoles.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/8ee76e5c3686500e4ea217f8ab771630.jpg?v=1630691797",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   560
+  ],
+  "sha256": "ed0eb596ca0d607365ddf71d2a95e2b5ff9766f059d313b16709a51530bb118c"
+ },
+ "amish-upholstery": {
+  "file": "images/amish-upholstery.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/amish-furniture-living-room-upholstery.jpg?v=1628108816",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   564
+  ],
+  "sha256": "f0f5b43860c64cd32dc3f5b480013813b07f0478cca5a381e78a07357a2c2ef3"
+ },
+ "wine-cabinets": {
+  "file": "images/wine-cabinets.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/3c178fd9782108abab15b5bf4336f241.jpg?v=1630691801",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   560
+  ],
+  "sha256": "92576b9c22cfe30778079585b701ab4c952994c9794f2494267374733697141e"
+ },
+ "living-room-chairs-recliners": {
+  "file": "images/living-room-chairs-recliners.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/464a6dc05bda382f77e8d9c7ca199b9a.jpg?v=1630691790",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   567
+  ],
+  "sha256": "25a58e2991ff63d91a9ceadf46bfaaad71d06961315e894ce04d04e932341139"
+ },
+ "living-room-accent-furniture": {
+  "file": "images/living-room-accent-furniture.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/charleston-amish-furniture-living-room-accent-furniture.jpg?v=1628108815",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   560
+  ],
+  "sha256": "fc9d5adffc20ef75282e0b5bc89efb91a515c0e7784b94b29147cd368e51142e"
+ },
+ "living-room-furniture": {
+  "file": "images/living-room-furniture.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/amish-furniture-living-room-furniture.jpg?v=1717616957",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   560
+  ],
+  "sha256": "3c8542764c43e060e9c2f305fef8b5e77a228f63a7bb1aec9468a7a77bfe435b"
+ },
+ "living-room-collections": {
+  "file": "images/living-room-collections.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/d48f6ed814b6da07b315cd1d50269a9f.jpg?v=1717616955",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   560
+  ],
+  "sha256": "ec96f0a2c3bcc4d79b325081bacab10fec0cf3a62d3a09669f2de6f5c2f2750c"
+ },
+ "ottomans": {
+  "file": "images/ottomans.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/15ce4bd3b36ababb817031c17a158ebc.jpg?v=1630691791",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   560
+  ],
+  "sha256": "d65b10df047e0368835c6456856cba6e48a9eaa8864f53f936119673e2fc8e4e"
+ },
+ "reclaimed-wood-dining-furniture": {
+  "file": "images/reclaimed-wood-dining-furniture.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/products/reclaimed-wood-furniture-edinburgh-table-solid-top.jpg",
+  "kind": "distinct product image from this collection (Edinburgh Amish Solid Top Reclaimed Wood Dining Table)",
+  "product_handle": "edinburgh-amish-solid-top-reclaimed-wood-dining-table",
+  "size": [
+   1500,
+   1500
+  ],
+  "sha256": "f5646d24f9f32ba5ab3717474aa6048deac74ab58bf129f854a91a6c58b1b058",
+  "note": "live collection image is byte-identical to another collection image on foothillsamish.com"
+ },
+ "rockers-gliders": {
+  "file": "images/rockers-gliders.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/5fe8978a7349c5f36aff65c2536cdf99.jpg?v=1630691784",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   560
+  ],
+  "sha256": "23134627a109d638be77d5fafac52731b195b2d0e1522fa074fc044912bf1a21"
+ },
+ "smith-brothers-upholstery": {
+  "file": "images/smith-brothers-upholstery.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/charleston-amish-furniture-smith-brothers-living-room-furniture.jpg?v=1627576489",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   560
+  ],
+  "sha256": "48b371a11c3522ddb6c5fed3b0d9816dfee416180456f77026a11b0eefc1200b"
+ },
+ "sofas-loveseats": {
+  "file": "images/sofas-loveseats.jpg",
+  "source_url": "https://cdn.shopify.com/s/files/1/0586/9718/7500/collections/4a624cdf0806e4eb62ba9f195fc8e23d.jpg?v=1630691618",
+  "kind": "live collection image (banner)",
+  "size": [
+   1600,
+   563
+  ],
+  "sha256": "dc2ad4c7cf821161e959187c26e555676678f4036de65625f35521e1cf62deb9"
+ }
+}
