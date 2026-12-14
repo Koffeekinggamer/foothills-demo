@@ -18,6 +18,7 @@ import { ROOMS } from '../data/catalog';
 import { heroFor } from '../data/collhero';
 import { CUSTOMIZE_MENU, ABOUT_MENU } from '../data/pagecfg';
 import { PRODUCTION, TAGS } from '../data/tags';
+import { searchAction } from '../data/seo.mjs';
 import Tracking from '../components/Tracking.astro';
 import Honeypot from '../components/Honeypot.astro';
 
@@ -25,8 +26,11 @@ interface Props {
   title: string; description: string; path: string; nav?: string; bodyClass?: string; product?: string;
   lcp?: { name: string; sizes: string; widths?: number[]; href?: string };
   jsonld?: object[];
+  ogImage?: string;
+  ogAlt?: string;
+  ogType?: string;
 }
-const { title, description, path, nav = '', bodyClass = '', product, lcp, jsonld = [] } = Astro.props;
+const { title, description, path, nav = '', bodyClass = '', product, lcp, jsonld = [], ogImage, ogAlt, ogType = 'website' } = Astro.props;
 
 let preload: string | undefined;
 let preloadHref: string | undefined;
@@ -73,7 +77,8 @@ const logoLd = await getImage({ src: logoInk, width: 512, format: 'webp' });
 const here = (src: string) => new URL(src, Astro.site).href;
 const storeImage = here(storefrontShot.src);
 const logoUrl = here(logoLd.src);
-const ogImage = storeImage;
+const ogImageUrl = ogImage ? new URL(ogImage, Astro.site).href : storeImage;
+const ogAltText = ogAlt || 'The Foothills Amish Furniture storefront in Landrum, South Carolina';
 const canonical = SITE.origin + path;
 const searchPage = PRODUCTION ? `${SITE.origin}/search` : here(withBase('/search'));
 const sameAs = SOCIAL.map((s) => s.href);
@@ -84,12 +89,12 @@ const organization = {
 const website = {
   '@context': 'https://schema.org', '@type': 'WebSite', '@id': `${SITE.origin}/#website`,
   name: SITE.name, url: SITE.origin, publisher: { '@id': `${SITE.origin}/#organization` },
-  potentialAction: { '@type': 'SearchAction', target: `${searchPage}?q={search_term_string}`, 'query-input': 'required name=search_term_string' },
+  potentialAction: searchAction(searchPage),
 };
 const store = {
-  '@context': 'https://schema.org', '@type': 'FurnitureStore', '@id': `${SITE.origin}/#store`,
+  '@context': 'https://schema.org', '@type': ['FurnitureStore', 'LocalBusiness'], '@id': `${SITE.origin}/#store`,
   name: SITE.name, url: SITE.origin, telephone: SITE.tel, image: storeImage,
-  logo: logoUrl, priceRange: '$$', parentOrganization: { '@id': `${SITE.origin}/#organization` },
+  logo: logoUrl, parentOrganization: { '@id': `${SITE.origin}/#organization` },
   address: { '@type': 'PostalAddress', streetAddress: SITE.street, addressLocality: SITE.city, addressRegion: SITE.region, postalCode: SITE.zip, addressCountry: 'US' },
   geo: { '@type': 'GeoCoordinates', latitude: SITE.geo.lat, longitude: SITE.geo.lng },
   hasMap: SITE.directions,
@@ -112,13 +117,14 @@ const ld = [organization, website, store, ...jsonld];
 <meta property="og:url" content={canonical} />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
-<meta property="og:type" content="website" />
-<meta property="og:image" content={ogImage} />
-<meta property="og:image:alt" content="The Foothills Amish Furniture storefront in Landrum, South Carolina" />
+<meta property="og:type" content={ogType} />
+<meta property="og:image" content={ogImageUrl} />
+<meta property="og:image:alt" content={ogAltText} />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content={title} />
 <meta name="twitter:description" content={description} />
-<meta name="twitter:image" content={ogImage} />
+<meta name="twitter:image" content={ogImageUrl} />
+<meta name="twitter:image:alt" content={ogAltText} />
 <meta name="theme-color" content="#FAF8F4" />
 <link rel="icon" href={withBase('/favicon.svg')} type="image/svg+xml" />
 <Tracking slot="head-lptm" path={path} />
@@ -148,7 +154,7 @@ const ld = [organization, website, store, ...jsonld];
     <a class="brand" href={withBase('/')} aria-label="Foothills Amish Furniture, home"><img src={logoInkW.src} width="132" height="41" alt="Foothills Amish Furniture" decoding="async" /></a>
     <nav class="nav" aria-label="Main"><ul>{MENUS.map((m, i) => (
       <li class={m.links.length ? 'has-mega' : undefined}>
-        <a href={withBase(m.href)} aria-current={m.label === current ? 'page' : undefined}>{m.label}</a>
+        <a href={withBase(m.href)} aria-current={m.label === current ? 'page' : undefined} aria-haspopup={m.links.length ? 'true' : undefined} aria-expanded={m.links.length ? 'false' : undefined}>{m.label}</a>
         {m.links.length > 0 && (
           <div class="mega" role="group" aria-label={`${m.label} menu`}>
             <div class="wrap mega__inner">
@@ -201,13 +207,13 @@ const ld = [organization, website, store, ...jsonld];
     <div class="footer__top">
       <div class="footer__brand">
         <img src={logoPaperW.src} width="132" height="41" alt="Foothills Amish Furniture" loading="lazy" decoding="async" />
-        <p>Handcrafted Amish hardwood furniture in Landrum, South Carolina. Family-owned. Delivered nationwide.</p>
+        <p>Family-owned in Landrum, South Carolina. Most of the wood furniture is Amish made in Ohio and Indiana. We ship nationwide.</p>
         <Social />
       </div>
       <div><h2>Visit</h2><address>{SITE.street}<br />{SITE.city}, {SITE.region} {SITE.zip}</address>
         <p style="margin-top:var(--sp-3)"><a class="tnum" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="footer">{SITE.telDisplay}</a></p>
         <p style="margin-top:var(--sp-2)"><a class="u-caps" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="footer">DIRECTIONS</a></p></div>
-      <div><h2>Hours</h2><p>Monday–Saturday<br />10 a.m.–5 p.m.</p><p class="muted" style="margin-top:var(--sp-2)">Sunday closed</p></div>
+      <div><h2>Hours</h2><p>Monday through Saturday<br />10 a.m. to 5 p.m.</p><p class="muted" style="margin-top:var(--sp-2)">Sunday closed</p></div>
       <div class="footer__signup">
         <form class="signup" id="newsletter" action={withBase('/api/newsletter')} method="post" data-form="email_signup">
           <h2>Sales &amp; new arrivals</h2>
@@ -227,7 +233,16 @@ const ld = [organization, website, store, ...jsonld];
   </div>
 </footer>
 <script is:inline src={withBase('/site.js')} defer></script>
-<Fragment set:html={`<script defer id="podium-widget" data-api-token="${TAGS.podium}" src="https://connect.podium.com/widget.js#API_TOKEN=${TAGS.podium}"></script>`} />
+<Fragment set:html={`<script>
+window.addEventListener("load",function(){
+  var s=document.createElement("script");
+  s.id="podium-widget";
+  s.defer=true;
+  s.setAttribute("data-api-token","${TAGS.podium}");
+  s.src="https://connect.podium.com/widget.js#API_TOKEN=${TAGS.podium}";
+  document.body.appendChild(s);
+});
+</script>`} />
 <Tracking slot="body-end" path={path} />
 </body>
 </html>

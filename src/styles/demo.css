@@ -36,6 +36,7 @@
 /* Hero / page meta lines */
 .hero__meta .status::before { display: none; }
 .hero__where { margin-top: var(--sp-4); color: var(--text-muted); max-width: 38rem; }
+.hero__order { margin-top: var(--sp-3); max-width: 36rem; font-size: var(--fs-small); line-height: var(--lh-small); color: var(--text-muted); }
 .coll-hero__meta, .pdp__status, .book-hero__status { margin-top: var(--sp-4); display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); font-size: var(--fs-small); color: var(--text-muted); }
 .pdp__status { margin-top: var(--sp-4); }
 

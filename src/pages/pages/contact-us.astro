@@ -13,11 +13,14 @@ import { SITE } from '../../data/site';
 import Social from '../../components/Social.astro';
 import { withBase } from '../../data/url';
 import Honeypot from '../../components/Honeypot.astro';
+import { breadcrumbLd, pageTitle } from '../../data/seo.mjs';
 const contactLd = { '@context': 'https://schema.org', '@type': 'ContactPage', name: 'Contact Foothills Amish Furniture', url: `${SITE.origin}/pages/contact-us`, about: { '@id': `${SITE.origin}/#store` } };
+const crumbs = breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Contact and visit', path: '/pages/contact-us' }]);
 ---
-<Base title="Contact & Visit | Foothills Amish Furniture" description="Hours, directions and phone for the Foothills Amish Furniture showroom at 106 E. Rutherford St, Landrum, SC. Open Monday to Saturday, 10 a.m. to 5 p.m." path="/pages/contact-us" nav="Visit" bodyClass="page-contact" lcp={{ name: 'store-exterior', sizes: '(min-width:1024px) 560px, 100vw', widths: [400, 800, 1200] }} jsonld={[contactLd]}>
+<Base title={pageTitle('Contact and visit')} description="Hours, directions, and phone for the showroom at 106 E. Rutherford St, Landrum, SC. Open Monday through Saturday, 10 a.m. to 5 p.m." path="/pages/contact-us" nav="Visit" bodyClass="page-contact" lcp={{ name: 'store-exterior', sizes: '(min-width:1024px) 560px, 100vw', widths: [400, 800, 1200] }} jsonld={[contactLd, crumbs]}>
 <section class="wrap visit-hero" aria-labelledby="visit-h">
   <div class="visit-hero__copy">
+    <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href={withBase('/')}>Home</a></li><li aria-current="page">Contact</li></ol></nav>
     <span class="eyebrow eyebrow--rule">Contact &amp; visit</span>
     <h1 id="visit-h">Come see us in Landrum</h1>
     <p class="visit-hero__status"><OpenStatus long /></p>

@@ -5,6 +5,7 @@ import { withBase } from '../data/url';
 import { COLLECTIONS, PRODUCTS, ROOMS, woodLabel } from '../data/catalog';
 import { STATIC_PAGES, PAGE_ROUTES } from '../data/routes';
 import { SITE } from '../data/site';
+import { breadcrumbLd, pageTitle } from '../data/seo.mjs';
 
 type Row = { k: string; t: string; h: string; d: string; q: string };
 const rows: Row[] = [];
@@ -25,8 +26,9 @@ for (const p of Object.values(PRODUCTS)) {
 const indexJson = JSON.stringify(rows).replace(/</g, '\\u003c');
 const rooms = ROOMS.map((r) => ({ label: r.label, href: withBase(`/collections/${r.handle}`) }));
 const ld = { '@context': 'https://schema.org', '@type': 'SearchResultsPage', name: 'Search', url: `${SITE.origin}/search` };
+const crumbs = breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Search', path: '/search' }]);
 ---
-<Base title="Search | Foothills Amish Furniture" description="Search Foothills Amish Furniture for pieces, collections, and showroom pages." path="/search" bodyClass="page-search" jsonld={[ld]}>
+<Base title={pageTitle('Search')} description="Search Foothills Amish Furniture for pieces, collections, and showroom pages." path="/search" bodyClass="page-search" jsonld={[ld, crumbs]}>
 <div class="wrap">
   <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href={withBase('/')}>Home</a></li><li aria-current="page">Search</li></ol></nav>
   <header class="page-hero page-hero--text">

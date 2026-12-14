@@ -7,12 +7,13 @@ import Visit from '../../components/Visit.astro';
 import Reviews from '../../components/Reviews.astro';
 import RoomTiles from '../../components/RoomTiles.astro';
 import Blocks from '../../components/Blocks.astro';
-import { SITE, SOCIAL } from '../../data/site';
+import { SITE } from '../../data/site';
 import { withBase } from '../../data/url';
 import { PAGES, type PageCfg } from '../../data/pagecfg';
 import { LOCAL, type LocalPage } from '../../data/local';
 import raw from '../../data/pages.json';
 import Honeypot from '../../components/Honeypot.astro';
+import { breadcrumbLd, metaDescription, pageTitle } from '../../data/seo.mjs';
 
 type Sec = { h: string; eyebrow?: string | null; paras: string[]; cards: { h: string; eyebrow?: string | null; paras: string[] }[]; faq: { q: string; a: string[] }[] };
 type Live = { title: string | null; intro: string[]; sections: Sec[] };
@@ -51,23 +52,17 @@ sections = sections.map((s) => {
 });
 const images = [...(cfg.images ?? [])];
 const kind = cfg.kind;
-const title = cfg.seo ?? `${h1.replace(/,? SC$/, ', SC')} | Foothills Amish Furniture`;
+const title = pageTitle(cfg.seo ?? h1.replace(/,? SC$/, ', SC'));
 const path = `/pages/${handle}`;
-const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
-  { '@type': 'ListItem', position: 1, name: 'Home', item: SITE.origin + '/' },
-  { '@type': 'ListItem', position: 2, name: cfg.crumb, item: SITE.origin + path } ] };
+const crumbs = breadcrumbLd([{ name: 'Home', path: '/' }, { name: cfg.crumb, path }]);
 const pageLd: object = kind === 'faq'
-  ? { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: sections.flatMap((s) => s.faq).map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a.join(' ') } })) }
-  : kind === 'local'
-    ? { '@context': 'https://schema.org', '@type': 'FurnitureStore', '@id': `${SITE.origin}/#store`, name: SITE.name, url: SITE.origin + path,
-        telephone: SITE.tel, address: { '@type': 'PostalAddress', streetAddress: SITE.street, addressLocality: SITE.city, addressRegion: SITE.region, postalCode: SITE.zip, addressCountry: 'US' },
-        areaServed: city ? { '@type': 'City', name: `${city.city}, ${city.region}` } : { '@type': 'City', name: 'Landrum, SC' },
-        sameAs: SOCIAL.map((s) => s.href) }
-    : { '@context': 'https://schema.org', '@type': ['our-story', 'why-foothills-amish-furniture', 'craftsmanship', 'careers', 'our-services'].includes(handle) ? 'AboutPage' : 'WebPage', name: h1, url: SITE.origin + path, about: { '@id': `${SITE.origin}/#store` } };
+  ? { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: sections.flatMap((s) => s.faq).map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a.join(' ').replaceAll('843-371-4636', SITE.telDisplay) } })) }
+  : { '@context': 'https://schema.org', '@type': ['our-story', 'why-foothills-amish-furniture', 'craftsmanship', 'careers', 'our-services'].includes(handle) || kind === 'local' ? 'AboutPage' : 'WebPage', name: h1, url: SITE.origin + path, about: { '@id': `${SITE.origin}/#store` },
+      ...(city ? { spatialCoverage: { '@type': 'City', name: `${city.city}, ${city.region}` } } : {}) };
 const faqAll = sections.flatMap((s) => s.faq);
 const localSecs = sections;
 ---
-<Base title={title} description={cfg.description} path={path} nav={cfg.nav ?? (cfg.group === 'Customize' ? 'Customize' : cfg.group === 'About' ? 'About' : '')} bodyClass={`page-content page-${kind}`}
+<Base title={title} description={metaDescription(cfg.description)} path={path} nav={cfg.nav ?? (cfg.group === 'Customize' ? 'Customize' : cfg.group === 'About' ? 'About' : '')} bodyClass={`page-content page-${kind}`}
   lcp={cfg.hero ? { name: cfg.hero[0], sizes: '(min-width:1024px) 600px, 100vw', widths: [400, 800, 1200] } : undefined} jsonld={[pageLd, crumbs]}>
 
 {kind === 'local' ? (
@@ -99,7 +94,7 @@ const localSecs = sections;
           <dl>
             <div><dt>Showroom</dt><dd>{SITE.street}<br />{SITE.city}, {SITE.region} {SITE.zip}</dd></div>
             {city && <div><dt>From {city.city}</dt><dd>{city.drive}</dd></div>}
-            <div><dt>Hours</dt><dd>Mon–Sat, 10 a.m.–5 p.m.<br />Sunday closed</dd></div>
+            <div><dt>Hours</dt><dd>Monday through Saturday, 10 a.m. to 5 p.m.<br />Sunday closed</dd></div>
             <div><dt>Phone</dt><dd><a class="link tnum" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="lseo_card">{SITE.telDisplay}</a></dd></div>
           </dl>
           <a class="btn btn--caps btn--block" href={SITE.book} data-track="book_appointment_click" data-cta-location="lseo_card">Book an in-store appointment</a>
@@ -127,6 +122,14 @@ const localSecs = sections;
   {kind === 'faq' ? (
     <section class="section" style="padding-top:var(--sp-5)" aria-label="Questions and answers">
       <div class="wrap lseo">
+        <div>
+          <dl class="factlist">
+            <div><dt>Where</dt><dd>{SITE.address}. The showroom is in downtown Landrum.</dd></div>
+            <div><dt>Hours</dt><dd>Monday through Saturday, 10 a.m. to 5 p.m. Eastern. Closed Sunday.</dd></div>
+            <div><dt>What we sell</dt><dd>Most of the wood furniture is Amish made in Ohio and Indiana. Pieces that are not Amish made, including Smith Brothers upholstery, are labeled.</dd></div>
+            <div><dt>How to buy</dt><dd>There is no online cart. Call {SITE.telDisplay}, send a message, or book a visit. We ship nationwide.</dd></div>
+            <div><dt>Lead time</dt><dd>Custom orders usually ship in 8 to 10 weeks. Some ship in 3 weeks, and some take up to 16 weeks. In-stock white glove delivery is usually within 10 days.</dd></div>
+          </dl>
         <div class="faq-list">
           {faqAll.map((f, i) => (
             <details class="faq-item" open={i === 0}>
@@ -135,10 +138,11 @@ const localSecs = sections;
             </details>
           ))}
         </div>
+        </div>
         <aside aria-label="Still have a question?">
           <div class="infocard">
             <h2 class="h3">Still have a question?</h2>
-            <p class="muted">Our furniture specialists answer the phone themselves, Monday–Saturday, 10 a.m. to 5 p.m.</p>
+            <p class="muted">Our furniture specialists answer the phone themselves, Monday through Saturday, 10 a.m. to 5 p.m.</p>
             <a class="btn btn--caps btn--block" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="faq_card">Call {SITE.telDisplay}</a>
             <a class="btn btn--caps btn--secondary btn--block" href={withBase('/pages/contact-us')}>Send a message</a>
           </div>
@@ -149,7 +153,7 @@ const localSecs = sections;
     <section class="section" style="padding-top:var(--sp-5)">
       <div class="wrap"><div class="prose legal">
         {sections.map((s) => (
-          <Fragment>{s.h && <h2>{s.h}</h2>}<Blocks s={s} cardsAs="prose" /></Fragment>
+          <Fragment>{s.h && <h2>{s.h}</h2>}<Blocks s={s} cardsAs="prose" headingLevel={s.h ? 2 : 1} /></Fragment>
         ))}
       </div></div>
     </section>
@@ -165,7 +169,7 @@ const localSecs = sections;
               {hasCards ? (
                 <Fragment>
                   {(s.h || s.paras.length > 0) && <div class="section-head" data-reveal>{s.eyebrow && <span class="eyebrow">{s.eyebrow}</span>}{s.h && <h2>{s.h}</h2>}{s.paras.length > 0 && <div class="csec__lede prose"><Blocks s={{ ...s, cards: [], faq: [] }} /></div>}</div>}
-                  <Blocks s={{ ...s, paras: [] }} cardsAs={cfg.cardsAs ?? 'grid'} />
+                  <Blocks s={{ ...s, paras: [] }} cardsAs={cfg.cardsAs ?? 'grid'} headingLevel={s.h ? 2 : 1} />
                 </Fragment>
               ) : (
                 <div class="csec__grid">
@@ -228,7 +232,7 @@ const localSecs = sections;
       {handle === 'careers' && (
         <section class="section band"><div class="wrap cta-band" data-reveal>
           <span class="eyebrow">Apply</span><h2 class="h2">Stop by the showroom or give us a call</h2>
-          <p class="lede">We’d love to hear from you. Store hours are Monday–Saturday, 10 a.m. to 5 p.m.</p>
+          <p class="lede">We’d love to hear from you. Store hours are Monday through Saturday, 10 a.m. to 5 p.m.</p>
           <div class="btn-row"><a class="btn" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="careers">Call {SITE.telDisplay}</a><a class="btn btn--secondary" href={withBase('/pages/contact-us')}>Send a message</a></div>
         </div></section>
       )}

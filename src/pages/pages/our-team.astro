@@ -4,9 +4,11 @@ import Img from '../../components/Img.astro';
 import { SITE } from '../../data/site';
 import { withBase } from '../../data/url';
 import { TEAM } from '../../data/team';
+import { breadcrumbLd, metaDescription, pageTitle } from '../../data/seo.mjs';
 const ld = { '@context': 'https://schema.org', '@type': 'AboutPage', name: 'Our Team', url: `${SITE.origin}/pages/our-team`, about: { '@id': `${SITE.origin}/#store` } };
+const crumbs = breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Our team', path: '/pages/our-team' }]);
 ---
-<Base title="Our Team | Foothills Amish Furniture" description="Meet the Foothills Amish Furniture and MillerBilt Cabinetry team in Landrum and Charleston: owners, specialists, office and delivery." path="/pages/our-team" bodyClass="page-team" jsonld={[ld]}>
+<Base title={pageTitle('Our team')} description={metaDescription('Meet the Foothills Amish Furniture and MillerBilt Cabinetry team in Landrum and Charleston: owners, specialists, office, and delivery.')} path="/pages/our-team" bodyClass="page-team" jsonld={[ld, crumbs]}>
 <section class="wrap book-hero team-hero" aria-labelledby="team-page-h">
   <div>
     <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href={withBase('/')}>Home</a></li><li aria-current="page">Our team</li></ol></nav>

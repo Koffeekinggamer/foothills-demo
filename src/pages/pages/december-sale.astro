@@ -4,6 +4,7 @@ import Img from '../../components/Img.astro';
 import Icon from '../../components/Icon.astro';
 import { SITE } from '../../data/site';
 import { withBase } from '../../data/url';
+import { breadcrumbLd, metaDescription, pageTitle } from '../../data/seo.mjs';
 
 const facts = ['20% off storewide', 'Landrum, SC', 'Monday through Saturday, 10 AM to 5 PM'];
 const rooms = [
@@ -20,8 +21,9 @@ const ld = {
   description: '20% off storewide now through December 31, 2026 at the Landrum, South Carolina showroom.',
 };
 const heroAlt = 'Walnut dining table with upholstered chairs and a sideboard in the Foothills Amish Furniture showroom';
+const crumbs = breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'December sale', path: '/pages/december-sale' }]);
 ---
-<Base title="December Sale | 20% Off Storewide | Foothills Amish Furniture" description="Handcrafted furniture from Amish craftsmen in Ohio and Indiana, on sale at our Landrum, South Carolina showroom. 20% off storewide now through December 31, 2026." path="/pages/december-sale" bodyClass="page-sale" lcp={{ name: 'dec-sale-hero', sizes: '(min-width:1024px) 560px, 100vw', widths: [400, 800, 1200] }} jsonld={[ld]}>
+<Base title={pageTitle('December sale: 20% off storewide')} description={metaDescription('Handcrafted furniture from Amish workshops in Ohio and Indiana, on sale at our Landrum, South Carolina showroom. 20% off storewide through December 31, 2026.')} path="/pages/december-sale" bodyClass="page-sale" lcp={{ name: 'dec-sale-hero', sizes: '(min-width:1024px) 560px, 100vw', widths: [400, 800, 1200] }} jsonld={[ld, crumbs]}>
 <section class="sale-hero">
   <div class="wrap">
     <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href={withBase('/')}>Home</a></li><li aria-current="page">December sale</li></ol></nav>

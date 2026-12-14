@@ -1200,7 +1200,7 @@
      {
       "q": "What are your store hours?",
       "a": [
-       "10 AM to 5 PM Monday –Saturday (Closed Sunday)"
+       "10 a.m. to 5 p.m., Monday through Saturday. Closed Sunday."
       ]
      },
      {
@@ -2606,7 +2606,7 @@
   "intro": [
    "Nationwide shipping",
    "We ship handcrafted Amish furniture nationwide across the United States with white-glove delivery coast to coast.",
-   "Foothills Amish Furniture proudly ships Amish-made furniture anywhere in the world!"
+   "Foothills Amish Furniture proudly ships Amish-made furniture nationwide."
   ],
   "sections": [
    {

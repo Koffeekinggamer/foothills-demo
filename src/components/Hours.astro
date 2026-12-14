@@ -7,7 +7,7 @@ const fmt = (m: number) => { const h = Math.floor(m / 60), hh = ((h + 11) % 12) 
   <caption class="sr-only">Showroom hours, Eastern Time</caption>
   <tbody>
     {order.map((d) => { const h = HOURS[d]; return (
-      <tr data-day={d}><th scope="row">{DAY_NAMES[d]}</th><td class="tnum">{h ? `${fmt(h[0])}–${fmt(h[1])}` : 'Closed'}</td></tr>
+      <tr data-day={d}><th scope="row">{DAY_NAMES[d]}</th><td class="tnum">{h ? `${fmt(h[0])} to ${fmt(h[1])}` : 'Closed'}</td></tr>
     ); })}
   </tbody>
 </table>
