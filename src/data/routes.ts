@@ -11,7 +11,7 @@ export const PAGE_ROUTES: [string, string, string][] = [
   ...LOCAL.map((l) => [l.crumb, `/pages/${l.handle}`, 'Nearby'] as [string, string, string]),
 ];
 export const ALL_ROUTES: string[] = [
-  ...STATIC_PAGES.map(([, p]) => p), ...PAGE_ROUTES.map(([, p]) => p), '/sitemap',
+  ...STATIC_PAGES.map(([, p]) => p), ...PAGE_ROUTES.map(([, p]) => p), '/sitemap', '/llms.txt', '/llms-full.txt',
   ...Object.keys(COLLECTIONS).map((h) => `/collections/${h}`),
   ...Object.keys(PRODUCTS).map((h) => `/products/${h}`),
 ];

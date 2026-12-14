@@ -16,6 +16,7 @@ import { PRODUCTS, COLLECTIONS, items as itemsOf, homeOf, woodLabel, pieceClaims
 import { POOL } from '../../data/collhero';
 import { productLd } from '../../data/ld';
 import { isRefreshedBedroom, onThisSite } from '../../data/media';
+import { productMetaDescription, productPageTitle } from '../../data/seo.mjs';
 import Honeypot from '../../components/Honeypot.astro';
 
 export function getStaticPaths() { return Object.values(PRODUCTS).map((p) => ({ params: { handle: p.handle }, props: { p } })); }
@@ -68,15 +69,12 @@ const descParas = p.paras.filter((t) => !isSpec(t) && !JUNK.test(t) && t !== p.d
 const bullets = (p.bullets || []).filter((t) => t !== p.dims && !JUNK.test(t)).slice(0, 8);
 const specParas = p.paras.filter((t) => isSpec(t) && t !== p.dims && !/^SKU/i.test(t)).slice(0, 2);
 const shortTitle = p.title.replace(/^Amish\s+/i, '');
-const seoSofa = /\bcouch(?:es)?\b/i.test(`${p.title} ${p.type || ''}`) ? ' Custom couch and sofa options.' : '';
+const seoSofa = /\bcouch(?:es)?\b/i.test(`${p.title} ${p.type || ''}`);
 const shownAlt = (alt: string) => (seoSofa && !/\bsofa\b/i.test(alt) ? `${alt} (sofa)` : alt);
-const description = amish
-  ? `${p.title} by ${p.vendor}.${seoSofa} Amish-made, built to order in your choice of wood and finish. See it at our Landrum, SC showroom.`
-  : `${p.title} by ${p.vendor}.${seoSofa} Built to order. See it at our Landrum, SC showroom.`;
 const galleryNote = amish
   ? `Room photos show similar Amish ${roomWord} furniture styled in a home and in our showroom.`
   : 'Room photos show similar furniture styled in a home and in our showroom.';
-const madeNote = p.wood === 'Poly lumber'
+const madeNote = (p.wood === 'Poly lumber'
   ? (amish
     ? 'Built to order by an Amish workshop from weather-resistant poly lumber. Choose your colors and options. Pricing depends on your options, so ask us for a quote.'
     : 'Built to order from weather resistant poly lumber. Choose your colors and options. Pricing depends on your options, so ask us for a quote.')
@@ -86,7 +84,8 @@ const madeNote = p.wood === 'Poly lumber'
       ? `Made by ${p.vendor}. Ask us about sizes, comfort levels and pricing, or try it in the showroom.`
       : (amish
         ? 'Built to order in solid wood by an Amish workshop. Choose your wood, stain or paint, and size. Pricing depends on your options, so ask us for a quote.'
-        : 'Built to order in solid wood. Choose your wood, stain or paint, and size. Pricing depends on your options, so ask us for a quote.');
+        : 'Built to order in solid wood. Choose your wood, stain or paint, and size. Pricing depends on your options, so ask us for a quote.'))
+  + (amish ? '' : ' This piece is not Amish made.');
 const sizes = '(min-width:1024px) 54vw, (min-width:768px) 50vw, 100vw';
 const lcp = refreshed
   ? { name: p.handle, sizes }
@@ -96,7 +95,7 @@ const lcp = refreshed
       ? { name: gallery[0].name, sizes }
       : undefined;
 ---
-<Base title={`${p.title} | Foothills Amish Furniture`} description={description} path={`/products/${p.handle}`} nav={isBench ? 'Benches' : (room?.label || '')} bodyClass="page-product" product={p.handle} lcp={lcp} jsonld={[ld, crumbs]}>
+<Base title={productPageTitle(p)} description={productMetaDescription(p)} path={`/products/${p.handle}`} nav={isBench ? 'Benches' : (room?.label || '')} bodyClass="page-product" product={p.handle} lcp={lcp} ogImage={shot} ogAlt={gallery[0]?.alt} ogType="product" jsonld={[ld, crumbs]}>
 <div class="wrap">
   <nav class="crumbs" aria-label="Breadcrumb"><ol>
     {crumbBits.slice(0, -1).map((x) => <li><a href={withBase(x.path)}>{x.name}</a></li>)}
@@ -157,7 +156,7 @@ const lcp = refreshed
     <div data-reveal>
       <span class="eyebrow eyebrow--rule">Request info</span>
       <h2 id="request-h">Ask about the {shortTitle}</h2>
-      <p class="lede" style="margin-top:var(--sp-4)">Sizes, woods, finishes or a quote. A furniture specialist replies within one business day. Prefer to talk? Call <a class="link tnum" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="pdp_form">{SITE.telDisplay}</a>.</p>
+      <p class="lede" style="margin-top:var(--sp-4)">Sizes, woods, finishes, or a quote. Prefer to talk? Call <a class="link tnum" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="pdp_form">{SITE.telDisplay}</a>.</p>
       <dl class="visit__facts">
         <div><dt>See it in person</dt><dd>{SITE.address}<br /><OpenStatus /></dd></div>
       </dl>

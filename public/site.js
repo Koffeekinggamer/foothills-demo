@@ -128,7 +128,7 @@
   if (window.MutationObserver) {
     var podiumWatch = new MutationObserver(function () { hideStandIn(); placePodiumBubble(); });
     podiumWatch.observe(document.documentElement, { childList: true, subtree: true });
-    setTimeout(function () { podiumWatch.disconnect(); }, 20000);
+    setTimeout(function () { podiumWatch.disconnect(); }, 45000);
   }
   window.addEventListener("resize", placePodiumBubble);
   function openPodium(src, fallback) {
@@ -449,6 +449,22 @@
     });
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && sheet && !sheet.hidden) sheet.querySelector("[data-menu-toggle]").click(); });
+
+  /* Desktop mega menu: the panel opens on hover and on keyboard focus. aria-expanded follows that. */
+  document.querySelectorAll(".has-mega").forEach(function (item) {
+    var link = item.querySelector(":scope > a");
+    if (!link) return;
+    function setOpen(open) { link.setAttribute("aria-expanded", open ? "true" : "false"); }
+    item.addEventListener("mouseenter", function () { setOpen(true); });
+    item.addEventListener("mouseleave", function () { setOpen(false); });
+    item.addEventListener("focusin", function () { setOpen(true); });
+    item.addEventListener("focusout", function (e) { if (!item.contains(e.relatedTarget)) setOpen(false); });
+    item.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      link.focus();
+    });
+  });
 
   /* 10. Header search: rotate showroom terms until the field is focused or filled. */
   document.querySelectorAll("[data-header-search]").forEach(function (root) {

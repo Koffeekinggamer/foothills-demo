@@ -14,6 +14,7 @@ import { COLLECTIONS, COLLECTION, items as itemsOf, woodLabel, type Coll } from 
 import { claimsAmish } from '../../data/origin.mjs';
 import { productLd } from '../../data/ld';
 import { onThisSite } from '../../data/media';
+import { metaDescription, pageTitle } from '../../data/seo.mjs';
 import { heroFor } from '../../data/collhero';
 import { strip, lede as ledeOf, cleanHtml } from '../../data/text';
 
@@ -68,7 +69,7 @@ const help = isBenches
   ? { h: 'Matching a bench to your table?', p: 'These are the dining benches we publish. Bring your table length and finish, or a photo. We will match wood, stain, and size in the showroom, and most benches are built to order.' }
   : { h: 'Don’t see the one you have in mind?', p: 'This page lists the pieces we publish in this collection. Most can be built in another wood, stain, or size, and we can order from a builder’s full catalog. Bring a photo or a measurement.' };
 ---
-<Base title={`${title} | Foothills Amish Furniture`} description={metaDesc} path={`/collections/${c.handle}`} nav={isBenches ? 'Benches' : (parent ? room.label : '')} bodyClass="page-collection" lcp={{ name: heroImg, sizes: '(min-width:1024px) 560px, 100vw', widths: [400, 800, 1200] }} jsonld={[ld, crumbs]}>
+<Base title={pageTitle(title)} description={metaDescription(metaDesc)} path={`/collections/${c.handle}`} nav={isBenches ? 'Benches' : (parent ? room.label : '')} bodyClass="page-collection" lcp={{ name: heroImg, sizes: '(min-width:1024px) 560px, 100vw', widths: [400, 800, 1200] }} jsonld={[ld, crumbs]}>
 <div class="wrap">
   <nav class="crumbs" aria-label="Breadcrumb"><ol>{crumbList.map((x, i) => i < crumbList.length - 1 ? <li><a href={withBase(x.path)}>{x.name}</a></li> : <li aria-current="page">{x.name}</li>)}</ol></nav>
   <header class="coll-hero">

@@ -3,11 +3,13 @@ import Base from '../layouts/Base.astro';
 import { withBase } from '../data/url';
 import { STATIC_PAGES, PAGE_ROUTES, ROOMS } from '../data/routes';
 import { COLLECTIONS } from '../data/catalog';
+import { breadcrumbLd, pageTitle } from '../data/seo.mjs';
 const roomHandles = new Set(ROOMS.map((r) => r.handle));
 const moreCollections = Object.values(COLLECTIONS).filter((c) => !c.parent && !roomHandles.has(c.handle));
 const groups = ['About', 'Customize', 'Help', 'Nearby'].map((g) => [g, PAGE_ROUTES.filter((r) => r[2] === g)] as const);
+const crumbs = breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Sitemap', path: '/sitemap' }]);
 ---
-<Base title="Sitemap | Foothills Amish Furniture" description="Every page on the Foothills Amish Furniture site." path="/sitemap" bodyClass="page-sitemap">
+<Base title={pageTitle('Sitemap')} description="Every page on the Foothills Amish Furniture site, from rooms and collections to the showroom, FAQ, and policies." path="/sitemap" bodyClass="page-sitemap" jsonld={[crumbs]}>
 <div class="wrap">
   <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href={withBase('/')}>Home</a></li><li aria-current="page">Sitemap</li></ol></nav>
   <header class="page-hero page-hero--text"><span class="eyebrow eyebrow--rule">Sitemap</span><h1>Every page, in one place</h1></header>

@@ -23,8 +23,8 @@ function blocks(paras: string[], extra?: string[]): Block[] {
   return out;
 }
 const body = blocks(s.paras, list);
-const H = headingLevel === 2 ? 'h2' : 'h3';
-const CH = headingLevel === 2 ? 'h3' : 'h4';
+const H = headingLevel <= 2 ? 'h2' : 'h3';
+const CH = headingLevel <= 1 ? 'h2' : headingLevel === 2 ? 'h3' : 'h4';
 ---
 {body.map((b) => b.t === 'p' ? <p>{b.v}</p> : <ul class={list && b.v === list ? 'options' : undefined}>{b.v.map((x) => <li>{x}</li>)}</ul>)}
 {s.cards.length > 0 && cardsAs === 'prose' && s.cards.map((c) => (

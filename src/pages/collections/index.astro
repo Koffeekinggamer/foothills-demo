@@ -5,17 +5,19 @@ import { SITE } from '../../data/site';
 import { withBase } from '../../data/url';
 import { ROOMS, COLLECTIONS } from '../../data/catalog';
 import { heroFor } from '../../data/collhero';
+import { breadcrumbLd, pageTitle } from '../../data/seo.mjs';
 const roomHandles = new Set(ROOMS.map((r) => r.handle));
 const MORE = Object.values(COLLECTIONS).filter((c) => !c.parent && !roomHandles.has(c.handle));
 const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Shop Amish furniture', url: `${SITE.origin}/collections`,
   hasPart: [...ROOMS.map((r) => ({ '@type': 'CollectionPage', name: COLLECTIONS[r.handle].title, url: `${SITE.origin}/collections/${r.handle}` })),
     ...MORE.map((c) => ({ '@type': 'CollectionPage', name: c.title, url: `${SITE.origin}/collections/${c.handle}` }))] };
+const crumbs = breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Shop furniture', path: '/collections' }]);
 ---
-<Base title="Shop Amish Furniture by Room | Foothills Amish Furniture" description="Browse handcrafted Amish furniture by room: dining, bedroom, living, office and outdoor. Built to order in solid American hardwoods. Landrum, SC showroom." path="/collections" nav="" bodyClass="page-collections" jsonld={[ld]}>
+<Base title={pageTitle('Shop Amish furniture by room')} description="Browse furniture by room: dining, bedroom, living, office, and outdoor. Most wood pieces are Amish made and built to order. Landrum, SC showroom." path="/collections" nav="" bodyClass="page-collections" jsonld={[ld, crumbs]}>
 <div class="wrap">
   <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href={withBase('/')}>Home</a></li><li aria-current="page">Shop furniture</li></ol></nav>
   <header class="page-hero page-hero--text"><span class="eyebrow eyebrow--rule">Shop furniture</span><h1>Shop Amish furniture by room</h1>
-    <p class="lede">Every piece is handcrafted from solid American hardwood and most are built to order in your choice of wood, finish and size.</p></header>
+    <p class="lede">Most wood pieces are solid American hardwood, built to order in the wood, finish, and size you need. Pieces that are not Amish made are labeled.</p></header>
 </div>
 <section class="section" style="padding-top:0">
   <div class="wrap">

@@ -12,13 +12,16 @@ import { SITE, BOOKING } from '../../data/site';
 import { withBase } from '../../data/url';
 import { BOOKING_CATEGORIES, bookingTitle } from '../../data/team';
 import { CALENDAR_URLS, isLiveCalendarUrl } from '../../data/booking';
+import { breadcrumbLd, metaDescription, pageTitle } from '../../data/seo.mjs';
 const bookable = BOOKING_CATEGORIES.flatMap((c) => c.people);
 const ld = { '@context': 'https://schema.org', '@type': 'WebPage', name: 'Book a showroom appointment', url: `${SITE.origin}/pages/book`,
   potentialAction: { '@type': 'ReserveAction', target: `${SITE.origin}/pages/book`, result: { '@type': 'Reservation', name: 'Furniture design consultation' } }, about: { '@id': `${SITE.origin}/#store` } };
+const crumbs = breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Book a visit', path: '/pages/book' }]);
 ---
-<Base title="Book a Showroom Appointment | Foothills Amish Furniture" description="Reserve a showroom appointment with a furniture or cabinetry specialist. Landrum, SC showroom, Monday–Saturday 10 a.m.–5 p.m." path="/pages/book" bodyClass="page-book" jsonld={[ld]}>
+<Base title={pageTitle('Book a showroom appointment')} description={metaDescription('Reserve a one hour showroom visit with a furniture or cabinetry specialist in Landrum, SC. Monday through Saturday, 10 a.m. to 5 p.m.')} path="/pages/book" bodyClass="page-book" jsonld={[ld, crumbs]}>
 <section class="wrap book-hero" aria-labelledby="book-h">
   <div>
+    <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href={withBase('/')}>Home</a></li><li aria-current="page">Book a visit</li></ol></nav>
     <span class="eyebrow eyebrow--rule">Book a visit</span>
     <h1 id="book-h">Reserve time with a specialist</h1>
     <p class="book-hero__status"><OpenStatus long /><span>{BOOKING.hoursLabel}</span></p>

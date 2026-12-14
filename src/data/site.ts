@@ -31,7 +31,7 @@ export const BOOKING = {
   durationMinutes: 60,
   noticeHours: 24,
   bufferMinutes: 60,
-  hoursLabel: 'Monday–Saturday, 10 a.m. to 5 p.m. Eastern',
+  hoursLabel: 'Monday through Saturday, 10 a.m. to 5 p.m. Eastern',
 };
 
 // LIVE LEAD ROUTING (inert in the demo: forms never submit).
