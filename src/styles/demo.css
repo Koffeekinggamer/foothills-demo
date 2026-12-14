@@ -176,9 +176,9 @@ ul.truststrip { list-style: none; margin: 0; padding: var(--sp-5) 0; display: gr
 .pcard__media--room img,
 .page-product .gallery__main.is-room img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .pcard__media--fit,
-.page-product .gallery__main.is-fit { background: var(--c-line); }
+.page-product .gallery__main.is-fit { background: var(--c-linen); }
 .pcard__media--fit img,
-.page-product .gallery__main.is-fit img { mix-blend-mode: normal; }
+.page-product .gallery__main.is-fit img { mix-blend-mode: multiply; }
 .page-product .gallery__main.is-room,
 .page-product .gallery__main:has(img.is-lifestyle) { padding: 0; }
 .page-product .gallery__main.is-room img,
