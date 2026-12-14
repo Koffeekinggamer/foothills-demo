@@ -69,8 +69,8 @@ async function pagedProducts(url) {
   const out = [];
   const seen = new Set();
   for (let page = 1; page <= 40; page++) {
-    const join = url.includes('?') ? '&' : '?';
-    const data = await getJson(`${url}${join}limit=250&page=${page}`);
+    const sep = url.includes('?') ? '&' : '?';
+    const data = await getJson(`${url}${sep}limit=250&page=${page}`);
     const batch = data.products || [];
     if (!batch.length) break;
     let fresh = 0;

@@ -15,6 +15,9 @@ test('snapshot matches the public product list, with appointment URLs redirected
   assert.equal(meta.live_products, 1973);
   assert.equal(Object.keys(products).length, 1970);
   assert.equal(Object.keys(catalog.collections).length, 51);
+  for (const c of Object.values(catalog.collections)) {
+    assert.equal(c.products.length, c.total, c.handle);
+  }
   assert.equal(catalog.collections.appointment, undefined);
   for (const handle of excluded) assert.equal(products[handle], undefined, handle);
   assert.equal(JSON.stringify(products).includes('cdn.shopify.com'), false);

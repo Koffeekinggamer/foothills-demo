@@ -35,6 +35,7 @@ export const COLLECTION = { handle: 'dining-benches', title: 'Amish Dining Bench
 const LABELS: Record<string, string> = { 'Your choice': 'Choice of wood', Upholstered: 'Fabric or leather' };
 export const woodLabel = (w: string) => LABELS[w] ?? w;
 
+/** Vendor, title, tags, and the published description. A collection label alone is not enough. */
 export function pieceClaimsAmish(p: Piece): boolean {
-  return claimsAmish([p.vendor, p.title, p.type, p.collection, ...(p.tags || []), ...(p.paras || []), ...(p.bullets || [])]);
+  return claimsAmish([p.vendor, p.title, ...(p.tags || []), ...(p.paras || []), ...(p.bullets || [])]);
 }
