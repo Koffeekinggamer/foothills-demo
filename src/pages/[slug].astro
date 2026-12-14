@@ -1,0 +1,139 @@
+---
+import Base from '../layouts/Base.astro';
+import Img from '../components/Img.astro';
+import Icon from '../components/Icon.astro';
+import { SITE } from '../data/site';
+import { withBase } from '../data/url';
+import { townPageLd } from '../data/ld';
+import { breadcrumbLd, metaDescription, pageTitle } from '../data/seo.mjs';
+import { COPY, HUB, TOWNS, TOWN_BY_SLUG, orderParts } from '../data/towns';
+
+export function getStaticPaths() {
+  return TOWNS.map((town) => ({ params: { slug: town.slug } }));
+}
+const slug = Astro.params.slug as string;
+const town = TOWN_BY_SLUG.get(slug);
+if (!town) throw new Error(`Unknown town page: ${slug}`);
+const nearby = town.nearby.map((s) => {
+  const n = TOWN_BY_SLUG.get(s);
+  if (!n) throw new Error(`Unknown nearby town: ${s}`);
+  return n;
+});
+const path = `/${town.slug}`;
+const { beforePhone, between, afterEmail } = orderParts(SITE.telDisplay);
+const title = pageTitle(town.h1);
+const description = metaDescription(town.description);
+const pageLd = townPageLd({ path, name: town.h1, description, city: town.city, region: town.region });
+const mapTitle = `Map to ${SITE.name}, ${SITE.street}, ${SITE.city}, ${SITE.region} ${SITE.zip}`;
+const crumbsLd = breadcrumbLd([
+  { name: 'Home', path: '/' },
+  { name: HUB.crumb, path: `/${HUB.slug}` },
+  { name: town.crumb, path },
+]);
+---
+<Base title={title} description={description} path={path} bodyClass="page-content page-local page-town"
+  lcp={{ name: town.hero.name, sizes: '(min-width:1024px) 600px, 100vw', widths: [400, 800, 1200] }}
+  jsonld={[pageLd, crumbsLd]}>
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><ol>
+      <li><a href={withBase('/')}>Home</a></li>
+      <li><a href={withBase(`/${HUB.slug}`)}>{HUB.crumb}</a></li>
+      <li aria-current="page">{town.crumb}</li>
+    </ol></nav>
+    <header class="page-hero page-hero--split">
+      <div>
+        <span class="eyebrow eyebrow--rule">{town.eyebrow}</span>
+        <h1>{town.h1}</h1>
+        <p class="lede">{town.lede}</p>
+        <p class="hero__meta"><span>{town.driveLabel}</span></p>
+        <div class="btn-row" style="margin-top:var(--sp-5)">
+          <a class="btn" href={SITE.book} data-track="book_appointment_click" data-cta-location="town_hero">{COPY.book}</a>
+          <a class="btn btn--secondary" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="town_hero">Call {SITE.telDisplay}</a>
+        </div>
+      </div>
+      <div class="split__media split__media--room">
+        <Img name={town.hero.name} alt={town.hero.alt} sizes="(min-width:1024px) 600px, 100vw" widths={[400, 800, 1200]} eager />
+      </div>
+    </header>
+  </div>
+
+  <section class="section" style="padding-top:var(--sp-7)" aria-labelledby="proof-h">
+    <div class="wrap lseo">
+      <article class="prose">
+        <h2 id="proof-h" style="margin-top:0">{town.proofHeading}</h2>
+        {town.proof.map((p) => <p>{p}</p>)}
+      </article>
+      <aside aria-label="Showroom details">
+        <div class="infocard">
+          <h2>Plan your visit</h2>
+          <dl>
+            <div><dt>Showroom</dt><dd>{SITE.street}<br />{SITE.city}, {SITE.region} {SITE.zip}</dd></div>
+            <div><dt>From {town.city}</dt><dd>{town.driveLabel}</dd></div>
+            <div><dt>Hours</dt><dd>{COPY.hours}</dd></div>
+            <div><dt>Phone</dt><dd><a class="link tnum" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="town_card">{SITE.telDisplay}</a></dd></div>
+          </dl>
+          <a class="btn btn--block" href={SITE.book} data-track="book_appointment_click" data-cta-location="town_card">{COPY.book}</a>
+          <a class="btn btn--secondary btn--block" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="town_card">Directions</a>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section band" aria-labelledby="photos-h">
+    <div class="wrap">
+      <div class="section-head"><span class="eyebrow">Real furniture</span><h2 id="photos-h">{COPY.photosHeading}</h2></div>
+      <div class="room-strip">
+        {town.photos.map((p) => (
+          <figure>
+            <Img name={p.name} alt={p.alt} sizes="(min-width:1024px) 410px, (min-width:768px) 31vw, 100vw" widths={[400, 800]} />
+            <figcaption>{p.caption}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="visit-h">
+    <div class="wrap visit">
+      <div>
+        <span class="eyebrow eyebrow--rule">Showroom and hours</span>
+        <h2 id="visit-h">{town.driveHeading}</h2>
+        <div class="prose" style="margin-top:var(--sp-4)">
+          {town.drive.map((p) => <p>{p}</p>)}
+          <p>{COPY.recommend}</p>
+          <p>{COPY.lead}</p>
+          <p>{beforePhone}<a class="tnum" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="town_visit">{SITE.telDisplay}</a>{between}<a href={withBase('/pages/contact-us')}>email us</a>{afterEmail}</p>
+        </div>
+      </div>
+      <div>
+        <div class="map-facade map-facade--tall" data-facade data-title={mapTitle} data-src={SITE.mapEmbed}>
+          <Img name="store-exterior" alt="The Foothills Amish Furniture hanging sign and awning on E. Rutherford Street in Landrum" sizes="(min-width:1024px) 640px, 100vw" widths={[400, 800, 1200]} />
+          <button class="btn btn--light btn--sm map-facade__btn" type="button" data-track="map_load" data-cta-location="town_map" aria-label={mapTitle.replace('Map to', 'Show map of')}><Icon name="pin" />Show map</button>
+        </div>
+        <p style="margin-top:var(--sp-4)"><a href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="town_map">Directions</a></p>
+      </div>
+    </div>
+    <div class="wrap prose" style="margin-top:var(--sp-8)">
+      <h2>{COPY.collectionsHeading}</h2>
+      <ul>
+        {town.collections.map((c) => <li><a href={withBase(c.href)}>{c.label}</a></li>)}
+      </ul>
+      <h2>{COPY.nearbyHeading}</h2>
+      <ul>
+        {nearby.map((n) => <li><a href={withBase(`/${n.slug}`)}>Amish furniture in {n.city}, {n.region}</a></li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section band" aria-labelledby="book-h">
+    <div class="wrap cta-band">
+      <span class="eyebrow">Visit the showroom</span>
+      <h2 id="book-h">{COPY.book}</h2>
+      <p class="lede">{COPY.bookLede}</p>
+      <div class="btn-row">
+        <a class="btn" href={SITE.book} data-track="book_appointment_click" data-cta-location="town_bottom">{COPY.book}</a>
+      </div>
+      <p class="small muted" style="margin-top:var(--sp-4)">{beforePhone}<a href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="town_bottom">{SITE.telDisplay}</a>{between}<a href={withBase('/pages/contact-us')}>email us</a>{afterEmail}</p>
+    </div>
+  </section>
+</Base>

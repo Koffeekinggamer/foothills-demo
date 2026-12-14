@@ -1,0 +1,21 @@
+---
+/** noindex stub for an old URL. Cloudflare _redirects sends a real 301 in production. */
+import { SITE } from '../data/site';
+import { withBase } from '../data/url';
+const { dest } = Astro.props as { dest: string };
+const href = withBase(dest);
+const canonical = SITE.origin + dest;
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="robots" content="noindex,nofollow" />
+<meta http-equiv="refresh" content={`0;url=${href}`} />
+<link rel="canonical" href={canonical} />
+<title>Redirect</title>
+</head>
+<body>
+<p><a href={href}>Continue</a></p>
+</body>
+</html>

@@ -1,0 +1,101 @@
+---
+import Base from '../layouts/Base.astro';
+import Img from '../components/Img.astro';
+import Icon from '../components/Icon.astro';
+import { SITE } from '../data/site';
+import { withBase } from '../data/url';
+import { townPageLd } from '../data/ld';
+import { breadcrumbLd, metaDescription, pageTitle } from '../data/seo.mjs';
+import { COPY, HUB, TOWNS, orderParts } from '../data/towns';
+
+const path = `/${HUB.slug}`;
+const { beforePhone, between, afterEmail } = orderParts(SITE.telDisplay);
+const mapTitle = `Map to ${SITE.name}, ${SITE.street}, ${SITE.city}, ${SITE.region} ${SITE.zip}`;
+const byDrive = (a: { driveMinutes: number }, b: { driveMinutes: number }) => a.driveMinutes - b.driveMinutes;
+const sc = TOWNS.filter((t) => t.region === 'SC').sort(byDrive);
+const nc = TOWNS.filter((t) => t.region === 'NC').sort(byDrive);
+const title = pageTitle(HUB.h1);
+const description = metaDescription(HUB.description);
+const crumbsLd = breadcrumbLd([{ name: 'Home', path: '/' }, { name: HUB.crumb, path }]);
+const pageLd = townPageLd({ path, name: HUB.h1, description });
+---
+<Base title={title} description={description} path={path} bodyClass="page-content page-local page-areas" jsonld={[pageLd, crumbsLd]}>
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><ol>
+      <li><a href={withBase('/')}>Home</a></li>
+      <li aria-current="page">{HUB.crumb}</li>
+    </ol></nav>
+    <header class="page-hero page-hero--text">
+      <span class="eyebrow eyebrow--rule">{HUB.eyebrow}</span>
+      <h1>{HUB.h1}</h1>
+      <p class="lede">{HUB.lede}</p>
+      <p class="hero__meta"><span>{SITE.street}, {SITE.city}, {SITE.region} {SITE.zip}</span></p>
+      <div class="btn-row" style="margin-top:var(--sp-5)">
+        <a class="btn" href={SITE.book} data-track="book_appointment_click" data-cta-location="areas_hero">{COPY.book}</a>
+        <a class="btn btn--secondary" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="areas_hero">Call {SITE.telDisplay}</a>
+      </div>
+    </header>
+  </div>
+
+  <section class="section" style="padding-top:var(--sp-4)" aria-labelledby="sc-h">
+    <div class="wrap">
+      <div class="section-head"><span class="eyebrow">South Carolina</span><h2 id="sc-h">Upstate towns</h2></div>
+      <ul class="grid areas-towns" role="list">
+        {sc.map((t) => (
+          <li>
+            <span class="eyebrow">{t.driveLabel}</span>
+            <h3><a class="textlink" href={withBase(`/${t.slug}`)}>Amish furniture in {t.city}, {t.region} <span class="arrow" aria-hidden="true">→</span></a></h3>
+            <p class="small muted">{t.blurb}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section band" aria-labelledby="nc-h">
+    <div class="wrap">
+      <div class="section-head"><span class="eyebrow">North Carolina</span><h2 id="nc-h">Across the state line</h2></div>
+      <ul class="grid areas-towns" role="list">
+        {nc.map((t) => (
+          <li>
+            <span class="eyebrow">{t.driveLabel}</span>
+            <h3><a class="textlink" href={withBase(`/${t.slug}`)}>Amish furniture in {t.city}, {t.region} <span class="arrow" aria-hidden="true">→</span></a></h3>
+            <p class="small muted">{t.blurb}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="hours-h">
+    <div class="wrap visit">
+      <div>
+        <span class="eyebrow eyebrow--rule">Showroom and hours</span>
+        <h2 id="hours-h">One showroom, in Landrum</h2>
+        <div class="prose" style="margin-top:var(--sp-4)">
+          <p>Every town on this page is a drive to the same door: {SITE.street}, {SITE.city}, {SITE.region} {SITE.zip}. {COPY.hours} The furniture is primarily Amish made in Ohio and Indiana. Pieces that are not Amish made are labeled in the showroom.</p>
+          <p>{COPY.recommend} {COPY.lead}</p>
+          <p>{beforePhone}<a class="tnum" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="areas_visit">{SITE.telDisplay}</a>{between}<a href={withBase('/pages/contact-us')}>email us</a>{afterEmail}</p>
+        </div>
+      </div>
+      <div>
+        <div class="map-facade map-facade--tall" data-facade data-title={mapTitle} data-src={SITE.mapEmbed}>
+          <Img name="store-exterior" alt="The Foothills Amish Furniture hanging sign and awning on E. Rutherford Street in Landrum" sizes="(min-width:1024px) 640px, 100vw" widths={[400, 800, 1200]} />
+          <button class="btn btn--light btn--sm map-facade__btn" type="button" data-track="map_load" data-cta-location="areas_map" aria-label={mapTitle.replace('Map to', 'Show map of')}><Icon name="pin" />Show map</button>
+        </div>
+        <p style="margin-top:var(--sp-4)"><a href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="areas_map">Directions</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section band" aria-labelledby="book-h">
+    <div class="wrap cta-band">
+      <span class="eyebrow">Visit the showroom</span>
+      <h2 id="book-h">{COPY.book}</h2>
+      <p class="lede">{COPY.bookLede}</p>
+      <div class="btn-row">
+        <a class="btn" href={SITE.book} data-track="book_appointment_click" data-cta-location="areas_bottom">{COPY.book}</a>
+      </div>
+    </div>
+  </section>
+</Base>

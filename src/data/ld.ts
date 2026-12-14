@@ -1,6 +1,22 @@
 import { SITE } from './site';
 import { woodLabel, homeOf, type Piece } from './catalog';
 import { productIsAmish } from './seo.mjs';
+
+/** Town or hub page. The showroom FurnitureStore is emitted once, in the base layout. */
+export function townPageLd(page: { path: string; name: string; description: string; city?: string; region?: string }) {
+  const url = `${SITE.origin}${page.path}`;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    '@id': `${url}#webpage`,
+    name: page.name,
+    url,
+    description: page.description,
+    about: { '@id': `${SITE.origin}/#store` },
+    ...(page.city ? { spatialCoverage: { '@type': 'City', name: `${page.city}, ${page.region}` } } : {}),
+  };
+}
+
 export function productLd(p: Piece, image?: string) {
   const blurb = (p.paras.find((t) => t.length > 60 && !/^(call or visit|sku)/i.test(t)) || p.paras[0] || p.title).slice(0, 280);
   return {
