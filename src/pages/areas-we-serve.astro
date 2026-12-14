@@ -2,12 +2,10 @@
 import Base from '../layouts/Base.astro';
 import { SITE } from '../data/site';
 import { withBase } from '../data/url';
-import { COPY, HUB, TOWNS } from '../data/towns';
+import { COPY, HUB, TOWNS, orderParts } from '../data/towns';
 
 const path = `/${HUB.slug}`;
-const order = COPY.order.replace('{phone}', SITE.telDisplay);
-const [beforePhone, afterPhone] = order.split(SITE.telDisplay);
-const [between, afterEmail] = afterPhone.split('email us');
+const { beforePhone, between, afterEmail } = orderParts(SITE.telDisplay);
 const byDrive = (a: { driveMinutes: number }, b: { driveMinutes: number }) => a.driveMinutes - b.driveMinutes;
 const sc = TOWNS.filter((t) => t.region === 'SC').sort(byDrive);
 const nc = TOWNS.filter((t) => t.region === 'NC').sort(byDrive);
@@ -73,21 +71,30 @@ const pageLd = {
   </section>
 
   <section class="section" aria-labelledby="hours-h">
-    <div class="wrap lseo">
-      <article class="prose">
-        <h2 id="hours-h" style="margin-top:0">One showroom, in Landrum</h2>
-        <p>Every town on this page is a drive to the same door: {SITE.street}, {SITE.city}, {SITE.region} {SITE.zip}. {COPY.hours} The furniture is primarily Amish made in Ohio and Indiana. Pieces that are not Amish made are labeled in the showroom.</p>
-        <p>{COPY.recommend} {COPY.lead}</p>
-        <p>{beforePhone}<a class="tnum" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="areas_visit">{SITE.telDisplay}</a>{between}<a href={withBase('/pages/contact-us')}>email us</a>{afterEmail}</p>
-      </article>
-      <aside aria-label="Book a visit">
-        <div class="infocard">
-          <h2 class="h3">{COPY.book}</h2>
-          <p>{COPY.bookLede}</p>
-          <a class="btn btn--caps btn--block" href={SITE.book} data-track="book_appointment_click" data-cta-location="areas_card">{COPY.book}</a>
-          <a class="btn btn--caps btn--secondary btn--block" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="areas_card">DIRECTIONS</a>
+    <div class="wrap visit">
+      <div>
+        <span class="eyebrow eyebrow--rule">Showroom and hours</span>
+        <h2 id="hours-h">One showroom, in Landrum</h2>
+        <div class="prose" style="margin-top:var(--sp-4)">
+          <p>Every town on this page is a drive to the same door: {SITE.street}, {SITE.city}, {SITE.region} {SITE.zip}. {COPY.hours} The furniture is primarily Amish made in Ohio and Indiana. Pieces that are not Amish made are labeled in the showroom.</p>
+          <p>{COPY.recommend} {COPY.lead}</p>
+          <p>{beforePhone}<a class="tnum" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="areas_visit">{SITE.telDisplay}</a>{between}<a href={withBase('/pages/contact-us')}>email us</a>{afterEmail}</p>
         </div>
-      </aside>
+      </div>
+      <div class="map-facade map-facade--tall">
+        <iframe title={`Map to ${SITE.name}, ${SITE.street}, ${SITE.city}, ${SITE.region} ${SITE.zip}`} src={SITE.mapEmbed} loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+      </div>
+    </div>
+  </section>
+
+  <section class="section band" aria-labelledby="book-h">
+    <div class="wrap cta-band">
+      <span class="eyebrow">Visit the showroom</span>
+      <h2 id="book-h" class="h2">{COPY.book}</h2>
+      <p class="lede">{COPY.bookLede}</p>
+      <div class="btn-row">
+        <a class="btn btn--caps" href={SITE.book} data-track="book_appointment_click" data-cta-location="areas_bottom">{COPY.book}</a>
+      </div>
     </div>
   </section>
 </Base>

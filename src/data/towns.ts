@@ -421,6 +421,14 @@ export const TOWNS: Town[] = [
 
 export const TOWN_BY_SLUG = new Map(TOWNS.map((t) => [t.slug, t]));
 
+/** Split the shared order line so the phone and the words "email us" can be links. */
+export function orderParts(phone: string) {
+  const order = COPY.order.replace('{phone}', phone);
+  const [beforePhone, afterPhone] = order.split(phone);
+  const [between, afterEmail] = afterPhone.split('email us');
+  return { beforePhone, between, afterEmail };
+}
+
 export function copyStrings(town: Town): string[] {
   return [
     town.h1, town.title, town.description, town.eyebrow, town.lede, town.blurb,

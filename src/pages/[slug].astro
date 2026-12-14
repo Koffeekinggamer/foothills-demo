@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import Img from '../components/Img.astro';
 import { DAY_NAMES, HOURS, SITE } from '../data/site';
 import { withBase } from '../data/url';
-import { COPY, HUB, TOWNS, TOWN_BY_SLUG, openingHours, townStoreLd } from '../data/towns';
+import { COPY, HUB, TOWNS, TOWN_BY_SLUG, openingHours, orderParts, townStoreLd } from '../data/towns';
 
 export function getStaticPaths() {
   return TOWNS.map((town) => ({ params: { slug: town.slug } }));
@@ -17,9 +17,7 @@ const nearby = town.nearby.map((s) => {
   return n;
 });
 const path = `/${town.slug}`;
-const order = COPY.order.replace('{phone}', SITE.telDisplay);
-const [beforePhone, afterPhone] = order.split(SITE.telDisplay);
-const [between, afterEmail] = afterPhone.split('email us');
+const { beforePhone, between, afterEmail } = orderParts(SITE.telDisplay);
 const storeLd = townStoreLd(town, {
   name: SITE.name, origin: SITE.origin, tel: SITE.tel, directions: SITE.directions,
   street: SITE.street, city: SITE.city, region: SITE.region, zip: SITE.zip,
