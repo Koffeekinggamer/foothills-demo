@@ -47,8 +47,8 @@ const crumbsLd = breadcrumbLd([
         <p class="lede">{town.lede}</p>
         <p class="hero__meta"><span>{town.driveLabel}</span></p>
         <div class="btn-row" style="margin-top:var(--sp-5)">
-          <a class="btn btn--caps" href={SITE.book} data-track="book_appointment_click" data-cta-location="town_hero">{COPY.book}</a>
-          <a class="btn btn--caps btn--secondary" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="town_hero">Call {SITE.telDisplay}</a>
+          <a class="btn" href={SITE.book} data-track="book_appointment_click" data-cta-location="town_hero">{COPY.book}</a>
+          <a class="btn btn--secondary" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="town_hero">Call {SITE.telDisplay}</a>
         </div>
       </div>
       <div class="split__media split__media--room">
@@ -65,15 +65,15 @@ const crumbsLd = breadcrumbLd([
       </article>
       <aside aria-label="Showroom details">
         <div class="infocard">
-          <h2 class="h3">Plan your visit</h2>
+          <h2>Plan your visit</h2>
           <dl>
             <div><dt>Showroom</dt><dd>{SITE.street}<br />{SITE.city}, {SITE.region} {SITE.zip}</dd></div>
             <div><dt>From {town.city}</dt><dd>{town.driveLabel}</dd></div>
             <div><dt>Hours</dt><dd>{COPY.hours}</dd></div>
             <div><dt>Phone</dt><dd><a class="link tnum" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="town_card">{SITE.telDisplay}</a></dd></div>
           </dl>
-          <a class="btn btn--caps btn--block" href={SITE.book} data-track="book_appointment_click" data-cta-location="town_card">{COPY.book}</a>
-          <a class="btn btn--caps btn--secondary btn--block" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="town_card">DIRECTIONS</a>
+          <a class="btn btn--block" href={SITE.book} data-track="book_appointment_click" data-cta-location="town_card">{COPY.book}</a>
+          <a class="btn btn--secondary btn--block" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="town_card">DIRECTIONS</a>
         </div>
       </aside>
     </div>
@@ -128,10 +128,10 @@ const crumbsLd = breadcrumbLd([
   <section class="section band" aria-labelledby="book-h">
     <div class="wrap cta-band">
       <span class="eyebrow">Visit the showroom</span>
-      <h2 id="book-h" class="h2">{COPY.book}</h2>
+      <h2 id="book-h">{COPY.book}</h2>
       <p class="lede">{COPY.bookLede}</p>
       <div class="btn-row">
-        <a class="btn btn--caps" href={SITE.book} data-track="book_appointment_click" data-cta-location="town_bottom">{COPY.book}</a>
+        <a class="btn" href={SITE.book} data-track="book_appointment_click" data-cta-location="town_bottom">{COPY.book}</a>
       </div>
       <p class="small muted" style="margin-top:var(--sp-4)">{beforePhone}<a href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="town_bottom">{SITE.telDisplay}</a>{between}<a href={withBase('/pages/contact-us')}>email us</a>{afterEmail}</p>
     </div>

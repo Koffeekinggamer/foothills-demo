@@ -407,6 +407,28 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
 .series__more ul { margin-top: var(--sp-2); }
 .loc__body .small { margin-top: var(--sp-2); }
 
+/* Areas we serve: town names are headings, links use the standard text link, columns sit on the 12-column grid. */
+.areas-towns { list-style: none; margin: 0; padding: 0; }
+.areas-towns > li { grid-column: span 12; }
+@media (min-width: 768px) { .areas-towns > li { grid-column: span 6; } }
+@media (min-width: 1024px) { .areas-towns > li { grid-column: span 4; } }
+.areas-towns .eyebrow { margin-bottom: var(--sp-2); }
+.areas-towns h3 { margin: 0; }
+.areas-towns h3 .textlink {
+  display: inline;
+  min-height: 0;
+  font-family: var(--font-serif);
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  font-weight: var(--fw-heading);
+  letter-spacing: var(--ls-heading);
+  text-wrap: balance;
+}
+.areas-towns h3 .textlink .arrow { display: inline-block; margin-left: .35em; }
+.page-areas h2,
+.page-town h2,
+.page-town .prose > h2 { font-size: var(--fs-h2); line-height: var(--lh-h2); }
+
 /* Collections index */
 .rooms-index { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-8) var(--grid-gap); }
 @media (min-width: 768px) { .rooms-index { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
