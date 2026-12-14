@@ -94,66 +94,61 @@
   }
 
   /* 4. Podium Webchat loads only after a text tap, and stays closed until that tap.
-     If the widget is blocked, fall back to the showroom sms: link.
-     The stand-in "Text us" button hides once the real bubble exists. */
+     Our Text us button stays on the page. Podium's own bubble stays hidden.
+     If the widget is blocked, fall back to the showroom sms: link. */
   var SMS_FALLBACK = html.getAttribute("data-sms") || "sms:+18644572400";
   var podiumToken = html.getAttribute("data-podium-token") || "";
-  function loadPodium() {
-    if (document.getElementById("podium-widget") || !podiumToken) return;
+  function hidePodiumBubble() {
+    document.querySelectorAll("#podium-bubble, iframe#podium-bubble, #podium-prompt").forEach(function (el) {
+      el.style.setProperty("display", "none", "important");
+      el.style.setProperty("visibility", "hidden", "important");
+      el.setAttribute("aria-hidden", "true");
+    });
+  }
+  function loadPodium(onError) {
+    if (!podiumToken) { if (onError) onError(); return; }
+    if (document.getElementById("podium-widget")) return;
     var s = document.createElement("script");
     s.id = "podium-widget";
     s.defer = true;
     s.setAttribute("data-api-token", podiumToken);
     s.src = "https://connect.podium.com/widget.js#API_TOKEN=" + podiumToken;
+    s.onerror = function () { if (onError) onError(); };
     document.body.appendChild(s);
   }
   function podiumOpened() {
+    hidePodiumBubble();
     try {
       if (window.PodiumWebChat && typeof window.PodiumWebChat.open === "function") {
         window.PodiumWebChat.open();
         return true;
       }
     } catch (_) {}
-    var bubble = document.getElementById("podium-bubble");
-    if (!bubble) return false;
-    var btn = bubble.matches("button, a, [role='button']") ? bubble : bubble.querySelector("button, a, [role='button']");
-    if (btn) { btn.click(); return true; }
-    if (typeof bubble.click === "function") { bubble.click(); return true; }
     return false;
   }
-  function hideStandIn() {
-    if (!document.getElementById("podium-bubble")) return;
-    document.querySelectorAll(".podium-facade").forEach(function (el) { el.hidden = true; });
-  }
-  function placePodiumBubble() {
-    var bubble = document.getElementById("podium-bubble");
-    if (!bubble) return;
-    var mobile = window.matchMedia("(max-width: 1023px)").matches;
-    var bottom = mobile
-      ? "calc(var(--actionbar-h) + env(safe-area-inset-bottom, 0px) + 0.75rem)"
-      : "1.25rem";
-    bubble.style.setProperty("bottom", bottom, "important");
-    bubble.style.setProperty("z-index", "46", "important");
-    if (!mobile && document.body.classList.contains("page-collection")) bubble.style.setProperty("right", "15rem", "important");
-  }
   if (window.MutationObserver) {
-    var podiumWatch = new MutationObserver(function () { hideStandIn(); placePodiumBubble(); });
+    var podiumWatch = new MutationObserver(hidePodiumBubble);
     podiumWatch.observe(document.documentElement, { childList: true, subtree: true });
     setTimeout(function () { podiumWatch.disconnect(); }, 45000);
   }
-  window.addEventListener("resize", placePodiumBubble);
   function openPodium(src, fallback) {
     window.dataLayer.push({ event: "podium_open", cta_location: src || "" });
-    loadPodium();
-    if (podiumOpened()) return;
+    var gaveUp = false;
+    var timer;
+    function fail() {
+      if (gaveUp) return;
+      gaveUp = true;
+      clearInterval(timer);
+      if (fallback) window.location.href = fallback;
+    }
+    loadPodium(fail);
+    if (gaveUp || podiumOpened()) return;
     var waited = 0;
-    var timer = setInterval(function () {
+    timer = setInterval(function () {
       waited += 200;
+      hidePodiumBubble();
       if (podiumOpened()) { clearInterval(timer); return; }
-      if (waited >= 8000) {
-        clearInterval(timer);
-        if (fallback) window.location.href = fallback;
-      }
+      if (waited >= 8000) fail();
     }, 200);
   }
   document.querySelectorAll("[data-podium]").forEach(function (b) {

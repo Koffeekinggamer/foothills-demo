@@ -104,7 +104,7 @@ Product offers stay `MadeToOrder` with no price, because the site says to ask fo
 | 23 | hreflang. | Info | Not needed | One language, US English. |
 | 24 | Search results for `?q=` are rendered in the browser. A static build cannot read the query. | Info | Left as is | The search page, room links, and every product page are server-rendered HTML. The index is a JSON script in the page, not a client-only fetch. |
 | 25 | A collection that lists every product on one page is too heavy once the full catalog is in. Amish hardwood furniture alone is 1,592 products. | Medium | Fixed | Each collection page lists 48 products. Later pages are real links, `/collections/[handle]/page/2` and so on. The `ItemList` on each page matches the products on that page. |
-| 26 | Live Shopify URLs with no page and no redirect: `/pages/faf-pricing-page` (a builder price sheet), `/pages/name-the-bear` (a naming contest), `/pages/subscribe` (newsletter). | Medium | Needs Judson | Do not invent a price page or revive the contest. A redirect for subscribe is reasonable but was not guessed. |
+| 26 | Live Shopify URLs with no page and no redirect: `/pages/faf-pricing-page` (a builder price sheet), `/pages/name-the-bear` (a naming contest), `/pages/subscribe` (newsletter). | Medium | Dropped | Intentionally dropped. No redirect, not in the sitemap, no internal links. A 404 is correct. |
 | 27 | Shipping copy said "anywhere in the world" on the shipping page and "around the world" under "We ship anywhere" on the delivery promise. | Medium | Fixed | Judson confirmed nationwide shipping. Both lines now say nationwide, matching the FAQ and `/llms.txt`. |
 | 28 | Greenville, Spartanburg, and Asheville pages on `main` still say every piece is Amish-made. | Medium | Follow-up on PR #15 | That pull request replaces those three pages. Editing `src/data/local.ts` here would conflict with a deletion. Notes for that PR are below. |
 | 29 | The full catalog was not in this branch when the first audit ran. | High | Fixed | PR #17 is on main. This branch was rebased onto it. Product and collection templates keep the catalog image path, `pieceClaimsAmish`, and the alt-text check, and they call `productPageTitle()`, `productMetaDescription()`, and `metaDescription()` again. |
@@ -129,7 +129,7 @@ Fix on that branch before merge:
 
 ## What still needs Judson
 
-1. Whether to redirect `/pages/faf-pricing-page`, `/pages/name-the-bear`, and `/pages/subscribe`, and to where.
+1. `/pages/faf-pricing-page`, `/pages/name-the-bear`, and `/pages/subscribe` are intentionally dropped. No redirect.
 2. Real review text and star ratings, if the cards should show ratings again. The current quotes do not include a score.
 3. Anything already listed in `CUTOVER.md`: calendar URLs, Resend and Omnisend keys, and who owns the Google Ads conversion id.
 

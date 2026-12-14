@@ -48,6 +48,10 @@ ul.truststrip { list-style: none; margin: 0; padding: var(--sp-5) 0; display: gr
 .truststrip li span { min-width: 0; text-wrap: balance; }
 .truststrip svg { width: 1.25rem; height: 1.25rem; flex: none; color: var(--accent); margin-top: 1px; }
 .truststrip strong { display: block; color: var(--c-ink); font-weight: var(--fw-semibold); }
+.google-rating { margin-top: var(--sp-4); }
+.google-rating a { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 44px; color: var(--text-muted); font-size: var(--fs-small); text-decoration: none; }
+.google-rating a:hover { color: var(--c-ink); }
+.google-rating svg { width: 1rem; height: 1rem; flex: none; color: var(--accent); }
 @media (min-width: 768px) { ul.truststrip { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .pdp__info .truststrip { margin-top: var(--sp-7); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 

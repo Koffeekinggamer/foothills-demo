@@ -115,7 +115,7 @@ test('shipping copy says nationwide', () => {
   assert.match(promise, /We ship nationwide/);
 });
 
-test('structured data helpers do not publish a price or a rating', () => {
+test('structured data helpers do not publish a price or a rating', async () => {
   const action = searchAction('https://foothillsamishfurniture.com/search');
   assert.equal(action.target.urlTemplate, 'https://foothillsamishfurniture.com/search?q={search_term_string}');
   assert.equal(action['query-input'], 'required name=search_term_string');
@@ -125,5 +125,17 @@ test('structured data helpers do not publish a price or a rating', () => {
   const ld = readFileSync(new URL('../src/data/ld.ts', import.meta.url), 'utf8');
   const base = readFileSync(new URL('../src/layouts/Base.astro', import.meta.url), 'utf8');
   assert.equal(/aggregateRating|reviewCount|priceRange/.test(ld + base), false);
+  const { GOOGLE_RATING } = await import('../src/data/google-rating.mjs');
+  assert.equal(GOOGLE_RATING.score, 4.8);
+  assert.equal(GOOGLE_RATING.count, 311);
+  assert.equal(GOOGLE_RATING.href, 'https://www.google.com/maps/search/?api=1&query=Foothills+Amish+Furniture,+106+E.+Rutherford+St,+Landrum,+SC+29356');
+  const rating = readFileSync(new URL('../src/components/GoogleRating.astro', import.meta.url), 'utf8');
+  assert.match(rating, /GOOGLE_RATING\.score/);
+  assert.match(rating, /Google reviews/);
+  assert.equal(/aggregateRating|reviewCount/.test(rating), false);
+  assert.equal(/[—–]/.test(rating), false);
+  assert.match(readFileSync(new URL('../src/pages/index.astro', import.meta.url), 'utf8'), /GoogleRating/);
+  assert.match(readFileSync(new URL('../src/pages/pages/contact-us.astro', import.meta.url), 'utf8'), /GoogleRating/);
+  assert.match(readFileSync(new URL('../src/components/Visit.astro', import.meta.url), 'utf8'), /GoogleRating/);
   assert.ok(metaDescription('x'.repeat(200)).length <= 160);
 });
