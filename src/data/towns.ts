@@ -845,18 +845,3 @@ export function copyStrings(town: Town): string[] {
 export function hubStrings(): string[] {
   return [HUB.h1, HUB.title, HUB.description, HUB.eyebrow, HUB.lede, HUB.crumb, ...Object.values(COPY)];
 }
-
-/** Town page only. The showroom entity is emitted once, in the base layout. */
-export function townPageLd(town: Town, origin: string) {
-  const url = `${origin}/${town.slug}`;
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'WebPage',
-    '@id': `${url}#webpage`,
-    name: town.h1,
-    url,
-    description: town.description,
-    about: { '@id': `${origin}/#store` },
-    mainEntity: { '@id': `${origin}/#store` },
-  };
-}

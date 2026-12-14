@@ -4,7 +4,9 @@ import Img from '../components/Img.astro';
 import Icon from '../components/Icon.astro';
 import { SITE } from '../data/site';
 import { withBase } from '../data/url';
-import { COPY, HUB, TOWNS, TOWN_BY_SLUG, orderParts, townPageLd } from '../data/towns';
+import { townPageLd } from '../data/ld';
+import { breadcrumbLd, metaDescription, pageTitle } from '../data/seo.mjs';
+import { COPY, HUB, TOWNS, TOWN_BY_SLUG, orderParts } from '../data/towns';
 
 export function getStaticPaths() {
   return TOWNS.map((town) => ({ params: { slug: town.slug } }));
@@ -19,18 +21,17 @@ const nearby = town.nearby.map((s) => {
 });
 const path = `/${town.slug}`;
 const { beforePhone, between, afterEmail } = orderParts(SITE.telDisplay);
-const pageLd = townPageLd(town, SITE.origin);
+const title = pageTitle(town.h1);
+const description = metaDescription(town.description);
+const pageLd = townPageLd({ path, name: town.h1, description, city: town.city, region: town.region });
 const mapTitle = `Map to ${SITE.name}, ${SITE.street}, ${SITE.city}, ${SITE.region} ${SITE.zip}`;
-const crumbsLd = {
-  '@context': 'https://schema.org', '@type': 'BreadcrumbList',
-  itemListElement: [
-    { '@type': 'ListItem', position: 1, name: 'Home', item: SITE.origin + '/' },
-    { '@type': 'ListItem', position: 2, name: HUB.crumb, item: `${SITE.origin}/${HUB.slug}` },
-    { '@type': 'ListItem', position: 3, name: town.crumb, item: SITE.origin + path },
-  ],
-};
+const crumbsLd = breadcrumbLd([
+  { name: 'Home', path: '/' },
+  { name: HUB.crumb, path: `/${HUB.slug}` },
+  { name: town.crumb, path },
+]);
 ---
-<Base title={town.title} description={town.description} path={path} bodyClass="page-content page-local page-town"
+<Base title={title} description={description} path={path} bodyClass="page-content page-local page-town"
   lcp={{ name: town.hero.name, sizes: '(min-width:1024px) 600px, 100vw', widths: [400, 800, 1200] }}
   jsonld={[pageLd, crumbsLd]}>
   <div class="wrap">

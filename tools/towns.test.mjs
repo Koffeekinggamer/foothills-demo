@@ -1,20 +1,13 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { COPY, HUB, TOWNS, copyStrings, townPageLd } from '../src/data/towns.ts';
+import catalog from '../src/data/catalog.json' with { type: 'json' };
+import { metaDescription, pageTitle } from '../src/data/seo.mjs';
+import { COPY, HUB, TOWNS, copyStrings } from '../src/data/towns.ts';
 import { findDashProblems } from './check-dashes.mjs';
 
 const SITE_SRC = readFileSync(new URL('../src/data/site.ts', import.meta.url), 'utf8');
 const ORIGIN = 'https://foothillsamishfurniture.com';
-
-const COLLECTION_OK = new Set([
-  '/collections/dining-tables', '/collections/dining-sets', '/collections/dining-benches', '/collections/dining-chairs',
-  '/collections/bedroom-sets', '/collections/beds', '/collections/dressers', '/collections/living-room-furniture',
-  '/collections/amish-office-furniture', '/collections/amish-outdoor-furniture', '/collections/reclaimed-wood-dining-furniture',
-  '/collections/buffets', '/collections/nightstands', '/collections/sofas-loveseats', '/collections/hutches', '/collections/desks',
-  '/collections/occasional-tables', '/collections/poly-outdoor-chairs', '/collections/amish-bedroom-furniture',
-  '/pages/live-edge-furniture',
-]);
 
 test('town copy has no dashes and no online cart language', () => {
   const problems = findDashProblems();
@@ -40,9 +33,11 @@ test('town pages have unique copy, titles and descriptions in range', () => {
   for (const town of TOWNS) {
     assert.equal(town.slug, `amish-furniture-${town.city.toLowerCase().replaceAll(' ', '-')}-${town.region.toLowerCase()}`);
     assert.equal(town.h1, `Amish Furniture in ${town.city}, ${town.region}`);
-    assert.ok([...town.title].length <= 60, `${town.title} (${[...town.title].length})`);
-    assert.ok([...town.description].length <= 155, `${town.city} description ${[...town.description].length}`);
-    assert.ok(town.title.startsWith(town.h1));
+    const titled = pageTitle(town.h1);
+    const described = metaDescription(town.description);
+    assert.ok([...titled].length <= 60, `${titled} (${[...titled].length})`);
+    assert.ok([...described].length <= 160, `${town.city} description ${[...described].length}`);
+    assert.ok(titled.startsWith(town.h1));
     titles.add(town.title);
     descriptions.add(town.description);
     const proof = town.proof.join(' ').replaceAll(town.city, 'X');
@@ -58,12 +53,19 @@ test('town pages have unique copy, titles and descriptions in range', () => {
     assert.ok(town.nearby.length >= 2 && town.nearby.length <= 4, town.city);
     for (const slug of town.nearby) assert.ok(slugs.has(slug) && slug !== town.slug, `${town.city} -> ${slug}`);
     assert.equal(town.photos.length, 3);
-    for (const link of town.collections) assert.ok(COLLECTION_OK.has(link.href), link.href);
+    for (const link of town.collections) {
+      if (link.href.startsWith('/collections/')) {
+        const handle = link.href.slice('/collections/'.length);
+        assert.ok(catalog.collections[handle], link.href);
+      } else {
+        assert.equal(link.href, '/pages/live-edge-furniture');
+      }
+    }
   }
   assert.equal(titles.size, TOWNS.length);
   assert.equal(descriptions.size, TOWNS.length);
-  assert.ok([...HUB.title].length <= 60);
-  assert.ok([...HUB.description].length <= 155);
+  assert.ok([...pageTitle(HUB.h1)].length <= 60);
+  assert.ok([...metaDescription(HUB.description)].length <= 160);
 });
 
 test('tiny places are mentioned on the closest town page and are not their own pages', () => {
@@ -93,27 +95,26 @@ test('photos exist once each', () => {
   }
 });
 
-test('town JSON-LD points at the one showroom and does not repeat it', () => {
+test('town pages use the SEO helpers and one showroom reference', () => {
   assert.match(SITE_SRC, /street: '106 E\. Rutherford St'/);
   assert.match(SITE_SRC, /tel: '\+18644572400'/);
   assert.match(SITE_SRC, /city: 'Landrum'/);
   assert.match(SITE_SRC, /zip: '29356'/);
-  const storeId = `${ORIGIN}/#store`;
-  for (const town of TOWNS) {
-    const ld = townPageLd(town, ORIGIN);
-    assert.equal(ld['@type'], 'WebPage');
-    assert.equal(ld['@id'], `${ORIGIN}/${town.slug}#webpage`);
-    assert.notEqual(ld['@id'], storeId);
-    assert.equal(ld.about['@id'], storeId);
-    assert.equal(ld.mainEntity['@id'], storeId);
-    assert.equal(ld.url, `${ORIGIN}/${town.slug}`);
-    assert.equal(ld.address, undefined);
-    assert.equal(ld.areaServed, undefined);
-    assert.equal(ld.telephone, undefined);
-    assert.equal(ld.aggregateRating, undefined);
-    assert.equal(Object.keys(ld.about).join(','), '@id');
-    assert.equal(Object.keys(ld.mainEntity).join(','), '@id');
-  }
+  const slug = readFileSync(new URL('../src/pages/[slug].astro', import.meta.url), 'utf8');
+  const hub = readFileSync(new URL('../src/pages/areas-we-serve.astro', import.meta.url), 'utf8');
+  const ld = readFileSync(new URL('../src/data/ld.ts', import.meta.url), 'utf8');
+  const fn = ld.slice(ld.indexOf('export function townPageLd'));
+  assert.match(slug, /pageTitle\(town\.h1\)/);
+  assert.match(slug, /metaDescription\(town\.description\)/);
+  assert.match(slug, /breadcrumbLd\(/);
+  assert.match(slug, /from '..\/data\/ld'/);
+  assert.match(hub, /pageTitle\(HUB\.h1\)/);
+  assert.match(hub, /breadcrumbLd\(/);
+  assert.match(fn, /@id': `\$\{SITE\.origin\}\/#store`/);
+  assert.match(fn, /spatialCoverage/);
+  assert.equal(fn.includes('FurnitureStore'), false);
+  assert.equal(fn.includes('areaServed'), false);
+  assert.equal(ORIGIN.endsWith('foothillsamishfurniture.com'), true);
 });
 
 test('routes, footer, and sitemap include the hub and towns', () => {

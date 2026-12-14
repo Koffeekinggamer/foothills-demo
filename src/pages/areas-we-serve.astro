@@ -4,6 +4,8 @@ import Img from '../components/Img.astro';
 import Icon from '../components/Icon.astro';
 import { SITE } from '../data/site';
 import { withBase } from '../data/url';
+import { townPageLd } from '../data/ld';
+import { breadcrumbLd, metaDescription, pageTitle } from '../data/seo.mjs';
 import { COPY, HUB, TOWNS, orderParts } from '../data/towns';
 
 const path = `/${HUB.slug}`;
@@ -12,20 +14,12 @@ const mapTitle = `Map to ${SITE.name}, ${SITE.street}, ${SITE.city}, ${SITE.regi
 const byDrive = (a: { driveMinutes: number }, b: { driveMinutes: number }) => a.driveMinutes - b.driveMinutes;
 const sc = TOWNS.filter((t) => t.region === 'SC').sort(byDrive);
 const nc = TOWNS.filter((t) => t.region === 'NC').sort(byDrive);
-const crumbsLd = {
-  '@context': 'https://schema.org', '@type': 'BreadcrumbList',
-  itemListElement: [
-    { '@type': 'ListItem', position: 1, name: 'Home', item: SITE.origin + '/' },
-    { '@type': 'ListItem', position: 2, name: HUB.crumb, item: SITE.origin + path },
-  ],
-};
-const pageLd = {
-  '@context': 'https://schema.org', '@type': 'WebPage',
-  name: HUB.h1, url: SITE.origin + path, description: HUB.description,
-  about: { '@id': `${SITE.origin}/#store` },
-};
+const title = pageTitle(HUB.h1);
+const description = metaDescription(HUB.description);
+const crumbsLd = breadcrumbLd([{ name: 'Home', path: '/' }, { name: HUB.crumb, path }]);
+const pageLd = townPageLd({ path, name: HUB.h1, description });
 ---
-<Base title={HUB.title} description={HUB.description} path={path} bodyClass="page-content page-local" jsonld={[pageLd, crumbsLd]}>
+<Base title={title} description={description} path={path} bodyClass="page-content page-local" jsonld={[pageLd, crumbsLd]}>
   <div class="wrap">
     <nav class="crumbs" aria-label="Breadcrumb"><ol>
       <li><a href={withBase('/')}>Home</a></li>
