@@ -105,7 +105,7 @@ Product offers stay `MadeToOrder` with no price, because the site says to ask fo
 | 24 | Search results for `?q=` are rendered in the browser. A static build cannot read the query. | Info | Left as is | The search page, room links, and every product page are server-rendered HTML. The index is a JSON script in the page, not a client-only fetch. |
 | 25 | Collection `ItemList.numberOfItems` is the sample on the page, not the live Shopify total. | Info | Correct for this sample | Follow-up after the catalog merge: keep the count equal to the products actually listed, and add pagination if a collection no longer fits on one page. |
 | 26 | Live Shopify URLs with no page and no redirect: `/pages/faf-pricing-page` (a builder price sheet), `/pages/name-the-bear` (a naming contest), `/pages/subscribe` (newsletter). | Medium | Needs Judson | Do not invent a price page or revive the contest. A redirect for subscribe is reasonable but was not guessed. |
-| 27 | Captured shipping copy says the store ships "anywhere in the world" and that the furniture is Amish-made. The FAQ says nationwide white glove delivery. | Medium | Needs Judson | This branch did not rewrite the captured shipping page. `/llms.txt` says nationwide, which is the FAQ. |
+| 27 | Shipping copy said "anywhere in the world" on the shipping page and "around the world" under "We ship anywhere" on the delivery promise. | Medium | Fixed | Judson confirmed nationwide shipping. Both lines now say nationwide, matching the FAQ and `/llms.txt`. |
 | 28 | Greenville, Spartanburg, and Asheville pages on `main` still say every piece is Amish-made. | Medium | Follow-up on PR #15 | That pull request replaces those three pages. Editing `src/data/local.ts` here would conflict with a deletion. Notes for that PR are below. |
 | 29 | Four collections and about 1,600 products are still absent. Unknown product URLs will 404 until the catalog import lands. | High for cutover | Follow-up after catalog merge | Do not mass-redirect missing products to the home page. Re-apply `pageTitle()`, `productMetaDescription()`, and `metaDescription()` if that PR rewrites the product or collection templates. |
 | 30 | Real star ratings, review quotes beyond the four already captured, and any award or "years in business" line. | Info | Needs Judson | Not invented. The four quotes stay, without stars. |
@@ -130,6 +130,7 @@ Fix on that branch before merge:
 ## What still needs Judson
 
 1. Whether to redirect `/pages/faf-pricing-page`, `/pages/name-the-bear`, and `/pages/subscribe`, and to where.
-2. Whether public copy should say nationwide or worldwide. The FAQ says nationwide. One captured shipping line says anywhere in the world.
-3. Real review text and star ratings, if the cards should show ratings again. The current quotes do not include a score.
-4. Anything already listed in `CUTOVER.md`: calendar URLs, Resend and Omnisend keys, and who owns the Google Ads conversion id.
+2. Real review text and star ratings, if the cards should show ratings again. The current quotes do not include a score.
+3. Anything already listed in `CUTOVER.md`: calendar URLs, Resend and Omnisend keys, and who owns the Google Ads conversion id.
+
+Nationwide shipping is confirmed. The shipping page and the delivery promise both say nationwide.

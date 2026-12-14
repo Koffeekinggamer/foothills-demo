@@ -90,6 +90,16 @@ test('llms files state the showroom facts and do not invent ratings or prices', 
   assert.equal(full.includes('843-371-4636'), false);
 });
 
+test('shipping copy says nationwide', () => {
+  const pages = readFileSync(new URL('../src/data/pages.json', import.meta.url), 'utf8');
+  const promise = readFileSync(new URL('../src/components/Promise.astro', import.meta.url), 'utf8');
+  assert.equal(pages.includes('anywhere in the world'), false);
+  assert.equal(promise.includes('around the world'), false);
+  assert.equal(promise.includes('We ship anywhere'), false);
+  assert.match(pages, /ships Amish-made furniture nationwide/);
+  assert.match(promise, /We ship nationwide/);
+});
+
 test('structured data helpers do not publish a price or a rating', () => {
   const action = searchAction('https://foothillsamishfurniture.com/search');
   assert.equal(action.target.urlTemplate, 'https://foothillsamishfurniture.com/search?q={search_term_string}');
