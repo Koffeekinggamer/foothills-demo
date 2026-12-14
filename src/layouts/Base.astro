@@ -17,6 +17,7 @@ import logoPaper from '../assets/img/logo-paper.png';
 import { ROOMS } from '../data/catalog';
 import { heroFor } from '../data/collhero';
 import { CUSTOMIZE_MENU, ABOUT_MENU } from '../data/pagecfg';
+import { TOWNS } from '../data/towns';
 import { PRODUCTION, TAGS } from '../data/tags';
 import { searchAction } from '../data/seo.mjs';
 import Tracking from '../components/Tracking.astro';
@@ -68,7 +69,7 @@ const FOOT: [string, MenuLink[]][] = [
   ['Customize', [['Customization options', '/pages/customize'], ['Wood species', '/pages/wood-species-guide'], ['Wood finishes', '/pages/wood-finishes'], ['Hardware', '/pages/hardware'], ['Fabrics & leathers', '/pages/leather-fabric-upholstery-options'], ['Outdoor colors', '/pages/poly-outdoor-furniture-colors']]],
   ['About', [['Our story', '/pages/our-story'], ['Our team', '/pages/our-team'], ['Our difference', '/pages/why-foothills-amish-furniture'], ['Our services', '/pages/our-services'], ['Craftsmanship', '/pages/craftsmanship'], ['Reviews', '/pages/reviews-testimonials'], ['Careers', '/pages/careers']]],
   ['Help', [['Contact & visit', '/pages/contact-us'], ['Book an appointment', '/pages/book'], ['Search', '/search'], ['FAQ', '/pages/faq'], ['Shipping & delivery', '/pages/shipping-delivery'], ['Payments & financing', '/pages/payments-financing'], ['Furniture care', '/pages/furniture-care'], ['Store policies', '/pages/our-policies']]],
-  ['Nearby', [['Landrum showroom', '/pages/amish-furniture-showroom-landrum-sc'], ['Greenville, SC', '/pages/amish-furniture-greenville-sc'], ['Spartanburg, SC', '/pages/amish-furniture-spartanburg-sc'], ['Asheville, NC', '/pages/amish-furniture-asheville-nc'], ['Handcrafted furniture', '/pages/handcrafted-furniture-in-landrum-sc'], ['American made furniture', '/pages/american-made-solid-wood-furniture-landrum-sc'], ['Solid hardwood guide', '/pages/solid-hardwood-furniture-guide-landrum-sc']]],
+  ['Nearby', [['Areas we serve', '/areas-we-serve'], ['Landrum showroom', '/pages/amish-furniture-showroom-landrum-sc'], ['Greenville, SC', '/amish-furniture-greenville-sc'], ['Spartanburg, SC', '/amish-furniture-spartanburg-sc'], ['Asheville, NC', '/amish-furniture-asheville-nc'], ['Handcrafted furniture', '/pages/handcrafted-furniture-in-landrum-sc'], ['American made furniture', '/pages/american-made-solid-wood-furniture-landrum-sc'], ['Solid hardwood guide', '/pages/solid-hardwood-furniture-guide-landrum-sc']]],
 ];
 const dayKeys = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const pad = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
@@ -99,7 +100,7 @@ const store = {
   geo: { '@type': 'GeoCoordinates', latitude: SITE.geo.lat, longitude: SITE.geo.lng },
   hasMap: SITE.directions,
   openingHoursSpecification: Object.entries(HOURS).filter(([, h]) => h).map(([d, h]) => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: dayKeys[+d], opens: pad(h![0]), closes: pad(h![1]) })),
-  areaServed: ['Landrum SC', 'Greenville SC', 'Spartanburg SC', 'Tryon NC', 'Asheville NC'],
+  areaServed: TOWNS.map((t) => `${t.city}, ${t.region}`),
   sameAs,
 };
 const ld = [organization, website, store, ...jsonld];

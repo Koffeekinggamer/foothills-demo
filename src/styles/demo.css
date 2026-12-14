@@ -149,6 +149,7 @@ ul.truststrip { list-style: none; margin: 0; padding: var(--sp-5) 0; display: gr
 .room-strip { display: grid; gap: var(--grid-gap); }
 @media (min-width: 768px) { .room-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .room-strip figure { margin: 0; }
+.room-strip picture { display: block; }
 .room-strip img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--c-linen); }
 .room-strip figcaption { margin-top: var(--sp-2); font-size: var(--fs-small); color: var(--text-muted); }
 

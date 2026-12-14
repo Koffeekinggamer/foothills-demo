@@ -11,7 +11,7 @@ PUBLIC_SITE_MODE=production
 PUBLIC_ENABLE_LIVE_TAGS=true
 ```
 
-Leave both unset for the demo (the GitHub Actions workflow does not set them). When the flag is on, the same build:
+Leave both unset for the demo (the GitHub Actions workflow does not set them). Town pages (`/amish-furniture-[town]-[state]`) and the hub (`/areas-we-serve`) use this same flag. There is no second switch. When the flag is on, the same build:
 
 - serves the site at `https://foothillsamishfurniture.com` with `base: /`
 - switches canonicals’ host match, `sitemap.xml`, and `robots.txt` (Allow + sitemap)

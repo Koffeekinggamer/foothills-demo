@@ -25,7 +25,8 @@ Requires Node `>=22.23.4`. Internal links go through `import.meta.env.BASE_URL` 
 | `/products/<handle>` (1,970 published products) | `src/pages/products/[handle].astro` (Product JSON-LD from `src/data/ld.ts`) |
 | `/pages/cabinetry-page` | `src/pages/pages/cabinetry-page.astro` (Landrum + Charleston, series, team) |
 | `/pages/december-sale` | `src/pages/pages/december-sale.astro` (20% off storewide through December 31, 2026; SaleEvent JSON-LD) |
-| `/pages/<handle>` (story, why, services, craftsmanship, reviews, careers, customize, species, finishes, hardware, upholstery, poly colors, live edge, FAQ, shipping, financing, care, policies, privacy, terms, six Landrum pages, Greenville/Spartanburg/Asheville) | `src/pages/pages/[handle].astro` driven by `src/data/pagecfg.ts`, `src/data/pages.json` and `src/data/local.ts` |
+| `/pages/<handle>` (story, why, services, craftsmanship, reviews, careers, customize, species, finishes, hardware, upholstery, poly colors, live edge, FAQ, shipping, financing, care, policies, privacy, terms, six Landrum pages) | `src/pages/pages/[handle].astro` driven by `src/data/pagecfg.ts` and `src/data/pages.json` |
+| `/areas-we-serve` and `/amish-furniture-[town]-[state]` | `src/pages/areas-we-serve.astro`, `src/pages/[slug].astro`, copy in `src/data/towns.ts`. Same `noindex` flag as every other page (`PUBLIC_SITE_MODE`). |
 | `/sitemap`, `/sitemap.xml` | `src/pages/sitemap.astro`, `src/pages/sitemap.xml.ts` (from `src/data/routes.ts`) |
 
 ## Booking rules

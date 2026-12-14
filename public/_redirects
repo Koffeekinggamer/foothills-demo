@@ -38,6 +38,9 @@
 /cart  /  301
 /collections/:collection/products/:product  /products/:product  301
 /products/:product.json  /products/:product  301
+/pages/amish-furniture-greenville-sc  /amish-furniture-greenville-sc  301
+/pages/amish-furniture-spartanburg-sc  /amish-furniture-spartanburg-sc  301
+/pages/amish-furniture-asheville-nc  /amish-furniture-asheville-nc  301
 /collections/vendors/*  /collections  301
 /collections/types/*  /collections  301
 /blogs/news/*  /  301

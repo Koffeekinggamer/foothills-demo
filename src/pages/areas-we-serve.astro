@@ -1,0 +1,93 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE } from '../data/site';
+import { withBase } from '../data/url';
+import { COPY, HUB, TOWNS } from '../data/towns';
+
+const path = `/${HUB.slug}`;
+const order = COPY.order.replace('{phone}', SITE.telDisplay);
+const [beforePhone, afterPhone] = order.split(SITE.telDisplay);
+const [between, afterEmail] = afterPhone.split('email us');
+const byDrive = (a: { driveMinutes: number }, b: { driveMinutes: number }) => a.driveMinutes - b.driveMinutes;
+const sc = TOWNS.filter((t) => t.region === 'SC').sort(byDrive);
+const nc = TOWNS.filter((t) => t.region === 'NC').sort(byDrive);
+const crumbsLd = {
+  '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: SITE.origin + '/' },
+    { '@type': 'ListItem', position: 2, name: HUB.crumb, item: SITE.origin + path },
+  ],
+};
+const pageLd = {
+  '@context': 'https://schema.org', '@type': 'WebPage',
+  name: HUB.h1, url: SITE.origin + path, description: HUB.description,
+  about: { '@id': `${SITE.origin}/#store` },
+};
+---
+<Base title={HUB.title} description={HUB.description} path={path} bodyClass="page-content page-local" jsonld={[pageLd, crumbsLd]}>
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><ol>
+      <li><a href={withBase('/')}>Home</a></li>
+      <li aria-current="page">{HUB.crumb}</li>
+    </ol></nav>
+    <header class="page-hero page-hero--text">
+      <span class="eyebrow eyebrow--rule">{HUB.eyebrow}</span>
+      <h1>{HUB.h1}</h1>
+      <p class="lede">{HUB.lede}</p>
+      <p class="hero__meta"><span>{SITE.street}, {SITE.city}, {SITE.region} {SITE.zip}</span></p>
+      <div class="btn-row" style="margin-top:var(--sp-5)">
+        <a class="btn btn--caps" href={SITE.book} data-track="book_appointment_click" data-cta-location="areas_hero">{COPY.book}</a>
+        <a class="btn btn--caps btn--secondary" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="areas_hero">Call {SITE.telDisplay}</a>
+      </div>
+    </header>
+  </div>
+
+  <section class="section" style="padding-top:var(--sp-4)" aria-labelledby="sc-h">
+    <div class="wrap">
+      <div class="section-head"><span class="eyebrow">South Carolina</span><h2 id="sc-h">Upstate towns</h2></div>
+      <ul class="cards">
+        {sc.map((t) => (
+          <li>
+            <span class="eyebrow">{t.driveLabel}</span>
+            <h3 class="cards__h"><a href={withBase(`/${t.slug}`)}>Amish furniture in {t.city}, {t.region}</a></h3>
+            <p>{t.blurb}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section band" aria-labelledby="nc-h">
+    <div class="wrap">
+      <div class="section-head"><span class="eyebrow">North Carolina</span><h2 id="nc-h">Across the state line</h2></div>
+      <ul class="cards">
+        {nc.map((t) => (
+          <li>
+            <span class="eyebrow">{t.driveLabel}</span>
+            <h3 class="cards__h"><a href={withBase(`/${t.slug}`)}>Amish furniture in {t.city}, {t.region}</a></h3>
+            <p>{t.blurb}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="hours-h">
+    <div class="wrap lseo">
+      <article class="prose">
+        <h2 id="hours-h" style="margin-top:0">One showroom, in Landrum</h2>
+        <p>Every town on this page is a drive to the same door: {SITE.street}, {SITE.city}, {SITE.region} {SITE.zip}. {COPY.hours} The furniture is primarily Amish made in Ohio and Indiana. Pieces that are not Amish made are labeled in the showroom.</p>
+        <p>{COPY.recommend} {COPY.lead}</p>
+        <p>{beforePhone}<a class="tnum" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="areas_visit">{SITE.telDisplay}</a>{between}<a href={withBase('/pages/contact-us')}>email us</a>{afterEmail}</p>
+      </article>
+      <aside aria-label="Book a visit">
+        <div class="infocard">
+          <h2 class="h3">{COPY.book}</h2>
+          <p>{COPY.bookLede}</p>
+          <a class="btn btn--caps btn--block" href={SITE.book} data-track="book_appointment_click" data-cta-location="areas_card">{COPY.book}</a>
+          <a class="btn btn--caps btn--secondary btn--block" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="areas_card">DIRECTIONS</a>
+        </div>
+      </aside>
+    </div>
+  </section>
+</Base>
