@@ -159,11 +159,37 @@ ul.truststrip { list-style: none; margin: 0; padding: var(--sp-5) 0; display: gr
 .sheet__top { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--sp-5); }
 .hero__meta .status__text::before, .hero__meta .status__dot::before { content: none !important; display: none !important; }
 @media (max-width: 479px) { .hero__meta { flex-direction: column; } .hero__meta > span + span::before { display: none; } }
-/* Benches are long and low: wider tiles so the piece reads at card size */
-.pcard__media { aspect-ratio: 4 / 3; padding: 7%; }
-.page-product .gallery__main { aspect-ratio: 4 / 3; padding: 6%; }
-.page-product .gallery__main.is-room { padding: 0; }
-.gallery__thumbs button { aspect-ratio: 4 / 3; }
+@media (max-width: 767px) { .page-home .hero__meta .status { display: none; } }
+@media (max-width: 419px) {
+  .page-home .hero__actions { flex-direction: column; align-items: stretch; }
+  .page-home .hero__actions .btn { flex: 1 1 auto; width: 100%; }
+}
+/* Room photos cover a 3/2 frame. White cutouts keep a 3% margin. */
+.pcard__media { position: relative; aspect-ratio: 3 / 2; padding: 3%; }
+.pcard__media--room,
+.pcard__media:has(img.is-lifestyle) { padding: 0; }
+.pcard__media--room img,
+.pcard__media:has(img.is-lifestyle) img { object-fit: cover; mix-blend-mode: normal; }
+.page-product .gallery__main { position: relative; aspect-ratio: 3 / 2; padding: 3%; }
+.pcard__media:not(.pcard__media--room) img,
+.page-product .gallery__main:not(.is-room) img { position: absolute; inset: 3%; width: 94%; height: 94%; object-fit: contain; }
+.pcard__media--room img,
+.page-product .gallery__main.is-room img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pcard__media--fit,
+.page-product .gallery__main.is-fit { background: var(--c-linen); }
+.pcard__media--fit img,
+.page-product .gallery__main.is-fit img { mix-blend-mode: multiply; }
+.page-product .gallery__main.is-room,
+.page-product .gallery__main:has(img.is-lifestyle) { padding: 0; }
+.page-product .gallery__main.is-room img,
+.page-product .gallery__main:has(img.is-lifestyle) img { object-fit: cover; mix-blend-mode: normal; }
+.gallery__thumbs button { aspect-ratio: 3 / 2; }
+.page-contact .crumbs + .eyebrow { margin-top: var(--sp-4); }
+.toolbar__short { display: none; }
+@media (max-width: 767px) {
+  .toolbar__long { display: none; }
+  .toolbar__short { display: inline; }
+}
 @media (max-width: 767px) { .coll-hero__media { aspect-ratio: 2 / 1; } }
 .book-hero { max-width: none; margin-inline: auto; }
 .book-hero > div { max-width: 46rem; }
@@ -402,7 +428,9 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
 .sitemap h2 { font-size: var(--fs-h4); line-height: var(--lh-h4); margin-bottom: var(--sp-3); }
 .sitemap ul { list-style: none; margin: 0; padding: 0; display: grid; }
 .sitemap a { display: inline-flex; min-height: 2.25rem; align-items: center; font-size: var(--fs-small); color: var(--c-ink); }
-@media (max-width: 479px) { .toolbar__of { display: none; } }
+@media (min-width: 1024px) {
+  body.page-collection .podium-facade { right: 15rem; }
+}
 @media (min-width: 1024px) { .team-grid.team-grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .series__more summary { list-style: none; gap: var(--sp-2); }
 .series__more summary::-webkit-details-marker { display: none; }

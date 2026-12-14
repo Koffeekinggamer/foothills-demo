@@ -18,6 +18,7 @@ import { metaDescription, pageTitle } from '../data/seo.mjs';
 import { heroFor } from '../data/collhero';
 import { strip, lede as ledeOf, cleanHtml } from '../data/text';
 import { COLLECTION_PAGE_SIZE, collectionPageCount, collectionPagePath, collectionPageSlice } from '../data/paging.mjs';
+import { mobileCount } from '../data/count-label.mjs';
 
 const { c, page = 1 } = Astro.props as { c: Coll; page?: number };
 const parent = c.parent ? COLLECTIONS[c.parent] : null;
@@ -114,7 +115,7 @@ const help = isBenches
       </div>
       <div class="toolbar">
         <button class="filter-btn" type="button" aria-controls="filters" aria-expanded="false" data-filters-toggle><Icon name="filter" />Filter <span class="count" data-active-count hidden>0</span></button>
-        <span class="toolbar__count tnum" aria-live="polite"><span data-count-shown>{items.length}</span> {noun}{pageCount > 1 && <span class="toolbar__of">, showing {(current - 1) * COLLECTION_PAGE_SIZE + 1} to {(current - 1) * COLLECTION_PAGE_SIZE + items.length} of {all.length}</span>}</span>
+        <span class="toolbar__count tnum" aria-live="polite"><span class="toolbar__long"><span data-count-shown>{items.length}</span> {noun}{pageCount > 1 && <span class="toolbar__of">, showing {(current - 1) * COLLECTION_PAGE_SIZE + 1} to {(current - 1) * COLLECTION_PAGE_SIZE + items.length} of {all.length}</span>}</span><span class="toolbar__short" data-count-short data-of={all.length}>{mobileCount(items.length, all.length)}</span></span>
         <label><span class="sr-only">Sort</span><select class="select" data-sort><option value="featured">Featured</option><option value="az">Name, A–Z</option><option value="new">Newest</option></select></label>
       </div>
       <div class="active-chips" data-chips hidden></div>

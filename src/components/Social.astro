@@ -1,8 +1,9 @@
 ---
 import Icon from './Icon.astro';
 import { SOCIAL } from '../data/site';
+const { label = 'Social media' } = Astro.props as { label?: string };
 ---
-<nav class="social" aria-label="Social media">
+<nav class="social" aria-label={label}>
   {SOCIAL.map((s) => (
     <a href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label}>
       <Icon name={s.icon} />

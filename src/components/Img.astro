@@ -20,5 +20,5 @@ if (src) {
   <img src={withBase('/images/refreshed-bedroom-set.jpg')} alt={showAlt} data-decorative={decorative || undefined} width="1280" height="720" class:list={[cls, 'is-lifestyle']} loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : undefined} decoding="async" />
 ) : (
   <Picture src={src!} alt={showAlt} widths={ws} sizes={sizes} formats={['avif', 'webp']} fallbackFormat="webp"
-    loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : undefined} decoding="async" class={cls} data-decorative={decorative || undefined} />
+    loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : undefined} decoding="async" class:list={[cls, 'is-lifestyle']} data-decorative={decorative || undefined} />
 )}

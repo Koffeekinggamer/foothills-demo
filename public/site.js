@@ -93,10 +93,20 @@
     clearTimeout(toastT); toastT = setTimeout(function () { toastEl.hidden = true; }, 4000);
   }
 
-  /* 4. Podium Webchat is on every page (deferred). Text controls open the bubble.
-     If the widget is blocked or still missing, fall back to the showroom sms: link.
-     Never pass an auto-open flag. The stand-in "Text us" button hides once the real bubble exists. */
+  /* 4. Podium Webchat loads only after a text tap, and stays closed until that tap.
+     If the widget is blocked, fall back to the showroom sms: link.
+     The stand-in "Text us" button hides once the real bubble exists. */
   var SMS_FALLBACK = html.getAttribute("data-sms") || "sms:+18644572400";
+  var podiumToken = html.getAttribute("data-podium-token") || "";
+  function loadPodium() {
+    if (document.getElementById("podium-widget") || !podiumToken) return;
+    var s = document.createElement("script");
+    s.id = "podium-widget";
+    s.defer = true;
+    s.setAttribute("data-api-token", podiumToken);
+    s.src = "https://connect.podium.com/widget.js#API_TOKEN=" + podiumToken;
+    document.body.appendChild(s);
+  }
   function podiumOpened() {
     try {
       if (window.PodiumWebChat && typeof window.PodiumWebChat.open === "function") {
@@ -123,7 +133,8 @@
       ? "calc(var(--actionbar-h) + env(safe-area-inset-bottom, 0px) + 0.75rem)"
       : "1.25rem";
     bubble.style.setProperty("bottom", bottom, "important");
-    bubble.style.setProperty("z-index", "50", "important");
+    bubble.style.setProperty("z-index", "46", "important");
+    if (!mobile && document.body.classList.contains("page-collection")) bubble.style.setProperty("right", "15rem", "important");
   }
   if (window.MutationObserver) {
     var podiumWatch = new MutationObserver(function () { hideStandIn(); placePodiumBubble(); });
@@ -133,12 +144,13 @@
   window.addEventListener("resize", placePodiumBubble);
   function openPodium(src, fallback) {
     window.dataLayer.push({ event: "podium_open", cta_location: src || "" });
+    loadPodium();
     if (podiumOpened()) return;
     var waited = 0;
     var timer = setInterval(function () {
       waited += 200;
       if (podiumOpened()) { clearInterval(timer); return; }
-      if (waited >= 2000) {
+      if (waited >= 8000) {
         clearInterval(timer);
         if (fallback) window.location.href = fallback;
       }

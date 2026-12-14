@@ -17,13 +17,13 @@ Leave both unset for the demo (the GitHub Actions workflow does not set them). W
 - switches canonicals’ host match, `sitemap.xml`, and `robots.txt` (Allow + sitemap)
 - changes the robots meta from `noindex,nofollow` to `index,follow`
 - loads GTM `GTM-K29PP6G`, Launchpad `e8b6f8` (GA4 `G-ETJNE4J4YG`), Meta `773532643673688` (including the noscript pixel), Nexstar `foothillsamishfurniture_vfhwumqwmvvsvda9`, Omnisend `65283f058530cf73f8d2ec72`
-- does not gate Podium. The Webchat snippet (`76756e51-28bc-4ccc-8d29-6c6d6f288881`) is on every page, demo included, and never auto-opens
+- does not gate the text button. The Webchat snippet (`76756e51-28bc-4ccc-8d29-6c6d6f288881`) loads when someone taps Text us, on the demo and in production, and never auto-opens
 
 Tag order matches the live theme: Launchpad and Omnisend in `<head>`, GTM `<noscript>` then the Meta `<noscript>` image at the start of `<body>`, and GTM, Meta, then Nexstar after `window` `load`.
 
 `dataLayer` events already on the pages: `click_to_call`, `book_appointment_click`, `directions_click`. `form_submit` fires only after the API returns 200. `generate_lead` fires for the contact page and product inquiry only (not the review form, not the newsletter).
 
-GTM text triggers that stay in the markup: tile text “View furniture”, directions links whose visible label is `DIRECTIONS` and whose URL starts with `https://maps.google.com/`, form ids `contact-us-page` and `contact_form`, path `/pages/contact-us`.
+GTM text triggers that stay in the markup: tile text “View furniture”, directions links whose visible label is `Directions` and whose URL starts with `https://maps.google.com/`, form ids `contact-us-page` and `contact_form`, path `/pages/contact-us`.
 
 ## Forms (Cloudflare Pages Functions)
 
@@ -56,7 +56,7 @@ Pages Functions live in `/functions` and run on Cloudflare only. The GitHub Page
 - Host redirects (`foothillsamish.com`, `www`) cannot be done in `_redirects`. Add Cloudflare Bulk Redirects with **preserve query string** on. The rules are commented at the top of `_redirects`.
 - `public/_headers`: nosniff, referrer policy, frame, permissions, short cache for HTML, one-year immutable cache for `/_assets/*` and `/fonts/*`. No `X-Robots-Tag`, so the flag still controls indexing.
 - `404.html`, `/search` (client-side, `?q=`), `robots.txt`, `/llms.txt`, and `/llms-full.txt`.
-- Production `robots.txt` allows Googlebot, Bingbot, GPTBot, OAI-SearchBot, ChatGPT-User, PerplexityBot, ClaudeBot, Google-Extended, and Applebot-Extended, then `User-agent: *` with `Allow: /`. The demo file is still `Disallow: /`. Podium still loads on every page and never auto-opens. Its script is inserted on `window` `load`.
+- Production `robots.txt` allows Googlebot, Bingbot, GPTBot, OAI-SearchBot, ChatGPT-User, PerplexityBot, ClaudeBot, Google-Extended, and Applebot-Extended, then `User-agent: *` with `Allow: /`. The demo file is still `Disallow: /`. The text button is on every page. The Podium script loads on the first tap and never auto-opens.
 - Open Graph and Twitter tags on every page. JSON-LD adds `Organization` and `WebSite` + `SearchAction`. Product and store images point at files this build emits, not `cdn.shopify.com` or `/cdn/shop/files/`.
 
 ## Booking
@@ -84,7 +84,7 @@ The 3 product gap is the appointment products. They stay redirects, not pages: `
 
 `collections.json` `products_count` is higher than the product list for 45 collections (for example hardwood 2,154 vs 1,592 returned). Paging `/collections/<handle>/products.json` ends before that count, and a different sort returns the same rows. Those extra rows are not in `/products.json` and not in the product sitemap. McKinley Upholstery is the sharp case: `products_count` is 311, and the live collection page says there are no products. The page exists here with an empty grid. The visible lists match the 11 Dec audit counts.
 
-Product photos are WebP files in `public/catalog/` (about 960px, plus a 480px file when the photo is wide enough), about 109 MB. The site does not hotlink `cdn.shopify.com`. Git LFS is not used, because a Cloudflare Pages build from git would keep LFS pointer files and the photos would 404. One featured image per product matches the page (product photo, plus the existing room photos).
+Product photos are WebP files in `public/catalog/` (about 960px, a 480px thumb when the photo is wide enough, and a 320px card), about 109 MB plus the card files. The site does not hotlink `cdn.shopify.com`. Git LFS is not used, because a Cloudflare Pages build from git would keep LFS pointer files and the photos would 404. One featured image per product matches the page (product photo, plus the existing room photos).
 
 Alt text is generated from the product name and only the material, finish, or view the product data supports. Shopify did not publish a meaningful image alt on this import. Collection heroes keep their alt text, including McKinley, whose hero is a showroom couch photo because the collection has no image of its own.
 

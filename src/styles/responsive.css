@@ -30,7 +30,7 @@
   .footer__links a { display: inline-flex; align-items: center; min-height: 2.75rem; min-width: 2.75rem; padding-block: 0; }
   /* Small standalone text links (phone, directions, address): grow the hit
      area with padding and cancel it with negative margin so layout is unchanged. */
-  .announce__addr, .footer a.tnum, .footer a.u-caps, .footer__base a,
+  .announce__addr, .footer a.tnum, .footer a.u-caps, .footer__directions, .footer__base a,
   .visit__facts dd > a, .infocard a, .visit-hero a.link, .loc a.link, a.link.tnum {
     display: inline-flex; align-items: center; min-height: 2.75rem; margin-block: -.75rem; min-width: 2.75rem;
   }

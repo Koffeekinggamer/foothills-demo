@@ -17,7 +17,7 @@ Requires Node `>=22.23.4`. Internal links go through `import.meta.env.BASE_URL` 
 | `/` | `src/pages/index.astro` |
 | `/collections/dining-benches` | `src/pages/collections/[handle].astro` (filters: builder, wood, room, plus instant search in `public/collection.js`) |
 | `/products/<handle>` (37 benches) | `src/pages/products/[handle].astro` ("Request info on this piece" leads to the short form `#contact_form`) |
-| `/pages/contact-us` | `src/pages/pages/contact-us.astro` (hours, today's status, map facade, DIRECTIONS, form `#contact-us-page`) |
+| `/pages/contact-us` | `src/pages/pages/contact-us.astro` (hours, today's status, map facade, Directions, form `#contact-us-page`) |
 | `/pages/book` | `src/pages/pages/book.astro` (two-step flow: Cabinetry or Furniture, then a person; each person has a click-to-load calendar facade) |
 | `/pages/our-team` | `src/pages/pages/our-team.astro` (live roster from foothillsamishfurniture.com/pages/our-team) |
 | `/collections` | `src/pages/collections/index.astro` (rooms index) |
@@ -37,7 +37,7 @@ Cabinetry appointments are with Lauren Manzin or Michael Holladay. Furniture sal
 Contact and product-inquiry forms are inert in the demo (they validate and push `generate_lead` to a local `dataLayer`, but never submit). On the live site, those leads are emailed to `travis@foothillsamish.com` and a text is sent to the store phone, (864) 457-2400. Code comments in the forms, in `src/data/site.ts` (`LEAD`), and in `public/site.js` record this. Email signup stays on Omnisend only.
 
 ## Podium
-Podium Webchat loads on every page, including the demo, from `connect.podium.com/widget.js` (`defer`, never auto-open). Text buttons open the bubble and fall back to `sms:` if the widget is blocked. On small screens the bubble sits above the action bar. The stand-in “Text us” button hides once the real bubble is on the page.
+The Text us button is on every page, including the demo. It loads `connect.podium.com/widget.js` on the first tap (`defer`, never auto-open) and falls back to `sms:` if the widget is blocked. On small screens the bubble sits above the action bar. The stand-in button hides once the real bubble is on the page.
 
 ## Data
 - `src/data/catalog.json`: full published catalog from the live storefront JSON. Photos are in `public/catalog/`. See `CUTOVER.md`. `src/data/benches.json` is the older bench extract and is not read at build time.
@@ -51,11 +51,11 @@ Selected shots from `/workspace/foothills-demo-photos/` (March 2026 web-size fra
 ## Performance standard
 - Fonts: only two families. Source Serif 4 (headings) and Inter (body, nav, UI) are self-hosted variable woff2 files (latin subset) in `public/fonts/`, with `font-display: swap`, both preloaded. No other family is loaded. The SIL Open Font License for each font ships beside it (`OFL-SourceSerif4.txt`, `OFL-Inter.txt`).
 - Favicon: `public/favicon.svg` (171 bytes).
-- Images: `src/components/Img.astro` builds AVIF and WebP srcsets with `sizes`, width and height, `decoding="async"`, lazy loading below the fold, and eager loading with `fetchpriority="high"` for the hero. The `<img>` fallback is WebP (no JPEG copies are built). Logos are 264px WebP with `decoding="async"`. Catalog product photos are the exception: `CatalogImg.astro` serves the committed WebP files in `public/catalog/` (about 960px and 480px) so the build does not run sharp on every product.
+- Images: `src/components/Img.astro` builds AVIF and WebP srcsets with `sizes`, width and height, `decoding="async"`, lazy loading below the fold, and eager loading with `fetchpriority="high"` for the hero. The `<img>` fallback is WebP (no JPEG copies are built). Logos are 264px WebP with `decoding="async"`. Catalog product photos are the exception: `CatalogImg.astro` serves the committed WebP files in `public/catalog/` (about 960px, a 480px thumb, and a 320px card) so the build does not run sharp on every product.
 - Target: Lighthouse mobile 95+ performance, 100 accessibility and best practices, CLS 0. SEO scores 66 only because every page is intentionally `noindex,nofollow`.
 
 ## Tags
-Slots sit where they live today: `lptm.js` and Omnisend in `<head>`, the GTM `<noscript>` at the start of `<body>`, and the load-deferred GTM, Meta Pixel and NEXSTAR at the end of `<body>`. They render only when `PUBLIC_SITE_MODE=production` or `PUBLIC_ENABLE_LIVE_TAGS=true`. The GitHub Pages build leaves that unset, so the demo stays `noindex,nofollow` and does not load those tags. Podium Webchat is separate: it loads on the demo and in production, and never auto-opens. See `CUTOVER.md`.
+Slots sit where they live today: `lptm.js` and Omnisend in `<head>`, the GTM `<noscript>` at the start of `<body>`, and the load-deferred GTM, Meta Pixel and NEXSTAR at the end of `<body>`. They render only when `PUBLIC_SITE_MODE=production` or `PUBLIC_ENABLE_LIVE_TAGS=true`. The GitHub Pages build leaves that unset, so the demo stays `noindex,nofollow` and does not load those tags. Podium Webchat is separate: the text button is on the demo and in production, the script loads on tap, and it never auto-opens. See `CUTOVER.md`.
 
 ## Tools
 - `tools/build-catalog.mjs` (or `python3 tools/build_catalog.py`): read only refresh of the full catalog from public `products.json` and collection JSON, while Shopify is still up

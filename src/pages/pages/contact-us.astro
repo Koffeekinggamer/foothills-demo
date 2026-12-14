@@ -26,7 +26,7 @@ const crumbs = breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Contact and v
     <p class="visit-hero__status"><OpenStatus long /></p>
     <address class="visit-hero__addr">{SITE.street}<br />{SITE.city}, {SITE.region} {SITE.zip}</address>
     <div class="visit-hero__actions">
-      <a class="btn btn--caps" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="contact_hero"><Icon name="pin" />DIRECTIONS</a>
+      <a class="btn btn--caps" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="contact_hero"><Icon name="pin" />Directions</a>
       <a class="btn btn--secondary" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="contact_hero"><Icon name="phone" /><span class="tnum">{SITE.telDisplay}</span></a>
     </div>
     <div class="visit-hero__hours"><h2 class="eyebrow">Hours (Eastern)</h2><Hours /></div>
@@ -51,7 +51,7 @@ const crumbs = breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Contact and v
         <li>Can’t visit? Call or text us, and we deliver nationwide.</li>
       </ul>
       <div class="btn-row" style="margin-top:var(--sp-6)">
-        <a class="btn btn--caps" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="contact_map">DIRECTIONS</a>
+        <a class="btn btn--caps" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="contact_map">Directions</a>
         <a class="btn btn--caps btn--secondary" href={SITE.book} data-track="book_appointment_click" data-cta-location="contact_map">Book a visit</a>
       </div>
     </div>
@@ -83,7 +83,7 @@ const crumbs = breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Contact and v
         <div><dt>Phone</dt><dd><a class="tnum" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="contact">{SITE.telDisplay}</a><br /><span class="muted small">A real person answers, not a phone tree.</span></dd></div>
         <div><dt>Text</dt><dd><a class="link" href={SITE.sms} data-podium data-track="text_us_click" data-cta-location="contact">Text a furniture specialist</a><br /><span class="muted small">Opens the Podium chat. If it isn’t available, your phone’s text app opens instead.</span></dd></div>
         <div><dt>Appointment</dt><dd><a class="link" href={SITE.book} data-track="book_appointment_click" data-cta-location="contact">Reserve a one-hour visit</a></dd></div>
-        <div><dt>Follow along</dt><dd><Social /></dd></div>
+        <div><dt>Follow along</dt><dd><Social label="Follow along" /></dd></div>
       </dl>
     </div>
   </div>
