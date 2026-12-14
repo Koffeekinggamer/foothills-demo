@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Img from '../../components/Img.astro';
+import CatalogImg from '../../components/CatalogImg.astro';
 import Icon from '../../components/Icon.astro';
 import OpenStatus from '../../components/OpenStatus.astro';
 import ProductCard from '../../components/ProductCard.astro';
@@ -11,38 +12,56 @@ import Team from '../../components/Team.astro';
 import TrustStrip from '../../components/TrustStrip.astro';
 import { SITE } from '../../data/site';
 import { withBase } from '../../data/url';
-import { PRODUCTS, COLLECTIONS, items as itemsOf, homeOf, woodLabel, type Piece } from '../../data/catalog';
+import { PRODUCTS, COLLECTIONS, items as itemsOf, homeOf, woodLabel, pieceClaimsAmish, type Piece } from '../../data/catalog';
 import { POOL } from '../../data/collhero';
 import { productLd } from '../../data/ld';
-import { builtImageSrc, onThisSite } from '../../data/media';
+import { isRefreshedBedroom, onThisSite } from '../../data/media';
 import Honeypot from '../../components/Honeypot.astro';
 
 export function getStaticPaths() { return Object.values(PRODUCTS).map((p) => ({ params: { handle: p.handle }, props: { p } })); }
 const { p } = Astro.props as { p: Piece };
 const home = homeOf(p);
-const room = COLLECTIONS[home.parent!];
+const room = home.parent ? COLLECTIONS[home.parent] : null;
 const isBench = home.handle === 'dining-benches';
-const roomWord = room.label.toLowerCase();
+const roomWord = (room?.label || home.label || 'showroom').toLowerCase();
 const material = ['Poly lumber', 'Upholstered', 'Mattress'].includes(p.wood);
+const amish = pieceClaimsAmish(p);
 const JUNK = /^(call or visit|sku\b|standard features:?$|the following options|options\/features|features:?$|visit our|for more details)/i;
+const ROOM_POOL: Record<string, string> = {
+  'Dining room': 'amish-dining-room-furniture', Bedroom: 'amish-bedroom-furniture', 'Living room': 'living-room-furniture',
+  Office: 'amish-office-furniture', Outdoor: 'amish-outdoor-furniture', Kitchen: 'amish-dining-room-furniture', Entryway: 'living-room-furniture',
+};
+const poolKey = room?.handle || ROOM_POOL[p.rooms[0]] || 'living-room-furniture';
+const refreshed = isRefreshedBedroom(p.handle);
+const refreshedAlt = 'Solid-wood Amish bedroom set with weathered gray stain, walnut trim, nightstands, chest, and dresser in a sunlit bedroom';
 
-const rooms: [string, string][] = isBench
+const roomShots: [string, string][] = isBench
   ? (p.vendor === 'Urban Barnwood'
     ? [['p-almanzo-amish-reclaimed-wood-dining-collection-0', 'Urban Barnwood Almanzo reclaimed wood dining set in a dining room'], ['p-amish-reclaimed-barnwood-1869-dining-collection-0', 'Reclaimed barnwood 1869 dining set with bench in a dining room']]
     : [['p-barrel-amish-solid-wood-dining-collection-0', 'Solid wood dining set styled in a dining room'], ['showroom-interior', 'Dining and living furniture on the Landrum showroom floor']])
-  : POOL[room.handle].slice(0, 2);
-const gallery: { name: string; alt: string; room: boolean }[] = [{ name: p.image, alt: `${p.title}, ${woodLabel(p.wood).toLowerCase()}`, room: false }, ...rooms.map(([name, alt]) => ({ name, alt, room: true }))];
-const pool = itemsOf(home.handle).filter((b) => b.handle !== p.handle);
+  : (POOL[poolKey] || []).slice(0, 2);
+type Shot = { kind: 'catalog' | 'asset' | 'refreshed'; name: string; alt: string; room: boolean };
+const gallery: Shot[] = [
+  ...(refreshed || p.image ? [{ kind: (refreshed ? 'refreshed' : 'catalog') as Shot['kind'], name: p.image, alt: refreshed ? refreshedAlt : (p.alt || p.title), room: false }] : []),
+  ...roomShots.map(([name, alt]) => ({ kind: 'asset' as const, name, alt, room: true })),
+];
+const pool = home.handle ? itemsOf(home.handle).filter((b) => b.handle !== p.handle) : [];
 const related = pool.filter((b) => b.vendor === p.vendor).slice(0, 4);
-const more = [...pool.filter((b) => b.vendor !== p.vendor), ...itemsOf(room.handle).filter((b) => b.handle !== p.handle && !pool.includes(b))];
+const more = room
+  ? [...pool.filter((b) => b.vendor !== p.vendor), ...itemsOf(room.handle).filter((b) => b.handle !== p.handle && !pool.includes(b))]
+  : pool.filter((b) => b.vendor !== p.vendor);
 const rel = related.length >= 4 ? related : [...related, ...more].slice(0, 4);
-const shot = onThisSite(await builtImageSrc(p.image), Astro.site);
+const shot = refreshed
+  ? onThisSite(withBase('/images/refreshed-bedroom-set.jpg'), Astro.site)
+  : p.image ? onThisSite(withBase('/' + p.image), Astro.site) : undefined;
 const ld = { '@context': 'https://schema.org', ...productLd(p, shot) };
-const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
-  { '@type': 'ListItem', position: 1, name: 'Home', item: SITE.origin + '/' },
-  { '@type': 'ListItem', position: 2, name: room.label, item: `${SITE.origin}/collections/${room.handle}` },
-  { '@type': 'ListItem', position: 3, name: home.label, item: `${SITE.origin}/collections/${home.handle}` },
-  { '@type': 'ListItem', position: 4, name: p.title, item: `${SITE.origin}/products/${p.handle}` } ] };
+const crumbBits = [
+  { name: 'Home', path: '/' },
+  ...(room ? [{ name: room.label, path: `/collections/${room.handle}` }] : []),
+  ...(home.handle ? [{ name: isBench ? 'Dining benches' : home.label, path: `/collections/${home.handle}` }] : [{ name: 'Furniture', path: '/collections' }]),
+  { name: p.title, path: `/products/${p.handle}` },
+];
+const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbBits.map((x, i) => ({ '@type': 'ListItem', position: i + 1, name: x.name, item: SITE.origin + x.path })) };
 const opts = (p.dims || '').replace(/^(Dimensions( & Options)?|Sizes?)\s*:?\s*/i, '');
 const isSpec = (t: string) => /\d+(\.\d+)?\s*["”″]\s*(W|D|H|x|Long|L\b)/i.test(t) || /^(Available|Pictured|SKU)/i.test(t);
 const descParas = p.paras.filter((t) => !isSpec(t) && !JUNK.test(t) && t !== p.dims).slice(0, 2);
@@ -50,21 +69,62 @@ const bullets = (p.bullets || []).filter((t) => t !== p.dims && !JUNK.test(t)).s
 const specParas = p.paras.filter((t) => isSpec(t) && t !== p.dims && !/^SKU/i.test(t)).slice(0, 2);
 const shortTitle = p.title.replace(/^Amish\s+/i, '');
 const seoSofa = /\bcouch(?:es)?\b/i.test(`${p.title} ${p.type || ''}`) ? ' Custom couch and sofa options.' : '';
+const shownAlt = (alt: string) => (seoSofa && !/\bsofa\b/i.test(alt) ? `${alt} (sofa)` : alt);
+const description = amish
+  ? `${p.title} by ${p.vendor}.${seoSofa} Amish-made, built to order in your choice of wood and finish. See it at our Landrum, SC showroom.`
+  : `${p.title} by ${p.vendor}.${seoSofa} Built to order. See it at our Landrum, SC showroom.`;
+const galleryNote = amish
+  ? `Room photos show similar Amish ${roomWord} furniture styled in a home and in our showroom.`
+  : 'Room photos show similar furniture styled in a home and in our showroom.';
+const madeNote = p.wood === 'Poly lumber'
+  ? (amish
+    ? 'Built to order by an Amish workshop from weather-resistant poly lumber. Choose your colors and options. Pricing depends on your options, so ask us for a quote.'
+    : 'Built to order from weather resistant poly lumber. Choose your colors and options. Pricing depends on your options, so ask us for a quote.')
+  : p.wood === 'Upholstered'
+    ? `Built to order by ${p.vendor}. Choose your fabric or leather, arm style and options. Pricing depends on your options, so ask us for a quote.`
+    : p.wood === 'Mattress'
+      ? `Made by ${p.vendor}. Ask us about sizes, comfort levels and pricing, or try it in the showroom.`
+      : (amish
+        ? 'Built to order in solid wood by an Amish workshop. Choose your wood, stain or paint, and size. Pricing depends on your options, so ask us for a quote.'
+        : 'Built to order in solid wood. Choose your wood, stain or paint, and size. Pricing depends on your options, so ask us for a quote.');
+const sizes = '(min-width:1024px) 54vw, (min-width:768px) 50vw, 100vw';
+const lcp = refreshed
+  ? { name: p.handle, sizes }
+  : gallery[0]?.kind === 'catalog'
+    ? { name: p.handle, href: '/' + p.image, sizes }
+    : gallery[0]?.kind === 'asset'
+      ? { name: gallery[0].name, sizes }
+      : undefined;
 ---
-<Base title={`${p.title} | Foothills Amish Furniture`} description={`${p.title} by ${p.vendor}.${seoSofa} Amish-made, built to order in your choice of wood and finish. See it at our Landrum, SC showroom.`} path={`/products/${p.handle}`} nav={isBench ? 'Benches' : room.label} bodyClass="page-product" product={p.handle} lcp={{ name: p.image, sizes: '(min-width:1024px) 54vw, (min-width:768px) 50vw, 100vw' }} jsonld={[ld, crumbs]}>
+<Base title={`${p.title} | Foothills Amish Furniture`} description={description} path={`/products/${p.handle}`} nav={isBench ? 'Benches' : (room?.label || '')} bodyClass="page-product" product={p.handle} lcp={lcp} jsonld={[ld, crumbs]}>
 <div class="wrap">
-  <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href={withBase('/')}>Home</a></li><li><a href={withBase(`/collections/${room.handle}`)}>{room.label}</a></li><li><a href={withBase(`/collections/${home.handle}`)}>{isBench ? 'Dining benches' : home.label}</a></li><li aria-current="page">{p.title}</li></ol></nav>
+  <nav class="crumbs" aria-label="Breadcrumb"><ol>
+    {crumbBits.slice(0, -1).map((x) => <li><a href={withBase(x.path)}>{x.name}</a></li>)}
+    <li aria-current="page">{p.title}</li>
+  </ol></nav>
   <div class="pdp">
     <div class="gallery">
-      <div class="gallery__main"><Img name={gallery[0].name} alt={seoSofa && !/\bsofa\b/i.test(gallery[0].alt) ? `${gallery[0].alt} (sofa)` : gallery[0].alt} sizes="(min-width:1024px) 54vw, (min-width:768px) 50vw, 100vw" eager /></div>
-      {gallery.map((g, i) => <template id={`gallery-${i}`}><Img name={g.name} alt={g.alt} sizes="(min-width:1024px) 54vw, (min-width:768px) 50vw, 100vw" /></template>)}
+      {gallery[0] && <div class="gallery__main">
+        {gallery[0].kind === 'catalog' ? <CatalogImg file={p.image} alt={shownAlt(gallery[0].alt)} width={p.image_w} height={p.image_h} thumb={p.thumb} sizes={sizes} eager />
+          : gallery[0].kind === 'refreshed' ? <img src={withBase('/images/refreshed-bedroom-set.jpg')} alt={shownAlt(gallery[0].alt)} width="1280" height="720" fetchpriority="high" decoding="async" />
+          : <Img name={gallery[0].name} alt={shownAlt(gallery[0].alt)} sizes={sizes} eager />}
+      </div>}
+      {gallery.map((g, i) => <template id={`gallery-${i}`}>
+        {g.kind === 'catalog' ? <CatalogImg file={p.image} alt={shownAlt(g.alt)} width={p.image_w} height={p.image_h} thumb={p.thumb} sizes={sizes} />
+          : g.kind === 'refreshed' ? <img src={withBase('/images/refreshed-bedroom-set.jpg')} alt={shownAlt(g.alt)} width="1280" height="720" decoding="async" />
+          : <Img name={g.name} alt={shownAlt(g.alt)} sizes={sizes} />}
+      </template>)}
       <ul class="gallery__thumbs" role="list">
-        {gallery.map((g, i) => <li><button type="button" aria-label={`Show image ${i + 1}: ${g.room ? 'room photo' : 'product photo'}`} aria-current={i === 0 ? 'true' : undefined} data-room={g.room ? '' : undefined} class={g.room ? 'is-room' : undefined}><Img name={g.name} alt="" sizes="120px" widths={[400]} /></button></li>)}
+        {gallery.map((g, i) => <li><button type="button" aria-label={`Show image ${i + 1}: ${g.room ? 'room photo' : 'product photo'}`} aria-current={i === 0 ? 'true' : undefined} data-room={g.room ? '' : undefined} class={g.room ? 'is-room' : undefined}>
+          {g.kind === 'catalog' ? <CatalogImg file={p.image} alt="" decorative="gallery-thumb" width={p.image_w} height={p.image_h} thumb sizes="120px" />
+            : g.kind === 'refreshed' ? <img src={withBase('/images/refreshed-bedroom-set.jpg')} alt="" data-decorative="gallery-thumb" width="160" height="90" decoding="async" />
+            : <Img name={g.name} alt="" decorative="gallery-thumb" sizes="120px" widths={[400]} />}
+        </button></li>)}
       </ul>
-      <p class="gallery__note small muted">Room photos show similar Amish {roomWord} furniture styled in a home and in our showroom.</p>
+      <p class="gallery__note small muted">{galleryNote}</p>
     </div>
     <div class="pdp__info">
-      <span class="eyebrow">{room.label} · {home.label}</span>
+      <span class="eyebrow">{room ? `${room.label} · ` : ''}{home.label || 'Furniture'}</span>
       <h1 class="h1">{p.title}</h1>
       <p class="pdp__maker">By {p.vendor}{p.collection ? ` · ${p.collection}` : ''}</p>
       <div class="pdp__ctas">
@@ -77,15 +137,12 @@ const seoSofa = /\bcouch(?:es)?\b/i.test(`${p.title} ${p.type || ''}`) ? ' Custo
         </div>
       </div>
       <p class="pdp__status"><OpenStatus /><span>See {isBench ? 'benches' : 'pieces'} like this at {SITE.street}, Landrum</span></p>
-      <p class="pdp__note">{p.wood === 'Poly lumber' ? 'Built to order by an Amish workshop from weather-resistant poly lumber. Choose your colors and options. Pricing depends on your options, so ask us for a quote.'
-        : p.wood === 'Upholstered' ? `Built to order by ${p.vendor}. Choose your fabric or leather, arm style and options. Pricing depends on your options, so ask us for a quote.`
-        : p.wood === 'Mattress' ? `Made by ${p.vendor}. Ask us about sizes, comfort levels and pricing, or try it in the showroom.`
-        : 'Built to order in solid wood by an Amish workshop. Choose your wood, stain or paint, and size. Pricing depends on your options, so ask us for a quote.'}</p>
+      <p class="pdp__note">{madeNote}</p>
       <dl class="specs">
         <div><dt>Builder</dt><dd>{p.vendor}</dd></div>
         <div><dt>{material ? 'Material' : 'Wood (shown)'}</dt><dd>{woodLabel(p.wood)}</dd></div>
         {opts && <div><dt>{isBench ? 'Sizes' : 'Dimensions'}</dt><dd class="tnum">{opts}</dd></div>}
-        <div><dt>Rooms</dt><dd>{p.rooms.join(', ')}</dd></div>
+        {p.rooms.length > 0 && <div><dt>Rooms</dt><dd>{p.rooms.join(', ')}</dd></div>}
         {specParas.map((t) => <div><dt>Details</dt><dd>{t}</dd></div>)}
         <div><dt>Lead time</dt><dd>Built to order; we confirm timing with your quote</dd></div>
       </dl>
@@ -108,7 +165,12 @@ const seoSofa = /\bcouch(?:es)?\b/i.test(`${p.title} ${p.type || ''}`) ? ' Custo
     <div class="form-card">
       <form class="form" id="contact_form" action={withBase('/api/inquiry')} method="post" data-form="product_inquiry" novalidate>
         <Honeypot id="hp-inquiry" />
-        <div class="prefill"><Img name={p.image} alt="" sizes="48px" widths={[400]} /><div><span class="muted">About</span><br /><strong>{p.title}</strong></div></div>
+        <div class="prefill">
+          {refreshed ? <img src={withBase('/images/refreshed-bedroom-set.jpg')} alt="" data-decorative="inquiry-prefill" width="48" height="48" decoding="async" />
+            : p.image?.startsWith('catalog/') ? <CatalogImg file={p.image} alt="" decorative="inquiry-prefill" width={p.image_w} height={p.image_h} sizes="48px" />
+            : p.image ? <Img name={p.image} alt="" decorative="inquiry-prefill" sizes="48px" widths={[400]} /> : null}
+          <div><span class="muted">About</span><br /><strong>{p.title}</strong></div>
+        </div>
         <input type="hidden" name="product_title" value={p.title} /><input type="hidden" name="product_handle" value={p.handle} /><input type="hidden" name="form_id" value="contact_form" />
         <div class="field"><label for="f-name">Name</label><input class="input" id="f-name" name="name" autocomplete="name" /></div>
         <div class="field"><label for="f-email">Email</label><input class="input" id="f-email" name="email" type="email" autocomplete="email" required aria-describedby="f-email-err" /><span class="field__error" id="f-email-err" hidden>Enter an email so we can reply, like name@example.com.</span></div>
@@ -121,12 +183,12 @@ const seoSofa = /\bcouch(?:es)?\b/i.test(`${p.title} ${p.type || ''}`) ? ' Custo
   </div>
 </section>
 
-<section class="section" aria-labelledby="rel-h">
+{rel.length > 0 && <section class="section" aria-labelledby="rel-h">
   <div class="wrap">
-    <div class="section-head section-head--row" data-reveal><div><span class="eyebrow">{p.vendor}</span><h2 id="rel-h">{isBench ? 'More benches' : `More ${home.label.toLowerCase()}`}</h2></div><a class="textlink" href={withBase(`/collections/${home.handle}`)}>{isBench ? 'All dining benches' : `All ${home.label.toLowerCase()}`} <span class="arrow" aria-hidden="true">→</span></a></div>
+    <div class="section-head section-head--row" data-reveal><div><span class="eyebrow">{p.vendor}</span><h2 id="rel-h">{isBench ? 'More benches' : `More ${(home.label || 'pieces').toLowerCase()}`}</h2></div>{home.handle && <a class="textlink" href={withBase(`/collections/${home.handle}`)}>{isBench ? 'All dining benches' : `All ${home.label.toLowerCase()}`} <span class="arrow" aria-hidden="true">→</span></a>}</div>
     <ul class="pgrid pgrid--4" role="list">{rel.map((r, i) => <li data-reveal style={`--i:${i}`}><ProductCard p={r} /></li>)}</ul>
   </div>
-</section>
+</section>}
 <Builders highlight={p.vendor} />
 <Reviews count={3} />
 <Promise />

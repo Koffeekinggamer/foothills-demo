@@ -21,8 +21,8 @@ Requires Node `>=22.23.4`. Internal links go through `import.meta.env.BASE_URL` 
 | `/pages/book` | `src/pages/pages/book.astro` (two-step flow: Cabinetry or Furniture, then a person; each person has a click-to-load calendar facade) |
 | `/pages/our-team` | `src/pages/pages/our-team.astro` (live roster from foothillsamishfurniture.com/pages/our-team) |
 | `/collections` | `src/pages/collections/index.astro` (rooms index) |
-| `/collections/<handle>` (50: 5 rooms + 42 sub-collections + hardwood, Smith Brothers, and Amish upholstery) | `src/pages/collections/[handle].astro` (generic template: category chips, Category/Builder/Wood/Room facets, instant search; a small real sample per collection) |
-| `/products/<handle>` (355 sample products) | `src/pages/products/[handle].astro` (Product JSON-LD from `src/data/ld.ts`) |
+| `/collections/<handle>` (51: 5 rooms, their sub collections, hardwood, Smith Brothers, Amish upholstery, and McKinley) | `src/pages/collections/[handle].astro` |
+| `/products/<handle>` (1,970 published products) | `src/pages/products/[handle].astro` (Product JSON-LD from `src/data/ld.ts`) |
 | `/pages/cabinetry-page` | `src/pages/pages/cabinetry-page.astro` (Landrum + Charleston, series, team) |
 | `/pages/december-sale` | `src/pages/pages/december-sale.astro` (20% off storewide through December 31, 2026; SaleEvent JSON-LD) |
 | `/pages/<handle>` (story, why, services, craftsmanship, reviews, careers, customize, species, finishes, hardware, upholstery, poly colors, live edge, FAQ, shipping, financing, care, policies, privacy, terms, six Landrum pages, Greenville/Spartanburg/Asheville) | `src/pages/pages/[handle].astro` driven by `src/data/pagecfg.ts`, `src/data/pages.json` and `src/data/local.ts` |
@@ -40,7 +40,7 @@ Contact and product-inquiry forms are inert in the demo (they validate and push 
 Podium Webchat loads on every page, including the demo, from `connect.podium.com/widget.js` (`defer`, never auto-open). Text buttons open the bubble and fall back to `sms:` if the widget is blocked. On small screens the bubble sits above the action bar. The stand-in “Text us” button hides once the real bubble is on the page.
 
 ## Data
-- `src/data/benches.json`: built from the Shopify capture (`foothills-migration/raw/prod_*.json`). The collection contains Bench products tagged Dining Room. Wood comes from "Pictured in …" in the description.
+- `src/data/catalog.json`: full published catalog from the live storefront JSON. Photos are in `public/catalog/`. See `CUTOVER.md`. `src/data/benches.json` is the older bench extract and is not read at build time.
 - `src/data/site.ts`: address, phone, hours (America/New_York), reviews (verbatim from /pages/reviews-testimonials) and builder notes (from product copy).
 - `src/data/team.ts`: names, titles, bios and photographs taken from the live Our Team page on 2026-11-17. Nothing is invented. Photos are 4:5 crops of the official portraits, optimized to JPEG sources; Astro/sharp emits AVIF and WebP srcsets at build time.
 - Trust copy comes from the captured pages: shipping-delivery, our-policies (warranty), and our-story (Judson & Pat; "real people, not a phone tree").
@@ -58,7 +58,7 @@ Selected shots from `/workspace/foothills-demo-photos/` (March 2026 web-size fra
 Slots sit where they live today: `lptm.js` and Omnisend in `<head>`, the GTM `<noscript>` at the start of `<body>`, and the load-deferred GTM, Meta Pixel and NEXSTAR at the end of `<body>`. They render only when `PUBLIC_SITE_MODE=production` or `PUBLIC_ENABLE_LIVE_TAGS=true`. The GitHub Pages build leaves that unset, so the demo stays `noindex,nofollow` and does not load those tags. Podium Webchat is separate: it loads on the demo and in production, and never auto-opens. See `CUTOVER.md`.
 
 ## Tools
-- `tools/build_catalog.py`: read-only fetch of public collection `products.json` → `src/data/catalog.json` + `src/assets/products/*.jpg` (8 per sub-collection, 24 per room)
+- `tools/build-catalog.mjs` (or `python3 tools/build_catalog.py`): read only refresh of the full catalog from public `products.json` and collection JSON, while Shopify is still up
 - `tools/build_pages.py`: captured live page HTML → `src/data/pages.json`
 - `tools/linkcheck.py`: internal links, noindex on every page, no live external scripts
 - `tools/shoot.cjs`: screenshots at 390 and 1440 → `screens/`

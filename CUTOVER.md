@@ -64,29 +64,34 @@ Edit `src/data/booking.ts` only. Paste each person’s Google Calendar **iframe*
 
 ## Catalog: what is in the repo
 
-| | In the repo | Live Shopify (Dec 11, 2026 audit) |
+Snapshot taken 14 Dec 2026 from the public storefront JSON (`/products.json`, `/collections.json`, `/collections/<handle>/products.json`). Read only. Re run it once more before cutover, while Shopify is still up:
+
+```
+node tools/build-catalog.mjs
+```
+
+`python3 tools/build_catalog.py` calls the same script. After Shopify is turned off, the script cannot run. The committed `src/data/catalog.json` and `public/catalog/*.webp` files are the catalog.
+
+| | In the repo | Live public JSON (14 Dec 2026) |
 |---|---|---|
-| Collections | 47 | 52 |
-| Product records in `catalog.json` | 318 (a sample: 8 per sub-collection, 24 per room) | 1,973 |
-| Dining benches in `benches.json` | 37 | included in the 1,973 |
-| Product pages built | 355 | 1,973 |
+| Collection pages | 51 | 52 collections on `/collections.json` |
+| Product records in `catalog.json` | 1,970 | 1,973 from `/products.json` |
+| Product pages built | 1,970 | 1,973 published products |
+| Image alt text | 1,970 generated, 0 from Shopify | product image `alt` was empty on every published product |
 
-`tools/build_catalog.py` refreshes that **sample** from public `products.json` while Shopify is still up. It does not import the full catalog. After Shopify is turned off, that script cannot run.
+The 3 product gap is the appointment products. They stay redirects, not pages: `/products/appointment` and `/collections/appointment` go to `/pages/book`, and the two cabinetry appointment products go to `/pages/book#cabinetry`. The product sitemap had no other URL without a page.
 
-Four furniture collections are not in the demo at all:
+`collections.json` `products_count` is higher than the product list for 45 collections (for example hardwood 2,154 vs 1,592 returned). Paging `/collections/<handle>/products.json` ends before that count, and a different sort returns the same rows. Those extra rows are not in `/products.json` and not in the product sitemap. McKinley Upholstery is the sharp case: `products_count` is 311, and the live collection page says there are no products. The page exists here with an empty grid. The visible lists match the 11 Dec audit counts.
 
-- `/collections/smith-brothers-upholstery`
-- `/collections/amish-hardwood-furniture`
-- `/collections/amish-upholstery`
-- `/collections/mckinley-upholstery`
+Product photos are WebP files in `public/catalog/` (about 960px, plus a 480px file when the photo is wide enough), about 109 MB. The site does not hotlink `cdn.shopify.com`. Git LFS is not used, because a Cloudflare Pages build from git would keep LFS pointer files and the photos would 404. One featured image per product matches the page (product photo, plus the existing room photos).
 
-`/collections/appointment` is the fifth live collection missing as a page. It redirects to `/pages/book` on purpose.
+Alt text is generated from the product name and only the material, finish, or view the product data supports. Shopify did not publish a meaningful image alt on this import. Collection heroes keep their alt text, including McKinley, whose hero is a showroom couch photo because the collection has no image of its own.
 
 ## Still needs Judson before cutover
 
 1. **Who owns Google Ads conversion id `AW-10948671743`.** It is in the live GTM container. The connected Ads account `1653772856` uses different conversion ids. Do not edit the GTM container until that owner is confirmed. Same question for GA4 `G-ETJNE4J4YG`.
 2. **Real Google Calendar Appointment Schedule URLs** for Lexi Wertheim, Savannah Russel, Kyra Yoder, and (if not reusing MillerBilt) Michael Holladay and Lauren Manzin. File: `src/data/booking.ts`.
 3. **Form delivery.** `RESEND_API_KEY`, `LEAD_FROM_EMAIL`, and `OMNISEND_API_KEY` in Cloudflare Pages. Confirm `travis@foothillsamish.com` is still the inbox.
-4. **Full product export** if the live catalog should be on the new site. The repo has 355 product pages, not 1,973. The four collections above are absent too.
+4. **Final catalog refresh.** Run `node tools/build-catalog.mjs` once more before Shopify is turned off. The snapshot in git is from 14 Dec 2026.
 
 Also not in this repo, and not safe to guess: Cloudflare Bulk Redirects for the other hostnames, a dedicated `/pages/december-sale` page (promotions currently redirect to the existing sale page), and any SMS vendor.

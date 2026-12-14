@@ -17,7 +17,7 @@ const headOmni = PRODUCTION
 
 const bodyStart = PRODUCTION
   ? `<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${TAGS.gtm}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
-<noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=${TAGS.metaPixel}&amp;ev=PageView&amp;noscript=1" /></noscript>`
+<noscript><img height="1" width="1" style="display:none" alt="" data-decorative="tracking-pixel" src="https://www.facebook.com/tr?id=${TAGS.metaPixel}&amp;ev=PageView&amp;noscript=1" /></noscript>`
   : `<!-- GTM noscript and Meta noscript pixel are off until the production cutover flag is set. -->`;
 
 const popup = PRODUCTION && !onSearch

@@ -11,8 +11,9 @@ import TrustStrip from '../../components/TrustStrip.astro';
 import { SITE } from '../../data/site';
 import { withBase } from '../../data/url';
 import { COLLECTIONS, COLLECTION, items as itemsOf, woodLabel, type Coll } from '../../data/catalog';
+import { claimsAmish } from '../../data/origin.mjs';
 import { productLd } from '../../data/ld';
-import { builtImageSrcs, onThisSite } from '../../data/media';
+import { onThisSite } from '../../data/media';
 import { heroFor } from '../../data/collhero';
 import { strip, lede as ledeOf, cleanHtml } from '../../data/text';
 
@@ -27,7 +28,10 @@ const subIndex = parent ? (parent.children ?? []).indexOf(c.handle) : 0;
 const [heroImg, heroAlt] = heroFor(c.handle, c.parent, subIndex);
 const noun = isBenches ? 'benches' : 'pieces';
 const title = isBenches ? COLLECTION.title : c.title;
-const lede = isBenches ? COLLECTION.lede : ledeOf(c.description) || `${c.title}, handcrafted by Amish workshops and built to order in your choice of wood and finish.`;
+const collAmish = claimsAmish([c.title, c.label, c.description]);
+const lede = isBenches ? COLLECTION.lede : ledeOf(c.description) || (collAmish
+  ? `${c.title}, handcrafted by Amish workshops and built to order in your choice of wood and finish.`
+  : `${c.title}. Built to order. See this collection at our Landrum showroom.`);
 const label = (h: string | undefined) => (h && COLLECTIONS[h] ? COLLECTIONS[h].label : '');
 
 function counts(get: (p: typeof items[number]) => string[]) {
@@ -46,21 +50,23 @@ const allFacets = [
 const facets = isBenches ? allFacets : allFacets.filter((f) => f.opts.length > 1);
 const keys = facets.map((f) => f.key).join(',');
 const sample = items.length < c.total;
-const shots = await builtImageSrcs(items.map((p) => p.image));
+const shotFor = (image: string) => image?.startsWith('catalog/') ? onThisSite(withBase('/' + image), Astro.site) : undefined;
 const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, url: `${SITE.origin}/collections/${c.handle}`,
-  mainEntity: { '@type': 'ItemList', numberOfItems: items.length, itemListElement: items.map((p, i) => ({ '@type': 'ListItem', position: i + 1, item: productLd(p, onThisSite(shots[i], Astro.site)) })) } };
+  mainEntity: { '@type': 'ItemList', numberOfItems: items.length, itemListElement: items.map((p, i) => ({ '@type': 'ListItem', position: i + 1, item: productLd(p, shotFor(p.image)) })) } };
 const crumbList = [{ name: 'Home', path: '/' }, ...(parent ? [{ name: parent.label, path: `/collections/${parent.handle}` }] : []), { name: parent ? c.label : title, path: `/collections/${c.handle}` }];
 const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbList.map((x, i) => ({ '@type': 'ListItem', position: i + 1, name: x.name, item: SITE.origin + x.path })) };
 const desc = isBenches ? '' : cleanHtml(c.description, 6);
 const baseMetaDesc = isBenches
   ? 'Amish dining benches in solid hardwood and reclaimed barnwood: trestle, storage and backed benches built to order to match your table. Landrum, SC showroom.'
-  : `${lede.slice(0, 120).replace(/\s+\S*$/, '')}. Built to order by Amish workshops. See them at our Landrum, SC showroom.`.replace('..', '.');
+  : (collAmish
+    ? `${lede.slice(0, 120).replace(/\s+\S*$/, '')}. Built to order by Amish workshops. See them at our Landrum, SC showroom.`
+    : `${lede.slice(0, 140).replace(/\s+\S*$/, '')}. See them at our Landrum, SC showroom.`).replace('..', '.');
 const metaDesc = /\bcouch(?:es)?\b/i.test(`${title} ${baseMetaDesc}`) && !/\bsofas?\b/i.test(baseMetaDesc)
   ? `${baseMetaDesc} Custom couches and sofas in fabric and leather.`
   : baseMetaDesc;
 const help = isBenches
-  ? { h: 'Matching a bench to your table?', p: 'We only show a small portion of what we offer in-store on our website. Bring your table length and finish, or a photo. We’ll match wood, stain and size in the showroom, and most benches are built to order.' }
-  : { h: `Don’t see the one you have in mind?`, p: `We only show a small portion of what we offer in-store on our website. Most pieces can be built in another wood, stain or size, and we can order from every builder’s full catalog. Bring a photo or a measurement.` };
+  ? { h: 'Matching a bench to your table?', p: 'These are the dining benches we publish. Bring your table length and finish, or a photo. We will match wood, stain, and size in the showroom, and most benches are built to order.' }
+  : { h: 'Don’t see the one you have in mind?', p: 'This page lists the pieces we publish in this collection. Most can be built in another wood, stain, or size, and we can order from a builder’s full catalog. Bring a photo or a measurement.' };
 ---
 <Base title={`${title} | Foothills Amish Furniture`} description={metaDesc} path={`/collections/${c.handle}`} nav={isBenches ? 'Benches' : (parent ? room.label : '')} bodyClass="page-collection" lcp={{ name: heroImg, sizes: '(min-width:1024px) 560px, 100vw', widths: [400, 800, 1200] }} jsonld={[ld, crumbs]}>
 <div class="wrap">
@@ -116,7 +122,7 @@ const help = isBenches
           </li>
         ))}
       </ul>
-      <div class="empty" data-empty hidden>
+      <div class="empty" data-empty hidden={items.length > 0}>
         <h2 class="h3">{isBenches ? 'No benches match that yet' : 'Nothing here matches that yet'}</h2>
         <p class="muted">{isBenches ? 'Most of our benches can be built in any wood and size. Tell us what you have in mind.' : 'Most pieces can be built in any wood, finish and size, and we can order from each builder’s full catalog. Tell us what you have in mind.'}</p>
         <div class="btn-row"><button class="btn btn--secondary" type="button" data-clear>Clear search &amp; filters</button><a class="btn" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="collection_empty">Call {SITE.telDisplay}</a></div>
