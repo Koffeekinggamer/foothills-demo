@@ -17,7 +17,7 @@ Requires Node `>=22.23.4`. Internal links go through `import.meta.env.BASE_URL` 
 | `/` | `src/pages/index.astro` |
 | `/collections/dining-benches` | `src/pages/collections/[handle].astro` (filters: builder, wood, room, plus instant search in `public/collection.js`) |
 | `/products/<handle>` (37 benches) | `src/pages/products/[handle].astro` ("Request info on this piece" leads to the short form `#contact_form`) |
-| `/pages/contact-us` | `src/pages/pages/contact-us.astro` (hours, today's status, map facade, DIRECTIONS, form `#contact-us-page`) |
+| `/pages/contact-us` | `src/pages/pages/contact-us.astro` (hours, today's status, map facade, Directions, form `#contact-us-page`) |
 | `/pages/book` | `src/pages/pages/book.astro` (two-step flow: Cabinetry or Furniture, then a person; each person has a click-to-load calendar facade) |
 | `/pages/our-team` | `src/pages/pages/our-team.astro` (live roster from foothillsamishfurniture.com/pages/our-team) |
 | `/collections` | `src/pages/collections/index.astro` (rooms index) |

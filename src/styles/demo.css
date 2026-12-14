@@ -165,12 +165,14 @@ ul.truststrip { list-style: none; margin: 0; padding: var(--sp-5) 0; display: gr
   .page-home .hero__actions .btn { flex: 1 1 auto; width: 100%; }
 }
 /* Room photos cover a 3/2 frame. White cutouts keep a 3% margin. */
-.pcard__media { aspect-ratio: 3 / 2; padding: 3%; }
+.pcard__media { position: relative; aspect-ratio: 3 / 2; padding: 3%; }
 .pcard__media--room,
 .pcard__media:has(img.is-lifestyle) { padding: 0; }
 .pcard__media--room img,
 .pcard__media:has(img.is-lifestyle) img { object-fit: cover; mix-blend-mode: normal; }
-.page-product .gallery__main { aspect-ratio: 3 / 2; padding: 3%; }
+.page-product .gallery__main { position: relative; aspect-ratio: 3 / 2; padding: 3%; }
+.pcard__media:not(.pcard__media--room) img,
+.page-product .gallery__main:not(.is-room) img { position: absolute; inset: 3%; width: 94%; height: 94%; object-fit: contain; }
 .page-product .gallery__main.is-room,
 .page-product .gallery__main:has(img.is-lifestyle) { padding: 0; }
 .page-product .gallery__main.is-room img,

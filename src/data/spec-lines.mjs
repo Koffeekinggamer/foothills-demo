@@ -15,7 +15,10 @@ function separateGluedFractions(text) {
 
 function stripNoise(text) {
   return text
+    .replace(/\(\s*SKU[^)]*\)/gi, ' ')
     .replace(/\bSKU\s*[:#]?\s*[A-Z0-9][A-Z0-9-]*/gi, ' ')
+    .replace(/\(\s*\)/g, ' ')
+    .replace(/\bDimensions\s*&\s*Options\s*:?/gi, ' ')
     .replace(/\bItem\s*Code\s*:\s*\S+/gi, ' ')
     .replace(/\|\s*[A-Z]{1,3}-\d+\b/g, ' ')
     .replace(/\bFC\s*\d+\b/gi, ' ')
@@ -27,6 +30,7 @@ function stripNoise(text) {
 
 export function isSpecText(text) {
   return /\d+(?:\.\d+|\s+\d+\/\d+)?\s*["”″]\s*(W|D|H|x|×|Long|L\b)/i.test(text)
+    || /\d+(?:\.\d+|\s+\d+\/\d+)?\s*["”″]\s*[x×]\s*\d/i.test(text)
     || /^(Available|Pictured|SKU)/i.test(text.trim())
     || /\b(SKU|Item Code)\b/i.test(text);
 }
@@ -135,6 +139,20 @@ function compactSizes(text, taken) {
   });
 }
 
+function pairSizes(text, taken) {
+  const pair = new RegExp(String.raw`(${NUM})\s*["”″]\s*[x×]\s*(${NUM})\s*["”″]`, 'gi');
+  const found = [];
+  for (const match of text.matchAll(pair)) {
+    const start = match.index;
+    const end = start + match[0].length;
+    if (overlaps(taken, start, end)) continue;
+    const left = match[1].replace(/\s+/g, ' ').trim();
+    const right = match[2].replace(/\s+/g, ' ').trim();
+    found.push({ start, end, formatted: `${left}" × ${right}"` });
+  }
+  return found;
+}
+
 function lengths(text, taken) {
   const found = [];
   for (const match of text.matchAll(LENGTH)) {
@@ -202,6 +220,23 @@ function notesFrom(text, wood, stain) {
   return notes;
 }
 
+function foldChoice(notes, wood) {
+  if (!/^(your choice|choice of wood)$/i.test(String(wood || '').trim())) return { notes, shown: '' };
+  const woods = [];
+  const stains = [];
+  const rest = [];
+  for (const note of notes) {
+    const woodLine = note.match(/^Wood:\s*(.+)$/i);
+    const stainLine = note.match(/^Stain:\s*(.+)$/i);
+    if (woodLine) woods.push(woodLine[1].trim());
+    else if (stainLine) {
+      const name = stainLine[1].trim();
+      stains.push(/stain$/i.test(name) ? name : `${name} stain`);
+    } else rest.push(note);
+  }
+  return { notes: rest, shown: [...woods, ...stains].join(', ') };
+}
+
 function dedupe(items) {
   const seen = new Set();
   const out = [];
@@ -231,14 +266,16 @@ export function presentSpecs({ dims = '', paras = [], wood = '', stain = '' } = 
     const text = stripNoise(separateGluedFractions(blob));
     const taken = wordSizes(text);
     taken.push(...compactSizes(text, taken));
+    taken.push(...pairSizes(text, taken));
     taken.push(...lengths(text, taken));
     taken.sort((a, b) => a.start - b.start);
     for (const size of taken) sizes.push(size.formatted);
     const cleared = blankOut(text, taken).replace(/\s+/g, ' ').trim();
     const parsed = notesFrom(cleared, wood, stain);
     notes.push(...parsed);
-    const alreadyHandled = /sku|item code|^pictured in\b|^wood\s*:|^stain\s*:/i.test(cleared);
-    if (!taken.length && !parsed.length && cleared && cleared.length <= 80 && !alreadyHandled) notes.push(cleared);
+    const alreadyHandled = /sku|item code|dimensions\s*&\s*options|^pictured in\b|^wood\s*:|^stain\s*:/i.test(cleared);
+    if (!taken.length && !parsed.length && cleared && cleared.length <= 80 && !alreadyHandled && /[A-Za-z0-9]/.test(cleared)) notes.push(cleared);
   }
-  return { sizes: dedupe(sizes), notes: dedupe(notes) };
+  const folded = foldChoice(dedupe(notes), wood);
+  return { sizes: dedupe(sizes), notes: folded.notes, shown: folded.shown };
 }

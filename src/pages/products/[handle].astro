@@ -142,7 +142,7 @@ const lcp = refreshed
       <p class="pdp__note">{madeNote}</p>
       <dl class="specs">
         <div><dt>Builder</dt><dd>{p.vendor}</dd></div>
-        <div><dt>{material ? 'Material' : 'Wood (shown)'}</dt><dd>{woodLabel(p.wood)}</dd></div>
+        <div><dt>{material ? 'Material' : 'Wood (shown)'}</dt><dd>{spec.shown || woodLabel(p.wood)}</dd></div>
         {spec.sizes.length > 0 && <div><dt>{isBench ? 'Sizes' : 'Dimensions'}</dt><dd><ul class="spec-list">{spec.sizes.map((line) => <li class="tnum">{line}</li>)}</ul></dd></div>}
         {p.rooms.length > 0 && <div><dt>Rooms</dt><dd>{p.rooms.join(', ')}</dd></div>}
         {spec.notes.length > 0 && <div><dt>Details</dt><dd><ul class="spec-list">{spec.notes.map((line) => <li>{line}</li>)}</ul></dd></div>}

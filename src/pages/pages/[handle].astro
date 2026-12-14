@@ -73,7 +73,7 @@ const localSecs = sections;
       <div><span class="eyebrow eyebrow--rule">{eyebrow ?? 'Landrum, South Carolina'}</span><h1>{h1}</h1>
         {lede && <p class="lede">{lede}</p>}
         <p class="hero__meta"><OpenStatus />{city && <span>{city.drive}</span>}</p>
-        <div class="btn-row" style="margin-top:var(--sp-5)"><a class="btn btn--caps" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="lseo_hero">DIRECTIONS</a><a class="btn btn--caps btn--secondary" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="lseo_hero">Call {SITE.telDisplay}</a></div></div>
+        <div class="btn-row" style="margin-top:var(--sp-5)"><a class="btn btn--caps" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="lseo_hero">Directions</a><a class="btn btn--caps btn--secondary" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="lseo_hero">Call {SITE.telDisplay}</a></div></div>
       {cfg.hero && <div class="split__media split__media--room"><Img name={cfg.hero[0]} alt={cfg.hero[1]} sizes="(min-width:1024px) 600px, 100vw" widths={[400, 800, 1200]} eager /></div>}
     </header>
   </div>
@@ -98,7 +98,7 @@ const localSecs = sections;
             <div><dt>Phone</dt><dd><a class="link tnum" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="lseo_card">{SITE.telDisplay}</a></dd></div>
           </dl>
           <a class="btn btn--caps btn--block" href={SITE.book} data-track="book_appointment_click" data-cta-location="lseo_card">Book an in-store appointment</a>
-          <a class="btn btn--caps btn--secondary btn--block" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="lseo_card">DIRECTIONS</a>
+          <a class="btn btn--caps btn--secondary btn--block" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="lseo_card">Directions</a>
         </div>
       </aside>
     </div>

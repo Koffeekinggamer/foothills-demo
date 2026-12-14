@@ -27,18 +27,21 @@ test('sizes become a list, SKUs drop, and wood or stain drops only when a spec r
   const raw = 'Nightstand | T-011 Dimensions: 29.75" H x 26.5" W x 16.75" D • 2 Drawers • Wood: Brown Maple • Stain: Sandstone';
   const open = presentSpecs({ dims: raw, paras: [raw], wood: 'Choice of wood', stain: '' });
   assert.deepEqual(open.sizes, ['29.75" high × 26.5" wide × 16.75" deep']);
-  assert.deepEqual(open.notes, ['2 Drawers', 'Wood: Brown Maple', 'Stain: Sandstone']);
+  assert.deepEqual(open.notes, ['2 Drawers']);
+  assert.equal(open.shown, 'Brown Maple, Sandstone stain');
+  assert.equal(JSON.stringify(open.notes).includes('Wood:'), false);
   assert.equal(JSON.stringify(open).includes('T-011'), false);
 
   const shown = presentSpecs({ dims: raw, paras: [], wood: 'Brown Maple', stain: 'Sandstone' });
   assert.deepEqual(shown.sizes, ['29.75" high × 26.5" wide × 16.75" deep']);
   assert.deepEqual(shown.notes, ['2 Drawers']);
+  assert.equal(shown.shown, '');
 });
 
 test('spec text never grows a size, a wood, or a stain that was not written', () => {
-  assert.deepEqual(presentSpecs({ dims: 'SKU: WB-2044', paras: ['Item Code: W-06'] }), { sizes: [], notes: [] });
-  assert.deepEqual(presentSpecs({ dims: '', paras: ['Call or visit the showroom for details.'] }), { sizes: [], notes: [] });
-  assert.deepEqual(presentSpecs({ dims: '', paras: ['Pictured in Oak'], wood: 'Oak' }), { sizes: [], notes: [] });
+  assert.deepEqual(presentSpecs({ dims: 'SKU: WB-2044', paras: ['Item Code: W-06'] }), { sizes: [], notes: [], shown: '' });
+  assert.deepEqual(presentSpecs({ dims: '', paras: ['Call or visit the showroom for details.'] }), { sizes: [], notes: [], shown: '' });
+  assert.deepEqual(presentSpecs({ dims: '', paras: ['Pictured in Oak'], wood: 'Oak' }), { sizes: [], notes: [], shown: '' });
   const bottoms = presentSpecs({ dims: '1/2" Drawer Bottoms for Extra Support', paras: [] });
   assert.deepEqual(bottoms.sizes, []);
   assert.deepEqual(bottoms.notes, ['1/2" Drawer Bottoms for Extra Support']);
@@ -83,7 +86,30 @@ test('extra sizes stay labeled and a pictured stain survives when the wood row a
   ]);
 
   const available = presentSpecs({ dims: '', paras: ['Available in Low or High footboard'] });
-  assert.deepEqual(available, { sizes: [], notes: ['Available in Low or High footboard'] });
+  assert.deepEqual(available, { sizes: [], notes: ['Available in Low or High footboard'], shown: '' });
+});
+
+test('Edinburgh sizes keep the inch pairs and drop the SKU parentheses', () => {
+  const table = presentSpecs({
+    dims: 'Dimensions & Options:',
+    paras: ['42" x 42" (SKU #153-4242) 42" x 60" (SKU #153-4260) 42" x 72" (SKU #153-4272)'],
+    wood: 'Reclaimed Barnwood',
+  });
+  assert.deepEqual(table.sizes, ['42" × 42"', '42" × 60"', '42" × 72"']);
+  assert.deepEqual(table.notes, []);
+  assert.equal(table.shown, '');
+  assert.equal(JSON.stringify(table).includes('SKU'), false);
+  assert.equal(JSON.stringify(table).includes('('), false);
+  assert.equal(/dimensions/i.test(JSON.stringify(table)), false);
+
+  const chair = presentSpecs({
+    dims: 'Dimensions & Options:',
+    paras: ['SKU #240-ESC 19.5" W x 22" D x 41.75" H'],
+    wood: 'Reclaimed Barnwood',
+  });
+  assert.deepEqual(chair.sizes, ['19.5" wide × 22" deep × 41.75" high']);
+  assert.deepEqual(chair.notes, []);
+  assert.equal(JSON.stringify(chair).includes('('), false);
 });
 
 test('thumbnails and catalog cards do not ask the browser for the 960 image', () => {
@@ -140,7 +166,9 @@ test('podium loads from a click, and the GTM text triggers stay in the markup', 
   assert.match(site, /connect\.podium\.com\/widget\.js/);
   assert.equal(/auto-?open/i.test(site), false);
   assert.match(home, /View furniture/);
-  assert.match(contact, />DIRECTIONS</);
+  assert.match(contact, />Directions</);
+  assert.equal(contact.includes('>DIRECTIONS<'), false);
+  assert.equal(base.includes('u-caps'), false);
   assert.match(contact, /id="contact-us-page"/);
   const product = readFileSync(new URL('src/pages/products/[handle].astro', root), 'utf8');
   assert.match(product, /id="contact_form"/);

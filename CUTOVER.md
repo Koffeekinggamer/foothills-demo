@@ -23,7 +23,7 @@ Tag order matches the live theme: Launchpad and Omnisend in `<head>`, GTM `<nosc
 
 `dataLayer` events already on the pages: `click_to_call`, `book_appointment_click`, `directions_click`. `form_submit` fires only after the API returns 200. `generate_lead` fires for the contact page and product inquiry only (not the review form, not the newsletter).
 
-GTM text triggers that stay in the markup: tile text “View furniture”, directions links whose visible label is `DIRECTIONS` and whose URL starts with `https://maps.google.com/`, form ids `contact-us-page` and `contact_form`, path `/pages/contact-us`.
+GTM text triggers that stay in the markup: tile text “View furniture”, directions links whose visible label is `Directions` and whose URL starts with `https://maps.google.com/`, form ids `contact-us-page` and `contact_form`, path `/pages/contact-us`.
 
 ## Forms (Cloudflare Pages Functions)
 

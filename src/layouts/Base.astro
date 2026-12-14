@@ -213,7 +213,7 @@ const ld = [organization, website, store, ...jsonld];
       </div>
       <div><h2>Visit</h2><address>{SITE.street}<br />{SITE.city}, {SITE.region} {SITE.zip}</address>
         <p style="margin-top:var(--sp-3)"><a class="tnum" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="footer">{SITE.telDisplay}</a></p>
-        <p style="margin-top:var(--sp-2)"><a class="u-caps" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="footer">DIRECTIONS</a></p></div>
+        <p style="margin-top:var(--sp-2)"><a class="footer__directions" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="footer">Directions</a></p></div>
       <div><h2>Hours</h2><p>Monday through Saturday<br />10 a.m. to 5 p.m.</p><p class="muted" style="margin-top:var(--sp-2)">Sunday closed</p></div>
       <div class="footer__signup">
         <form class="signup" id="newsletter" action={withBase('/api/newsletter')} method="post" data-form="email_signup">
