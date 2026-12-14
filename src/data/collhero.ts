@@ -59,6 +59,7 @@ export const HERO: Record<string, [string, string]> = {
   'reclaimed-wood-dining-furniture': ['coll-reclaimed-wood-dining-furniture', 'A reclaimed wood dining table with a plank top and turned legs'],
   'rockers-gliders': ['coll-rockers-gliders', 'A brown leather glider recliner with the footrest raised'],
   'smith-brothers-upholstery': ['coll-smith-brothers-upholstery', 'A Smith Brothers sectional in beige fabric with patterned throw pillows'],
+  'mckinley-upholstery': ['coll-mckinley-upholstery', 'A grey couch with throw pillows beside a solid wood end table in the showroom'],
   'sofas-loveseats': ['coll-sofas-loveseats', 'A blue sectional sofa with a round leather ottoman'],
 };
 

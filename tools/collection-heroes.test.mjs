@@ -60,13 +60,14 @@ const VISIBLE = {
   "reclaimed-wood-dining-furniture": 133,
   "rockers-gliders": 17,
   "smith-brothers-upholstery": 247,
-  "sofas-loveseats": 45
+  "sofas-loveseats": 45,
+  "mckinley-upholstery": 0
 };
 
 test('each collection has its own hero image, alt text, and visible product count', () => {
   const cols = catalog.collections;
-  assert.equal(Object.keys(cols).length, 50);
-  assert.equal(heroes.size, 50);
+  assert.equal(Object.keys(cols).length, 51);
+  assert.equal(heroes.size, 51);
   assert.equal(heroSrc.includes('% pool'), false);
   const seen = new Map();
   for (const [handle, c] of Object.entries(cols)) {
@@ -91,14 +92,19 @@ test('each collection has its own hero image, alt text, and visible product coun
   for (const h of ['amish-hardwood-furniture', 'smith-brothers-upholstery', 'amish-upholstery']) {
     assert.equal(cols[h].parent, null);
     assert.ok(cols[h].products.length >= 5, h);
-    assert.ok(cols[h].description.includes('<p>'), h);
+    assert.match(cols[h].description, /<p[\s>]/, h);
     for (const ph of cols[h].products) {
       const prod = catalog.products[ph];
       assert.ok(prod, ph);
-      const img = new URL('../src/assets/products/' + prod.image, import.meta.url);
+      const img = new URL('../public/' + prod.image, import.meta.url);
       assert.equal(existsSync(img), true, prod.image);
+      assert.ok(prod.alt && prod.alt.trim(), ph);
     }
   }
   assert.equal(cols.appointment, undefined);
-  assert.equal(cols['mckinley-upholstery'], undefined);
+  assert.equal(cols['mckinley-upholstery'].title, 'McKinley Upholstery');
+  assert.equal(cols['mckinley-upholstery'].total, 0);
+  assert.equal(cols['mckinley-upholstery'].products.length, 0);
+  assert.equal(cols['mckinley-upholstery'].parent, null);
+  assert.doesNotMatch(heroes.get('mckinley-upholstery')[1], /[\u2013\u2014-]/);
 });

@@ -24,7 +24,7 @@ const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 
         const [img, alt] = heroFor(r.handle, null);
         return (
           <li class="rooms-index__item" data-reveal style={`--i:${i % 3}`}>
-            <a class="rooms-index__media" href={withBase(`/collections/${r.handle}`)} tabindex="-1" aria-hidden="true"><Img name={img} alt="" sizes="(min-width:1024px) 400px, 100vw" widths={[400, 800]} eager={i < 1} /></a>
+            <a class="rooms-index__media" href={withBase(`/collections/${r.handle}`)} tabindex="-1" aria-hidden="true"><Img name={img} alt="" decorative="collection-index-card" sizes="(min-width:1024px) 400px, 100vw" widths={[400, 800]} eager={i < 1} /></a>
             <h2 class="h3"><a href={withBase(`/collections/${r.handle}`)}>{r.label}</a></h2>
             <ul role="list" class="rooms-index__subs">{r.subs.map((s) => <li><a href={withBase(`/collections/${s.handle}`)}>{s.label}</a></li>)}</ul>
             <a class="textlink" href={withBase(`/collections/${r.handle}`)}>Shop all {r.label.toLowerCase()} <span class="arrow" aria-hidden="true">→</span></a>
@@ -32,7 +32,7 @@ const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 
         );
       })}
       <li class="rooms-index__item" data-reveal style="--i:2">
-        <a class="rooms-index__media" href={withBase('/pages/live-edge-furniture')} tabindex="-1" aria-hidden="true"><Img name="tile-live-edge" alt="" sizes="(min-width:1024px) 400px, 100vw" widths={[400, 800]} /></a>
+        <a class="rooms-index__media" href={withBase('/pages/live-edge-furniture')} tabindex="-1" aria-hidden="true"><Img name="tile-live-edge" alt="" decorative="collection-index-card" sizes="(min-width:1024px) 400px, 100vw" widths={[400, 800]} /></a>
         <h2 class="h3"><a href={withBase('/pages/live-edge-furniture')}>Live edge</a></h2>
         <ul role="list" class="rooms-index__subs"><li><a href={withBase('/pages/live-edge-furniture')}>Live edge furniture</a></li><li><a href={withBase('/pages/rustic-wood-furniture-landrum-sc')}>Rustic wood furniture</a></li><li><a href={withBase('/pages/cabinetry-page')}>Custom cabinetry</a></li></ul>
         <a class="textlink" href={withBase('/pages/live-edge-furniture')}>See live edge <span class="arrow" aria-hidden="true">→</span></a>
@@ -48,7 +48,7 @@ const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 
         const [img] = heroFor(c.handle, null);
         return (
           <li class="rooms-index__item" data-reveal style={`--i:${i}`}>
-            <a class="rooms-index__media" href={withBase(`/collections/${c.handle}`)} tabindex="-1" aria-hidden="true"><Img name={img} alt="" sizes="(min-width:1024px) 400px, 100vw" widths={[400, 800]} /></a>
+            <a class="rooms-index__media" href={withBase(`/collections/${c.handle}`)} tabindex="-1" aria-hidden="true"><Img name={img} alt="" decorative="collection-index-card" sizes="(min-width:1024px) 400px, 100vw" widths={[400, 800]} /></a>
             <h3 class="h3"><a href={withBase(`/collections/${c.handle}`)}>{c.title}</a></h3>
             <p class="muted tnum" style="margin-top:var(--sp-2)">{c.total.toLocaleString('en-US')} pieces</p>
             <a class="textlink" href={withBase(`/collections/${c.handle}`)}>Shop {c.label.toLowerCase()} <span class="arrow" aria-hidden="true">→</span></a>

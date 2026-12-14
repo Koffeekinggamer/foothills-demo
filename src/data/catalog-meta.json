@@ -1,0 +1,253 @@
+{
+  "fetched_at": "2026-12-14T14:07:59.334Z",
+  "source": "https://foothillsamishfurniture.com",
+  "live_products": 1973,
+  "product_pages": 1970,
+  "collections": 51,
+  "alt_shopify": 0,
+  "alt_generated": 1970,
+  "images_missing": 0,
+  "image_bytes": 108821182,
+  "excluded": [
+    {
+      "handle": "60-minute-foothills-cabinetry-appointment",
+      "reason": "appointment redirect"
+    },
+    {
+      "handle": "mbc-60-minute-cabinetry-appointment",
+      "reason": "appointment redirect"
+    },
+    {
+      "handle": "appointment",
+      "reason": "appointment redirect"
+    }
+  ],
+  "gaps": [
+    {
+      "handle": "dining-sets",
+      "shopify_count": 84,
+      "fetched": 40
+    },
+    {
+      "handle": "dining-benches",
+      "shopify_count": 43,
+      "fetched": 37
+    },
+    {
+      "handle": "buffets",
+      "shopify_count": 84,
+      "fetched": 56
+    },
+    {
+      "handle": "dining-chairs",
+      "shopify_count": 453,
+      "fetched": 328
+    },
+    {
+      "handle": "hutches",
+      "shopify_count": 73,
+      "fetched": 32
+    },
+    {
+      "handle": "islands",
+      "shopify_count": 13,
+      "fetched": 4
+    },
+    {
+      "handle": "reclaimed-wood-dining-furniture",
+      "shopify_count": 162,
+      "fetched": 133
+    },
+    {
+      "handle": "dining-tables",
+      "shopify_count": 165,
+      "fetched": 88
+    },
+    {
+      "handle": "wine-cabinets",
+      "shopify_count": 18,
+      "fetched": 16
+    },
+    {
+      "handle": "amish-dining-room-furniture",
+      "shopify_count": 929,
+      "fetched": 593
+    },
+    {
+      "handle": "bedroom-sets",
+      "shopify_count": 38,
+      "fetched": 28
+    },
+    {
+      "handle": "bedroom-accent-furniture",
+      "shopify_count": 30,
+      "fetched": 26
+    },
+    {
+      "handle": "bedroom-armoires-wardrobes",
+      "shopify_count": 34,
+      "fetched": 24
+    },
+    {
+      "handle": "beds",
+      "shopify_count": 97,
+      "fetched": 57
+    },
+    {
+      "handle": "chest-of-drawers",
+      "shopify_count": 122,
+      "fetched": 83
+    },
+    {
+      "handle": "dressers",
+      "shopify_count": 78,
+      "fetched": 59
+    },
+    {
+      "handle": "nightstands",
+      "shopify_count": 104,
+      "fetched": 74
+    },
+    {
+      "handle": "amish-bedroom-furniture",
+      "shopify_count": 554,
+      "fetched": 399
+    },
+    {
+      "handle": "living-room-collections",
+      "shopify_count": 53,
+      "fetched": 40
+    },
+    {
+      "handle": "living-room-chairs-recliners",
+      "shopify_count": 256,
+      "fetched": 83
+    },
+    {
+      "handle": "chests-trunks",
+      "shopify_count": 12,
+      "fetched": 9
+    },
+    {
+      "handle": "curio-cabinets",
+      "shopify_count": 14,
+      "fetched": 13
+    },
+    {
+      "handle": "entertainment-centers",
+      "shopify_count": 24,
+      "fetched": 20
+    },
+    {
+      "handle": "living-room-accent-furniture",
+      "shopify_count": 117,
+      "fetched": 109
+    },
+    {
+      "handle": "occasional-tables",
+      "shopify_count": 143,
+      "fetched": 129
+    },
+    {
+      "handle": "ottomans",
+      "shopify_count": 169,
+      "fetched": 96
+    },
+    {
+      "handle": "rockers-gliders",
+      "shopify_count": 21,
+      "fetched": 17
+    },
+    {
+      "handle": "sofas-loveseats",
+      "shopify_count": 198,
+      "fetched": 45
+    },
+    {
+      "handle": "tv-stands-media-consoles",
+      "shopify_count": 84,
+      "fetched": 74
+    },
+    {
+      "handle": "living-room-furniture",
+      "shopify_count": 1081,
+      "fetched": 627
+    },
+    {
+      "handle": "office-furniture-collections",
+      "shopify_count": 21,
+      "fetched": 18
+    },
+    {
+      "handle": "bookcases-book-cabinets",
+      "shopify_count": 81,
+      "fetched": 68
+    },
+    {
+      "handle": "office-chairs",
+      "shopify_count": 37,
+      "fetched": 24
+    },
+    {
+      "handle": "credenzas",
+      "shopify_count": 32,
+      "fetched": 24
+    },
+    {
+      "handle": "desks",
+      "shopify_count": 94,
+      "fetched": 81
+    },
+    {
+      "handle": "file-cabinets",
+      "shopify_count": 31,
+      "fetched": 28
+    },
+    {
+      "handle": "office-hutches",
+      "shopify_count": 12,
+      "fetched": 10
+    },
+    {
+      "handle": "amish-office-furniture",
+      "shopify_count": 303,
+      "fetched": 255
+    },
+    {
+      "handle": "poly-outdoor-chairs",
+      "shopify_count": 17,
+      "fetched": 15
+    },
+    {
+      "handle": "poly-outdoor-rockers-gliders",
+      "shopify_count": 27,
+      "fetched": 26
+    },
+    {
+      "handle": "poly-outdoor-tables",
+      "shopify_count": 16,
+      "fetched": 15
+    },
+    {
+      "handle": "amish-outdoor-furniture",
+      "shopify_count": 97,
+      "fetched": 86
+    },
+    {
+      "handle": "amish-hardwood-furniture",
+      "shopify_count": 2154,
+      "fetched": 1592
+    },
+    {
+      "handle": "mckinley-upholstery",
+      "shopify_count": 311,
+      "fetched": 0
+    },
+    {
+      "handle": "smith-brothers-upholstery",
+      "shopify_count": 319,
+      "fetched": 247
+    }
+  ],
+  "unmatched": []
+}

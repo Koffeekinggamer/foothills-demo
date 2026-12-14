@@ -23,15 +23,16 @@ import Honeypot from '../components/Honeypot.astro';
 
 interface Props {
   title: string; description: string; path: string; nav?: string; bodyClass?: string; product?: string;
-  lcp?: { name: string; sizes: string; widths?: number[] };
+  lcp?: { name: string; sizes: string; widths?: number[]; href?: string };
   jsonld?: object[];
 }
 const { title, description, path, nav = '', bodyClass = '', product, lcp, jsonld = [] } = Astro.props;
 
 let preload: string | undefined;
 let preloadHref: string | undefined;
-const refreshedLcp = !!lcp && lcp.name.replace(/\.jpg$/i, '') === 'farmhouse-heritage-amish-reclaimed-wood-bedroom-collection';
-if (lcp && refreshedLcp) preloadHref = withBase('/images/refreshed-bedroom-set.jpg');
+const refreshedLcp = !!lcp && !lcp.href && lcp.name.replace(/\.(jpe?g|webp)$/i, '') === 'farmhouse-heritage-amish-reclaimed-wood-bedroom-collection';
+if (lcp?.href) preloadHref = withBase(lcp.href);
+else if (lcp && refreshedLcp) preloadHref = withBase('/images/refreshed-bedroom-set.jpg');
 else if (lcp) {
   const src = img(lcp.name);
   const want = lcp.widths ?? [400, 800, 1200, 1600];
@@ -59,7 +60,7 @@ const NAV_ALIAS: Record<string, string> = { Benches: 'Dining', Visit: 'About' };
 const current = NAV_ALIAS[nav] ?? nav;
 const menuImgs = await Promise.all(MENUS.map(async (m) => m.img ? (await getImage({ src: img(m.img[0]), width: 480, format: 'webp' })).src : null));
 const FOOT: [string, MenuLink[]][] = [
-  ['Shop', [...ROOMS.map((r) => [r.label, `/collections/${r.handle}`] as MenuLink), ['Live edge', '/pages/live-edge-furniture'], ['Custom cabinetry', '/pages/cabinetry-page']]],
+  ['Shop', [...ROOMS.map((r) => [r.label, `/collections/${r.handle}`] as MenuLink), ['Hardwood', '/collections/amish-hardwood-furniture'], ['Smith Brothers', '/collections/smith-brothers-upholstery'], ['Amish upholstery', '/collections/amish-upholstery'], ['McKinley', '/collections/mckinley-upholstery'], ['Live edge', '/pages/live-edge-furniture'], ['Custom cabinetry', '/pages/cabinetry-page']]],
   ['Customize', [['Customization options', '/pages/customize'], ['Wood species', '/pages/wood-species-guide'], ['Wood finishes', '/pages/wood-finishes'], ['Hardware', '/pages/hardware'], ['Fabrics & leathers', '/pages/leather-fabric-upholstery-options'], ['Outdoor colors', '/pages/poly-outdoor-furniture-colors']]],
   ['About', [['Our story', '/pages/our-story'], ['Our team', '/pages/our-team'], ['Our difference', '/pages/why-foothills-amish-furniture'], ['Our services', '/pages/our-services'], ['Craftsmanship', '/pages/craftsmanship'], ['Reviews', '/pages/reviews-testimonials'], ['Careers', '/pages/careers']]],
   ['Help', [['Contact & visit', '/pages/contact-us'], ['Book an appointment', '/pages/book'], ['Search', '/search'], ['FAQ', '/pages/faq'], ['Shipping & delivery', '/pages/shipping-delivery'], ['Payments & financing', '/pages/payments-financing'], ['Furniture care', '/pages/furniture-care'], ['Store policies', '/pages/our-policies']]],
@@ -153,7 +154,7 @@ const ld = [organization, website, store, ...jsonld];
             <div class="wrap mega__inner">
               <ul class="mega__links" role="list">{m.links.map(([t, h]) => <li><a href={withBase(h)}>{t}</a></li>)}</ul>
               <div class="mega__side">
-                {menuImgs[i] && <img class="mega__img" src={menuImgs[i]!} alt="" width="256" height="160" loading="lazy" decoding="async" />}
+                {menuImgs[i] && <img class="mega__img" src={menuImgs[i]!} alt="" data-decorative="mega-menu" width="256" height="160" loading="lazy" decoding="async" />}
                 {m.all && <a class="textlink mega__all" href={withBase(m.all[1])}>{m.all[0]} <span class="arrow" aria-hidden="true">→</span></a>}
               </div>
             </div>
@@ -170,7 +171,7 @@ const ld = [organization, website, store, ...jsonld];
   </div>
 </header>
 <div class="sheet" id="menu" hidden>
-  <div class="sheet__top"><img src={logoInkW.src} width="132" height="41" alt="" decoding="async" /><button class="icon-btn" type="button" aria-label="Close menu" data-menu-toggle><Icon name="close" /></button></div>
+  <div class="sheet__top"><img src={logoInkW.src} width="132" height="41" alt="" data-decorative="menu-logo" decoding="async" /><button class="icon-btn" type="button" aria-label="Close menu" data-menu-toggle><Icon name="close" /></button></div>
   <div class="sheet__search"><HeaderSearch /></div>
   <nav class="sheet__nav" aria-label="Mobile">
     {MENUS.map((m) => m.links.length ? (

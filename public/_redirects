@@ -46,3 +46,6 @@
 /policies/*  /pages/our-policies  301
 /account/*  /  301
 /cart/*  /  301
+# BEGIN catalog-unmatched
+# No live product or collection URL was missing from this snapshot.
+# END catalog-unmatched
