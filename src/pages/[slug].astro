@@ -73,7 +73,7 @@ const crumbsLd = breadcrumbLd([
             <div><dt>Phone</dt><dd><a class="link tnum" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="town_card">{SITE.telDisplay}</a></dd></div>
           </dl>
           <a class="btn btn--block" href={SITE.book} data-track="book_appointment_click" data-cta-location="town_card">{COPY.book}</a>
-          <a class="btn btn--secondary btn--block" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="town_card">DIRECTIONS</a>
+          <a class="btn btn--secondary btn--block" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="town_card">Directions</a>
         </div>
       </aside>
     </div>
@@ -110,7 +110,7 @@ const crumbsLd = breadcrumbLd([
           <Img name="store-exterior" alt="The Foothills Amish Furniture hanging sign and awning on E. Rutherford Street in Landrum" sizes="(min-width:1024px) 640px, 100vw" widths={[400, 800, 1200]} />
           <button class="btn btn--light btn--sm map-facade__btn" type="button" data-track="map_load" data-cta-location="town_map" aria-label={mapTitle.replace('Map to', 'Show map of')}><Icon name="pin" />Show map</button>
         </div>
-        <p style="margin-top:var(--sp-4)"><a class="u-caps" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="town_map">DIRECTIONS</a></p>
+        <p style="margin-top:var(--sp-4)"><a href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="town_map">Directions</a></p>
       </div>
     </div>
     <div class="wrap prose" style="margin-top:var(--sp-8)">
