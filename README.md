@@ -51,7 +51,7 @@ Selected shots from `/workspace/foothills-demo-photos/` (March 2026 web-size fra
 ## Performance standard
 - Fonts: only two families. Source Serif 4 (headings) and Inter (body, nav, UI) are self-hosted variable woff2 files (latin subset) in `public/fonts/`, with `font-display: swap`, both preloaded. No other family is loaded. The SIL Open Font License for each font ships beside it (`OFL-SourceSerif4.txt`, `OFL-Inter.txt`).
 - Favicon: `public/favicon.svg` (171 bytes).
-- Images: `src/components/Img.astro` builds AVIF and WebP srcsets with `sizes`, width and height, `decoding="async"`, lazy loading below the fold, and eager loading with `fetchpriority="high"` for the hero. The `<img>` fallback is WebP (no JPEG copies are built). Logos are 264px WebP with `decoding="async"`. Catalog product photos are the exception: `CatalogImg.astro` serves the committed WebP files in `public/catalog/` (about 960px and 480px) so the build does not run sharp on every product.
+- Images: `src/components/Img.astro` builds AVIF and WebP srcsets with `sizes`, width and height, `decoding="async"`, lazy loading below the fold, and eager loading with `fetchpriority="high"` for the hero. The `<img>` fallback is WebP (no JPEG copies are built). Logos are 264px WebP with `decoding="async"`. Catalog product photos are the exception: `CatalogImg.astro` serves the committed WebP files in `public/catalog/` (about 960px, a 480px thumb, and a 320px card) so the build does not run sharp on every product.
 - Target: Lighthouse mobile 95+ performance, 100 accessibility and best practices, CLS 0. SEO scores 66 only because every page is intentionally `noindex,nofollow`.
 
 ## Tags

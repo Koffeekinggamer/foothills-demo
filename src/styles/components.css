@@ -395,7 +395,7 @@ body.has-actionbar { padding-bottom: calc(var(--actionbar-h) + env(safe-area-ins
   .pdp__book { order: -1; background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   .pdp__book:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
   .pdp__call { order: 0; }
-  .pdp__request { order: 1; background: transparent; border-color: transparent; color: var(--c-ink); text-decoration: underline; text-underline-offset: .25em; }
+  .pdp__request { display: none; }
 }
 @media (min-width: 768px) { .pdp__call { display: none; } }
 .pdp__alt svg { width: 1.25rem; height: 1.25rem; }

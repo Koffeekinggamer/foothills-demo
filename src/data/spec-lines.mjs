@@ -25,7 +25,7 @@ function stripNoise(text) {
     .replace(/\bOptional Features\b[\s\S]*$/i, ' ');
 }
 
-function isSpec(text) {
+export function isSpecText(text) {
   return /\d+(?:\.\d+|\s+\d+\/\d+)?\s*["”″]\s*(W|D|H|x|×|Long|L\b)/i.test(text)
     || /^(Available|Pictured|SKU)/i.test(text.trim())
     || /\b(SKU|Item Code)\b/i.test(text);
@@ -220,7 +220,7 @@ export function presentSpecs({ dims = '', paras = [], wood = '', stain = '' } = 
   for (const para of paras || []) {
     const text = String(para || '').trim();
     if (!text || text === String(dims || '').trim()) continue;
-    if (!isSpec(text)) continue;
+    if (!isSpecText(text)) continue;
     blobs.push(text);
     if (blobs.length >= 3) break;
   }

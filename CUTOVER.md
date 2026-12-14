@@ -84,7 +84,7 @@ The 3 product gap is the appointment products. They stay redirects, not pages: `
 
 `collections.json` `products_count` is higher than the product list for 45 collections (for example hardwood 2,154 vs 1,592 returned). Paging `/collections/<handle>/products.json` ends before that count, and a different sort returns the same rows. Those extra rows are not in `/products.json` and not in the product sitemap. McKinley Upholstery is the sharp case: `products_count` is 311, and the live collection page says there are no products. The page exists here with an empty grid. The visible lists match the 11 Dec audit counts.
 
-Product photos are WebP files in `public/catalog/` (about 960px, plus a 480px file when the photo is wide enough), about 109 MB. The site does not hotlink `cdn.shopify.com`. Git LFS is not used, because a Cloudflare Pages build from git would keep LFS pointer files and the photos would 404. One featured image per product matches the page (product photo, plus the existing room photos).
+Product photos are WebP files in `public/catalog/` (about 960px, a 480px thumb when the photo is wide enough, and a 320px card), about 109 MB plus the card files. The site does not hotlink `cdn.shopify.com`. Git LFS is not used, because a Cloudflare Pages build from git would keep LFS pointer files and the photos would 404. One featured image per product matches the page (product photo, plus the existing room photos).
 
 Alt text is generated from the product name and only the material, finish, or view the product data supports. Shopify did not publish a meaningful image alt on this import. Collection heroes keep their alt text, including McKinley, whose hero is a showroom couch photo because the collection has no image of its own.
 

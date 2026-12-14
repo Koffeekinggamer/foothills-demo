@@ -17,7 +17,7 @@ import { POOL } from '../../data/collhero';
 import { productLd } from '../../data/ld';
 import { isRefreshedBedroom, onThisSite } from '../../data/media';
 import { productMetaDescription, productPageTitle } from '../../data/seo.mjs';
-import { presentSpecs } from '../../data/spec-lines.mjs';
+import { isSpecText, presentSpecs } from '../../data/spec-lines.mjs';
 import { imageFlag } from '../../data/image-flags.mjs';
 import Honeypot from '../../components/Honeypot.astro';
 
@@ -65,8 +65,7 @@ const crumbBits = [
   { name: p.title, path: `/products/${p.handle}` },
 ];
 const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbBits.map((x, i) => ({ '@type': 'ListItem', position: i + 1, name: x.name, item: SITE.origin + x.path })) };
-const isSpec = (t: string) => /\d+(\.\d+)?\s*["”″]\s*(W|D|H|x|Long|L\b)/i.test(t) || /^(Available|Pictured|SKU)/i.test(t);
-const descParas = p.paras.filter((t) => !isSpec(t) && !JUNK.test(t) && t !== p.dims).slice(0, 2);
+const descParas = p.paras.filter((t) => !isSpecText(t) && !JUNK.test(t) && t !== p.dims).slice(0, 2);
 const bullets = (p.bullets || []).filter((t) => t !== p.dims && !JUNK.test(t)).slice(0, 8);
 const spec = presentSpecs({ dims: p.dims || '', paras: p.paras || [], wood: woodLabel(p.wood), stain: '' });
 const flag = imageFlag(p.handle);
