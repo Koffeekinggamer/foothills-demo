@@ -1,11 +1,14 @@
 ---
 import Base from '../layouts/Base.astro';
+import Img from '../components/Img.astro';
+import Icon from '../components/Icon.astro';
 import { SITE } from '../data/site';
 import { withBase } from '../data/url';
 import { COPY, HUB, TOWNS, orderParts } from '../data/towns';
 
 const path = `/${HUB.slug}`;
 const { beforePhone, between, afterEmail } = orderParts(SITE.telDisplay);
+const mapTitle = `Map to ${SITE.name}, ${SITE.street}, ${SITE.city}, ${SITE.region} ${SITE.zip}`;
 const byDrive = (a: { driveMinutes: number }, b: { driveMinutes: number }) => a.driveMinutes - b.driveMinutes;
 const sc = TOWNS.filter((t) => t.region === 'SC').sort(byDrive);
 const nc = TOWNS.filter((t) => t.region === 'NC').sort(byDrive);
@@ -81,8 +84,12 @@ const pageLd = {
           <p>{beforePhone}<a class="tnum" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="areas_visit">{SITE.telDisplay}</a>{between}<a href={withBase('/pages/contact-us')}>email us</a>{afterEmail}</p>
         </div>
       </div>
-      <div class="map-facade map-facade--tall">
-        <iframe title={`Map to ${SITE.name}, ${SITE.street}, ${SITE.city}, ${SITE.region} ${SITE.zip}`} src={SITE.mapEmbed} loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+      <div>
+        <div class="map-facade map-facade--tall" data-facade data-title={mapTitle} data-src={SITE.mapEmbed}>
+          <Img name="store-exterior" alt="The Foothills Amish Furniture hanging sign and awning on E. Rutherford Street in Landrum" sizes="(min-width:1024px) 640px, 100vw" widths={[400, 800, 1200]} />
+          <button class="btn btn--light btn--sm map-facade__btn" type="button" data-track="map_load" data-cta-location="areas_map" aria-label={mapTitle.replace('Map to', 'Show map of')}><Icon name="pin" />Show map</button>
+        </div>
+        <p style="margin-top:var(--sp-4)"><a class="u-caps" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="areas_map">DIRECTIONS</a></p>
       </div>
     </div>
   </section>

@@ -846,46 +846,17 @@ export function hubStrings(): string[] {
   return [HUB.h1, HUB.title, HUB.description, HUB.eyebrow, HUB.lede, HUB.crumb, ...Object.values(COPY)];
 }
 
-export function openingHours(
-  hours: Record<number, [number, number] | null>,
-  dayNames: string[],
-): { day: string; opens: string; closes: string }[] {
-  const pad = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-  return Object.entries(hours).flatMap(([d, h]) => h ? [{ day: dayNames[+d], opens: pad(h[0]), closes: pad(h[1]) }] : []);
-}
-
-export interface StoreNap {
-  name: string; origin: string; tel: string; directions: string;
-  street: string; city: string; region: string; zip: string;
-  lat: number; lng: number;
-  hours: { day: string; opens: string; closes: string }[];
-}
-
-/** FurnitureStore / LocalBusiness for a town page. NAP is the Landrum showroom, not the town. */
-export function townStoreLd(town: Town, nap: StoreNap) {
+/** Town page only. The showroom entity is emitted once, in the base layout. */
+export function townPageLd(town: Town, origin: string) {
+  const url = `${origin}/${town.slug}`;
   return {
     '@context': 'https://schema.org',
-    '@type': ['LocalBusiness', 'FurnitureStore'],
-    '@id': `${nap.origin}/#store`,
-    name: nap.name,
-    url: nap.origin,
-    telephone: nap.tel,
-    hasMap: nap.directions,
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: nap.street,
-      addressLocality: nap.city,
-      addressRegion: nap.region,
-      postalCode: nap.zip,
-      addressCountry: 'US',
-    },
-    geo: { '@type': 'GeoCoordinates', latitude: nap.lat, longitude: nap.lng },
-    openingHoursSpecification: nap.hours.map((h) => ({
-      '@type': 'OpeningHoursSpecification',
-      dayOfWeek: h.day,
-      opens: h.opens,
-      closes: h.closes,
-    })),
-    areaServed: { '@type': 'City', name: `${town.city}, ${town.region}` },
+    '@type': 'WebPage',
+    '@id': `${url}#webpage`,
+    name: town.h1,
+    url,
+    description: town.description,
+    about: { '@id': `${origin}/#store` },
+    mainEntity: { '@id': `${origin}/#store` },
   };
 }

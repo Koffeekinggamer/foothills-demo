@@ -1,9 +1,10 @@
 ---
 import Base from '../layouts/Base.astro';
 import Img from '../components/Img.astro';
-import { DAY_NAMES, HOURS, SITE } from '../data/site';
+import Icon from '../components/Icon.astro';
+import { SITE } from '../data/site';
 import { withBase } from '../data/url';
-import { COPY, HUB, TOWNS, TOWN_BY_SLUG, openingHours, orderParts, townStoreLd } from '../data/towns';
+import { COPY, HUB, TOWNS, TOWN_BY_SLUG, orderParts, townPageLd } from '../data/towns';
 
 export function getStaticPaths() {
   return TOWNS.map((town) => ({ params: { slug: town.slug } }));
@@ -18,12 +19,8 @@ const nearby = town.nearby.map((s) => {
 });
 const path = `/${town.slug}`;
 const { beforePhone, between, afterEmail } = orderParts(SITE.telDisplay);
-const storeLd = townStoreLd(town, {
-  name: SITE.name, origin: SITE.origin, tel: SITE.tel, directions: SITE.directions,
-  street: SITE.street, city: SITE.city, region: SITE.region, zip: SITE.zip,
-  lat: SITE.geo.lat, lng: SITE.geo.lng,
-  hours: openingHours(HOURS, DAY_NAMES),
-});
+const pageLd = townPageLd(town, SITE.origin);
+const mapTitle = `Map to ${SITE.name}, ${SITE.street}, ${SITE.city}, ${SITE.region} ${SITE.zip}`;
 const crumbsLd = {
   '@context': 'https://schema.org', '@type': 'BreadcrumbList',
   itemListElement: [
@@ -35,7 +32,7 @@ const crumbsLd = {
 ---
 <Base title={town.title} description={town.description} path={path} bodyClass="page-content page-local page-town"
   lcp={{ name: town.hero.name, sizes: '(min-width:1024px) 600px, 100vw', widths: [400, 800, 1200] }}
-  jsonld={[storeLd, crumbsLd]}>
+  jsonld={[pageLd, crumbsLd]}>
   <div class="wrap">
     <nav class="crumbs" aria-label="Breadcrumb"><ol>
       <li><a href={withBase('/')}>Home</a></li>
@@ -107,8 +104,12 @@ const crumbsLd = {
           <p>{beforePhone}<a class="tnum" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="town_visit">{SITE.telDisplay}</a>{between}<a href={withBase('/pages/contact-us')}>email us</a>{afterEmail}</p>
         </div>
       </div>
-      <div class="map-facade map-facade--tall">
-        <iframe title={`Map to ${SITE.name}, ${SITE.street}, ${SITE.city}, ${SITE.region} ${SITE.zip}`} src={SITE.mapEmbed} loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+      <div>
+        <div class="map-facade map-facade--tall" data-facade data-title={mapTitle} data-src={SITE.mapEmbed}>
+          <Img name="store-exterior" alt="The Foothills Amish Furniture hanging sign and awning on E. Rutherford Street in Landrum" sizes="(min-width:1024px) 640px, 100vw" widths={[400, 800, 1200]} />
+          <button class="btn btn--light btn--sm map-facade__btn" type="button" data-track="map_load" data-cta-location="town_map" aria-label={mapTitle.replace('Map to', 'Show map of')}><Icon name="pin" />Show map</button>
+        </div>
+        <p style="margin-top:var(--sp-4)"><a class="u-caps" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="town_map">DIRECTIONS</a></p>
       </div>
     </div>
     <div class="wrap prose" style="margin-top:var(--sp-8)">

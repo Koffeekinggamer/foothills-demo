@@ -1,24 +1,11 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { COPY, HUB, TOWNS, copyStrings, openingHours, townStoreLd } from '../src/data/towns.ts';
+import { COPY, HUB, TOWNS, copyStrings, townPageLd } from '../src/data/towns.ts';
 import { findDashProblems } from './check-dashes.mjs';
 
 const SITE_SRC = readFileSync(new URL('../src/data/site.ts', import.meta.url), 'utf8');
-const NAP = {
-  name: 'Foothills Amish Furniture',
-  origin: 'https://foothillsamishfurniture.com',
-  tel: '+18644572400',
-  directions: 'https://maps.google.com/?daddr=106+E.+Rutherford+St,+Landrum,+SC+29356',
-  street: '106 E. Rutherford St',
-  city: 'Landrum',
-  region: 'SC',
-  zip: '29356',
-  lat: 35.1751,
-  lng: -82.1890,
-  hours: openingHours({ 0: null, 1: [600, 1020], 2: [600, 1020], 3: [600, 1020], 4: [600, 1020], 5: [600, 1020], 6: [600, 1020] },
-    ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']),
-};
+const ORIGIN = 'https://foothillsamishfurniture.com';
 
 const COLLECTION_OK = new Set([
   '/collections/dining-tables', '/collections/dining-sets', '/collections/dining-benches', '/collections/dining-chairs',
@@ -106,27 +93,26 @@ test('photos exist once each', () => {
   }
 });
 
-test('JSON-LD repeats the Landrum showroom, not a store in the town', () => {
+test('town JSON-LD points at the one showroom and does not repeat it', () => {
   assert.match(SITE_SRC, /street: '106 E\. Rutherford St'/);
   assert.match(SITE_SRC, /tel: '\+18644572400'/);
   assert.match(SITE_SRC, /city: 'Landrum'/);
   assert.match(SITE_SRC, /zip: '29356'/);
+  const storeId = `${ORIGIN}/#store`;
   for (const town of TOWNS) {
-    const ld = townStoreLd(town, NAP);
-    assert.deepEqual(ld['@type'], ['LocalBusiness', 'FurnitureStore']);
-    assert.equal(ld.name, NAP.name);
-    assert.equal(ld.telephone, NAP.tel);
-    assert.equal(ld.address.streetAddress, '106 E. Rutherford St');
-    assert.equal(ld.address.addressLocality, 'Landrum');
-    assert.equal(ld.address.addressRegion, 'SC');
-    assert.equal(ld.address.postalCode, '29356');
-    assert.equal(ld.areaServed.name, `${town.city}, ${town.region}`);
+    const ld = townPageLd(town, ORIGIN);
+    assert.equal(ld['@type'], 'WebPage');
+    assert.equal(ld['@id'], `${ORIGIN}/${town.slug}#webpage`);
+    assert.notEqual(ld['@id'], storeId);
+    assert.equal(ld.about['@id'], storeId);
+    assert.equal(ld.mainEntity['@id'], storeId);
+    assert.equal(ld.url, `${ORIGIN}/${town.slug}`);
+    assert.equal(ld.address, undefined);
+    assert.equal(ld.areaServed, undefined);
+    assert.equal(ld.telephone, undefined);
     assert.equal(ld.aggregateRating, undefined);
-    assert.equal(ld.review, undefined);
-    const days = ld.openingHoursSpecification.map((h) => h.dayOfWeek);
-    assert.deepEqual(days, ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']);
-    assert.equal(ld.openingHoursSpecification[0].opens, '10:00');
-    assert.equal(ld.openingHoursSpecification[0].closes, '17:00');
+    assert.equal(Object.keys(ld.about).join(','), '@id');
+    assert.equal(Object.keys(ld.mainEntity).join(','), '@id');
   }
 });
 
