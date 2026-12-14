@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { catalogSources } from '../src/data/catalog-src.mjs';
 import { mobileCount } from '../src/data/count-label.mjs';
-import { edgeIsWhite, frameForImage } from '../src/data/image-frame.mjs';
+import { edgeIsWhite, frameForImage, usesCover } from '../src/data/image-frame.mjs';
 import { podiumWidgetSrc } from '../src/data/podium.mjs';
 import { presentSpecs } from '../src/data/spec-lines.mjs';
 
@@ -11,7 +11,20 @@ const root = new URL('../', import.meta.url);
 
 test('white cutouts get a 3/2 frame with a little padding, room photos cover the frame', () => {
   assert.deepEqual(frameForImage({ whiteBg: true }), { fit: 'contain', padding: '3%', ratio: '3 / 2' });
-  assert.deepEqual(frameForImage({ whiteBg: false }), { fit: 'cover', padding: '0', ratio: '3 / 2' });
+  assert.deepEqual(frameForImage({ whiteBg: false, width: 1500, height: 1000 }), { fit: 'cover', padding: '0', ratio: '3 / 2' });
+  assert.deepEqual(frameForImage({ whiteBg: false, width: 540, height: 1000 }), { fit: 'contain', padding: '3%', ratio: '3 / 2' });
+});
+
+test('cover is only for a non white photo close to 3/2', () => {
+  assert.equal(usesCover({ white: true, width: 1500, height: 1000 }), false);
+  assert.equal(usesCover({ white: false, width: 1500, height: 1000 }), true);
+  assert.equal(usesCover({ white: false, width: 1300, height: 1000 }), true);
+  assert.equal(usesCover({ white: false, width: 1800, height: 1000 }), true);
+  assert.equal(usesCover({ white: false, width: 1290, height: 1000 }), false);
+  assert.equal(usesCover({ white: false, width: 1810, height: 1000 }), false);
+  assert.equal(usesCover({ white: false, width: 1000, height: 1000 }), false);
+  assert.equal(usesCover({ white: false, width: 540, height: 1000 }), false);
+  assert.equal(usesCover({ white: false }), false);
 });
 
 test('a near white border is a cutout and a dark border is a room photo', () => {
@@ -135,6 +148,11 @@ test('every catalog card flag has a 320 image and a white background bit', () =>
   let cards = 0;
   assert.equal(flags['madison-amish-2-drawer-nightstand'].white, true);
   assert.equal(flags['croft-amish-reclaimed-barnwood-dining-collection'].white, false);
+  const shelf = flags['signature-amish-solid-wood-bookcase'];
+  const dining = flags['croft-amish-reclaimed-barnwood-dining-collection'];
+  assert.equal(shelf.width > 0 && shelf.height > 0, true);
+  assert.equal(usesCover({ white: shelf.white, width: shelf.width, height: shelf.height }), false);
+  assert.equal(usesCover({ white: dining.white, width: dining.width, height: dining.height }), true);
   for (const [handle, row] of Object.entries(flags)) {
     assert.equal(typeof row.white, 'boolean', handle);
     if (!row.card) continue;

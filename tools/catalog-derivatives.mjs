@@ -45,20 +45,21 @@ let white = 0;
 await pool(products, 8, async (product) => {
   const file = join(root, 'public', product.image);
   if (!existsSync(file)) {
-    flags[product.handle] = { white: true, card: false };
+    flags[product.handle] = { white: true, card: false, width: 0, height: 0 };
     return;
   }
+  const meta = await sharp(file).metadata();
   const isWhite = await classify(file);
   if (isWhite) white += 1;
   const cardPath = file.replace(/\.webp$/i, '-320.webp');
   let card = existsSync(cardPath);
-  const width = product.image_w || 0;
+  const width = meta.width || product.image_w || 0;
   if (!card && width > 360) {
     await sharp(file).resize({ width: 320, withoutEnlargement: true }).webp({ quality: 62, effort: 4 }).toFile(cardPath);
     card = true;
     cards += 1;
   }
-  flags[product.handle] = { white: isWhite, card };
+  flags[product.handle] = { white: isWhite, card, width, height: meta.height || product.image_h || 0 };
 });
 
 writeFileSync(join(root, 'src/data/image-flags.json'), JSON.stringify(flags));

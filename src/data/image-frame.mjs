@@ -1,9 +1,19 @@
 /** How a catalog or room photo sits in a 3/2 frame. White cutouts keep a small margin. */
 
-export function frameForImage({ whiteBg = true } = {}) {
-  return whiteBg
-    ? { fit: 'contain', padding: '3%', ratio: '3 / 2' }
-    : { fit: 'cover', padding: '0', ratio: '3 / 2' };
+/** Cover only when the photo is not a white cutout and is already close to 3/2. */
+export function usesCover({ white = true, width = 0, height = 0 } = {}) {
+  if (white) return false;
+  const w = Number(width) || 0;
+  const h = Number(height) || 0;
+  if (w <= 0 || h <= 0) return false;
+  const ratio = w / h;
+  return ratio >= 1.3 && ratio <= 1.8;
+}
+
+export function frameForImage({ whiteBg = true, width = 0, height = 0 } = {}) {
+  return usesCover({ white: whiteBg, width, height })
+    ? { fit: 'cover', padding: '0', ratio: '3 / 2' }
+    : { fit: 'contain', padding: '3%', ratio: '3 / 2' };
 }
 
 function isNearWhite(pixel) {

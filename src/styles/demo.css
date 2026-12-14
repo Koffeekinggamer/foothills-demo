@@ -173,6 +173,12 @@ ul.truststrip { list-style: none; margin: 0; padding: var(--sp-5) 0; display: gr
 .page-product .gallery__main { position: relative; aspect-ratio: 3 / 2; padding: 3%; }
 .pcard__media:not(.pcard__media--room) img,
 .page-product .gallery__main:not(.is-room) img { position: absolute; inset: 3%; width: 94%; height: 94%; object-fit: contain; }
+.pcard__media--room img,
+.page-product .gallery__main.is-room img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pcard__media--fit,
+.page-product .gallery__main.is-fit { background: var(--c-line); }
+.pcard__media--fit img,
+.page-product .gallery__main.is-fit img { mix-blend-mode: normal; }
 .page-product .gallery__main.is-room,
 .page-product .gallery__main:has(img.is-lifestyle) { padding: 0; }
 .page-product .gallery__main.is-room img,

@@ -19,6 +19,7 @@ import { isRefreshedBedroom, onThisSite } from '../../data/media';
 import { productMetaDescription, productPageTitle } from '../../data/seo.mjs';
 import { isSpecText, presentSpecs } from '../../data/spec-lines.mjs';
 import { imageFlag } from '../../data/image-flags.mjs';
+import { usesCover } from '../../data/image-frame.mjs';
 import Honeypot from '../../components/Honeypot.astro';
 
 export function getStaticPaths() { return Object.values(PRODUCTS).map((p) => ({ params: { handle: p.handle }, props: { p } })); }
@@ -69,7 +70,9 @@ const descParas = p.paras.filter((t) => !isSpecText(t) && !JUNK.test(t) && t !==
 const bullets = (p.bullets || []).filter((t) => t !== p.dims && !JUNK.test(t)).slice(0, 8);
 const spec = presentSpecs({ dims: p.dims || '', paras: p.paras || [], wood: woodLabel(p.wood), stain: '' });
 const flag = imageFlag(p.handle);
-const fillsFrame = (g: Shot) => g.kind !== 'catalog' || !flag.white;
+const catalogCover = usesCover({ white: flag.white, width: flag.width, height: flag.height });
+const fillsFrame = (g: Shot) => g.kind !== 'catalog' || catalogCover;
+const framedCatalog = !flag.white && !catalogCover;
 const shortTitle = p.title.replace(/^Amish\s+/i, '');
 const seoSofa = /\bcouch(?:es)?\b/i.test(`${p.title} ${p.type || ''}`);
 const shownAlt = (alt: string) => (seoSofa && !/\bsofa\b/i.test(alt) ? `${alt} (sofa)` : alt);
@@ -105,13 +108,13 @@ const lcp = refreshed
   </ol></nav>
   <div class="pdp">
     <div class="gallery">
-      {gallery[0] && <div class:list={['gallery__main', { 'is-room': fillsFrame(gallery[0]) }]}>
-        {gallery[0].kind === 'catalog' ? <CatalogImg file={p.image} alt={shownAlt(gallery[0].alt)} width={p.image_w} height={p.image_h} thumb={p.thumb} class={flag.white ? undefined : 'is-lifestyle'} sizes={sizes} eager />
+      {gallery[0] && <div class:list={['gallery__main', { 'is-room': fillsFrame(gallery[0]), 'is-fit': gallery[0].kind === 'catalog' && framedCatalog }]}>
+        {gallery[0].kind === 'catalog' ? <CatalogImg file={p.image} alt={shownAlt(gallery[0].alt)} width={p.image_w} height={p.image_h} thumb={p.thumb} class={catalogCover ? 'is-lifestyle' : undefined} sizes={sizes} eager />
           : gallery[0].kind === 'refreshed' ? <img src={withBase('/images/refreshed-bedroom-set.jpg')} alt={shownAlt(gallery[0].alt)} width="1280" height="720" class="is-lifestyle" fetchpriority="high" decoding="async" />
           : <Img name={gallery[0].name} alt={shownAlt(gallery[0].alt)} sizes={sizes} eager />}
       </div>}
       {gallery.map((g, i) => <template id={`gallery-${i}`}>
-        {g.kind === 'catalog' ? <CatalogImg file={p.image} alt={shownAlt(g.alt)} width={p.image_w} height={p.image_h} thumb={p.thumb} class={flag.white ? undefined : 'is-lifestyle'} sizes={sizes} />
+        {g.kind === 'catalog' ? <CatalogImg file={p.image} alt={shownAlt(g.alt)} width={p.image_w} height={p.image_h} thumb={p.thumb} class={catalogCover ? 'is-lifestyle' : undefined} sizes={sizes} />
           : g.kind === 'refreshed' ? <img src={withBase('/images/refreshed-bedroom-set.jpg')} alt={shownAlt(g.alt)} width="1280" height="720" class="is-lifestyle" decoding="async" />
           : <Img name={g.name} alt={shownAlt(g.alt)} sizes={sizes} />}
       </template>)}
