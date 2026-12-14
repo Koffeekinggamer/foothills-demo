@@ -242,26 +242,24 @@ p { text-wrap: pretty; }
 body.has-actionbar { padding-bottom: calc(var(--actionbar-h) + env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 1024px) { .actionbar { display: none; } body.has-actionbar { padding-bottom: 0; } }
 
-/* ---- 8. Podium facade (desktop only; mobile uses the action bar) --------- */
+/* ---- 8. Text us (desktop). Mobile uses the action bar. Podium's bubble stays hidden. */
 .podium-facade { display: none; }
 @media (min-width: 1024px) {
   .podium-facade {
     position: fixed; right: var(--sp-5); bottom: var(--sp-5); z-index: var(--z-actionbar);
-    display: inline-flex; align-items: center; gap: var(--sp-2); height: 2.75rem; padding: 0 var(--sp-4) 0 var(--sp-3);
+    display: inline-flex; align-items: center; gap: var(--sp-2); min-width: 44px; min-height: 44px; height: 2.75rem; padding: 0 var(--sp-4) 0 var(--sp-3);
     border: 1px solid var(--c-line); border-radius: var(--r-pill); background: var(--c-paper); color: var(--c-ink);
     box-shadow: var(--shadow-2); font-size: var(--fs-small); font-weight: var(--fw-medium); cursor: pointer;
   }
   .podium-facade svg { width: 1.125rem; height: 1.125rem; color: var(--accent); }
   .podium-facade:hover { border-color: var(--c-ink); }
 }
-.podium-facade[hidden] { display: none !important; }
-/* Real Podium bubble sits above the mobile action bar so the two don’t cover each other. */
-@media (max-width: 1023px) {
-  #podium-bubble,
-  iframe#podium-bubble,
-  #podium-prompt {
-    bottom: calc(var(--actionbar-h) + env(safe-area-inset-bottom, 0px) + 0.75rem) !important;
-  }
+#podium-bubble,
+iframe#podium-bubble,
+#podium-prompt {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
 
 /* ---- 9. Hero (split, MillerBilt-style) --------------------------------- */

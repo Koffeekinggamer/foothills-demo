@@ -87,4 +87,24 @@ test('redirect map sends ads and appointment URLs to the new site', () => {
   const dynamic = [...rules.keys()].filter((s) => s.includes(':') || s.includes('*')).length;
   assert.ok(dynamic < 100, `dynamic redirect count ${dynamic}`);
   assert.ok(rules.size < 2000, `static redirect count ${rules.size}`);
+  for (const dropped of ['/pages/faf-pricing-page', '/pages/name-the-bear', '/pages/subscribe']) {
+    assert.equal(rules.has(dropped), false, dropped);
+    assert.equal(text.includes(dropped), false, dropped);
+  }
+});
+
+test('old hidden shopify pages stay dropped', () => {
+  const pages = readFileSync(new URL('../src/data/pages.json', import.meta.url), 'utf8');
+  const routes = readFileSync(new URL('../src/data/routes.ts', import.meta.url), 'utf8');
+  const pagecfg = readFileSync(new URL('../src/data/pagecfg.ts', import.meta.url), 'utf8');
+  const cutover = readFileSync(new URL('../CUTOVER.md', import.meta.url), 'utf8');
+  const builder = readFileSync(new URL('../tools/build_pages.py', import.meta.url), 'utf8');
+  for (const handle of ['faf-pricing-page', 'name-the-bear', 'subscribe']) {
+    assert.equal(pages.includes(`"${handle}"`), false, handle);
+    assert.equal(routes.includes(handle), false, handle);
+    assert.equal(pagecfg.includes(handle), false, handle);
+    assert.match(cutover, new RegExp(handle));
+  }
+  assert.match(cutover, /Intentionally dropped/);
+  assert.match(builder, /faf-pricing-page/);
 });

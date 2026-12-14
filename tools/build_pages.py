@@ -8,6 +8,8 @@ SRC = '/workspace/foothills-migration/live-pages'
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'src/data/pages.json')
 DROP_H = re.compile(r"^(let's get started making your perfect furniture|family-owned\. local\. friendly service\.|“|\"|all set with your|unlike any other|start your custom|ready to)", re.I)
 DROP_P = re.compile(r"^(unlike any other furniture store|now offering|come see us|\d\. (search for|customize your|we'll deliver)|click on an image|expand menu|hide menu|read more|learn more|shop now|view (all|more)|contact us today!?|terra v)$", re.I)
+# Intentionally dropped. Do not rebuild these into pages.json.
+DROPPED = {'faf-pricing-page', 'name-the-bear', 'subscribe'}
 
 def tokens(html):
     s = BeautifulSoup(html, 'html.parser')
@@ -64,6 +66,7 @@ def main():
     for f in sorted(os.listdir(SRC)):
         if not f.endswith('.html') or f.startswith('__'): continue
         h = f[:-5]
+        if h in DROPPED: continue
         title, intro, secs = sections(tokens(open(os.path.join(SRC, f)).read()))
         pages[h] = {'title': title, 'intro': intro, 'sections': secs}
     json.dump(pages, open(OUT, 'w'), indent=1, ensure_ascii=False)

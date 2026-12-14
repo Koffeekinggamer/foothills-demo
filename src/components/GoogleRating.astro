@@ -1,0 +1,10 @@
+---
+import Icon from './Icon.astro';
+import { GOOGLE_RATING } from '../data/google-rating.mjs';
+---
+<p class="google-rating">
+  <a href={GOOGLE_RATING.href} target="_blank" rel="noopener noreferrer">
+    <Icon name="star" />
+    <span><span class="tnum">{GOOGLE_RATING.score}</span> stars from <span class="tnum">{GOOGLE_RATING.count}</span> Google reviews</span>
+  </a>
+</p>

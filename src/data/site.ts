@@ -1,4 +1,7 @@
 import { withBase } from './url';
+import { GOOGLE_RATING } from './google-rating.mjs';
+
+export { GOOGLE_RATING };
 
 export const SITE = {
   name: 'Foothills Amish Furniture',
@@ -13,7 +16,7 @@ export const SITE = {
   mapEmbed: 'https://www.google.com/maps?q=106+E.+Rutherford+St,+Landrum,+SC+29356&output=embed',
   // Opens the Maps listing for this address. The repo has no place id; a
   // search.google.com/local/writereview?placeid= URL can replace this later.
-  googleReviews: 'https://www.google.com/maps/search/?api=1&query=Foothills+Amish+Furniture,+106+E.+Rutherford+St,+Landrum,+SC+29356',
+  googleReviews: GOOGLE_RATING.href,
   book: withBase('/pages/book'),
   geo: { lat: 35.1751, lng: -82.1890 },
 };

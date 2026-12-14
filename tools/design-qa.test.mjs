@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
+import sharp from 'sharp';
 import { catalogSources } from '../src/data/catalog-src.mjs';
 import { mobileCount } from '../src/data/count-label.mjs';
 import { edgeIsWhite, frameForImage, usesCover } from '../src/data/image-frame.mjs';
@@ -167,6 +168,17 @@ test('the mobile collection counter names how many of the whole list are on the 
   assert.equal(mobileCount(1, 1), '1 of 1');
 });
 
+test('the store mascot photo is a real grayscale file and the alt still names the bird', async () => {
+  const file = new URL('../src/assets/team/gilligan.jpg', import.meta.url);
+  const meta = await sharp(file.pathname).metadata();
+  assert.equal(meta.space, 'b-w');
+  assert.equal(meta.channels, 1);
+  const team = readFileSync(new URL('../src/data/team.ts', import.meta.url), 'utf8');
+  assert.match(team, /Gilligan, the Foothills Amish Furniture store mascot, a blue and white parakeet/);
+  const css = readFileSync(new URL('../src/styles/components.css', import.meta.url), 'utf8');
+  assert.equal(/team-card[^\{]*\{[^}]*grayscale/.test(css), false);
+});
+
 test('the podium widget url has no auto open flag', () => {
   const src = podiumWidgetSrc('76756e51-28bc-4ccc-8d29-6c6d6f288881');
   assert.match(src, /^https:\/\/connect\.podium\.com\/widget\.js#API_TOKEN=76756e51-28bc-4ccc-8d29-6c6d6f288881$/);
@@ -183,6 +195,13 @@ test('podium loads from a click, and the GTM text triggers stay in the markup', 
   assert.match(site, /function loadPodium/);
   assert.match(site, /connect\.podium\.com\/widget\.js/);
   assert.equal(/auto-?open/i.test(site), false);
+  assert.equal(site.includes('podium-facade'), false);
+  assert.match(site, /hidePodiumBubble/);
+  assert.match(site, /s\.onerror/);
+  assert.match(base, />Text us</);
+  const css = readFileSync(new URL('src/styles/components.css', root), 'utf8');
+  assert.match(css, /#podium-bubble[\s\S]*display:\s*none\s*!important/);
+  assert.match(css, /min-height:\s*44px/);
   assert.match(home, /View furniture/);
   assert.match(contact, />Directions</);
   assert.equal(contact.includes('>DIRECTIONS<'), false);

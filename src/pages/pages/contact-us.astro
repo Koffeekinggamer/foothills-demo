@@ -9,6 +9,7 @@ import Promise from '../../components/Promise.astro';
 import Team from '../../components/Team.astro';
 import TrustStrip from '../../components/TrustStrip.astro';
 import Craft from '../../components/Craft.astro';
+import GoogleRating from '../../components/GoogleRating.astro';
 import { SITE } from '../../data/site';
 import Social from '../../components/Social.astro';
 import { withBase } from '../../data/url';
@@ -30,6 +31,7 @@ const crumbs = breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Contact and v
       <a class="btn btn--secondary" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="contact_hero"><Icon name="phone" /><span class="tnum">{SITE.telDisplay}</span></a>
     </div>
     <div class="visit-hero__hours"><h2 class="eyebrow">Hours (Eastern)</h2><Hours /></div>
+    <GoogleRating />
   </div>
   <div class="visit-hero__media"><Img name="store-exterior" alt="The Foothills Amish Furniture hanging sign and awning on the brick storefront in downtown Landrum" sizes="(min-width:1024px) 560px, 100vw" widths={[400, 800, 1200]} eager /></div>
 </section>

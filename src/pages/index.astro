@@ -12,6 +12,7 @@ import Reviews from '../components/Reviews.astro';
 import Promise from '../components/Promise.astro';
 import Team from '../components/Team.astro';
 import Visit from '../components/Visit.astro';
+import GoogleRating from '../components/GoogleRating.astro';
 import { SITE } from '../data/site';
 import { withBase } from '../data/url';
 import { PRODUCTS } from '../data/catalog';
@@ -50,6 +51,7 @@ const itemList = { '@context': 'https://schema.org', '@type': 'ItemList', name: 
       <a class="btn btn--secondary" href={SITE.book} data-track="book_appointment_click" data-cta-location="hero">Book a visit</a>
     </div>
     <p class="hero__meta"><OpenStatus /><span><a href={`tel:${SITE.tel}`} class="tnum" data-track="click_to_call" data-cta-location="hero">{SITE.telDisplay}</a></span></p>
+    <GoogleRating />
   </div>
   <figure>
     <div class="hero__media" data-parallax><Img name="storefront" alt="The Foothills Amish Furniture storefront in Landrum, a brick corner building with a black awning, chairs along the sidewalk, and the shop signs on E. Rutherford Street" sizes="(min-width:1024px) 56vw, 100vw" eager /></div>
