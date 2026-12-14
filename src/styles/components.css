@@ -354,7 +354,7 @@ body.has-actionbar { padding-bottom: calc(var(--actionbar-h) + env(safe-area-ins
 .chips--scroll::-webkit-scrollbar { display: none; }
 @media (min-width: 1024px) { .chips--scroll { flex-wrap: wrap; overflow: visible; margin-inline: 0; padding-inline: 0; } }
 .pager { display: flex; justify-content: center; align-items: center; gap: var(--sp-2); margin-top: var(--sp-8); font-size: var(--fs-small); }
-.pager a, .pager span { display: inline-grid; place-items: center; min-width: 2.75rem; height: 2.75rem; text-decoration: none; color: var(--c-ink); border: 1px solid transparent; }
+.pager a, .pager span { display: inline-flex; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; padding-inline: var(--sp-3); text-decoration: none; color: var(--c-ink); border: 1px solid transparent; }
 .pager a:hover { border-color: var(--c-line); }
 .pager [aria-current="page"] { border-color: var(--c-ink); }
 .coll-intro { max-width: 44rem; }

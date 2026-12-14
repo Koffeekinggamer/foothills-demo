@@ -103,11 +103,11 @@ Product offers stay `MadeToOrder` with no price, because the site says to ask fo
 | 22 | One `h1` per page, canonicals on the production origin, skip link, `main`, alt attributes, self-hosted Source Serif 4 and Inter (about 50 KB and 25 KB, `font-display: swap`). | Info | Already in good shape | Confirmed on the before HTML scan. Fonts were not replaced. |
 | 23 | hreflang. | Info | Not needed | One language, US English. |
 | 24 | Search results for `?q=` are rendered in the browser. A static build cannot read the query. | Info | Left as is | The search page, room links, and every product page are server-rendered HTML. The index is a JSON script in the page, not a client-only fetch. |
-| 25 | Collection `ItemList.numberOfItems` is the sample on the page, not the live Shopify total. | Info | Correct for this sample | Follow-up after the catalog merge: keep the count equal to the products actually listed, and add pagination if a collection no longer fits on one page. |
+| 25 | A collection that lists every product on one page is too heavy once the full catalog is in. Amish hardwood furniture alone is 1,592 products. | Medium | Fixed | Each collection page lists 48 products. Later pages are real links, `/collections/[handle]/page/2` and so on. The `ItemList` on each page matches the products on that page. |
 | 26 | Live Shopify URLs with no page and no redirect: `/pages/faf-pricing-page` (a builder price sheet), `/pages/name-the-bear` (a naming contest), `/pages/subscribe` (newsletter). | Medium | Needs Judson | Do not invent a price page or revive the contest. A redirect for subscribe is reasonable but was not guessed. |
 | 27 | Shipping copy said "anywhere in the world" on the shipping page and "around the world" under "We ship anywhere" on the delivery promise. | Medium | Fixed | Judson confirmed nationwide shipping. Both lines now say nationwide, matching the FAQ and `/llms.txt`. |
 | 28 | Greenville, Spartanburg, and Asheville pages on `main` still say every piece is Amish-made. | Medium | Follow-up on PR #15 | That pull request replaces those three pages. Editing `src/data/local.ts` here would conflict with a deletion. Notes for that PR are below. |
-| 29 | Four collections and about 1,600 products are still absent. Unknown product URLs will 404 until the catalog import lands. | High for cutover | Follow-up after catalog merge | Do not mass-redirect missing products to the home page. Re-apply `pageTitle()`, `productMetaDescription()`, and `metaDescription()` if that PR rewrites the product or collection templates. |
+| 29 | The full catalog was not in this branch when the first audit ran. | High | Fixed | PR #17 is on main. This branch was rebased onto it. Product and collection templates keep the catalog image path, `pieceClaimsAmish`, and the alt-text check, and they call `productPageTitle()`, `productMetaDescription()`, and `metaDescription()` again. |
 | 30 | Real star ratings, review quotes beyond the four already captured, and any award or "years in business" line. | Info | Needs Judson | Not invented. The four quotes stay, without stars. |
 
 ## PR #15 town pages
@@ -134,3 +134,23 @@ Fix on that branch before merge:
 3. Anything already listed in `CUTOVER.md`: calendar URLs, Resend and Omnisend keys, and who owns the Google Ads conversion id.
 
 Nationwide shipping is confirmed. The shipping page and the delivery promise both say nationwide.
+
+## Full catalog, after rebasing onto PR #17
+
+The catalog import added 1,970 products and 51 collections. Rebasing kept that data, `tools/check-alts.mjs`, and the catalog's own Amish check. SEO titles, descriptions, and the "not Amish made" label were put back on the new templates. Large collections now paginate at 48 products per page.
+
+| Check | Catalog templates, before these fixes | After |
+|---|---|---|
+| Product titles over 60 characters, using `Title \| Foothills Amish Furniture` | 882 of 1,970 | 0 of 2,160 HTML pages |
+| Product descriptions over 160 characters, using the old "Amish-made" sentence | 331 of 1,970 | 0 of 2,160 HTML pages |
+| HTML pages in the build |  | 2,160 |
+| JSON-LD parse errors, prices, or ratings |  | 0 |
+| One `h1` per page |  | 2,160 of 2,160 |
+| Smith Brothers pieces labeled "not Amish made" | The catalog template did not say this | 247 of 247 |
+| Amish hardwood collection on one page | 1,592 product cards | 48 cards, with a link to page 2 of 34 |
+| `npm run build` plus the alt-text check |  | 16 seconds. 2,122 catalog pages, 63,644 images, 0 alt problems |
+| Lighthouse mobile, Madison tall dresser |  | Performance 99, accessibility 100, best practices 100, SEO 69. LCP 1.2 s, CLS 0 |
+| Lighthouse mobile, Amish hardwood furniture page 1 |  | Performance 100, accessibility 100, best practices 100, SEO 69. LCP 1.0 s, CLS 0 |
+| axe on the dresser, a Smith Brothers sectional, hardwood pages 1 and 2, and Smith Brothers upholstery |  | 0 violations |
+
+SEO remains 69 because the demo is `noindex`.

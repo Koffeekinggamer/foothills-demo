@@ -14,6 +14,7 @@ import {
   robotsTxt,
   searchAction,
 } from '../src/data/seo.mjs';
+import { collectionPageCount, collectionPagePath, collectionPageSlice } from '../src/data/paging.mjs';
 
 const cat = JSON.parse(readFileSync(new URL('../src/data/catalog.json', import.meta.url), 'utf8'));
 const products = cat.products;
@@ -88,6 +89,20 @@ test('llms files state the showroom facts and do not invent ratings or prices', 
   assert.match(full, /Where is the showroom/);
   assert.match(full, /\(864\) 457-2400/);
   assert.equal(full.includes('843-371-4636'), false);
+});
+
+test('large collections paginate and every Smith Brothers piece is labeled not Amish made', () => {
+  const hardwood = cat.collections['amish-hardwood-furniture'];
+  assert.equal(collectionPageCount(hardwood.products.length), 34);
+  assert.equal(collectionPagePath('amish-hardwood-furniture', 1), '/collections/amish-hardwood-furniture');
+  assert.equal(collectionPagePath('amish-hardwood-furniture', 2), '/collections/amish-hardwood-furniture/page/2');
+  assert.equal(collectionPageSlice(hardwood.products, 2).length, 48);
+  const smith = Object.values(products).filter((piece) => piece.vendor === 'Smith Brothers');
+  assert.ok(smith.length > 200);
+  for (const piece of smith) {
+    assert.equal(productIsAmish(piece), false, piece.handle);
+    assert.match(productMetaDescription(piece), /not Amish made/);
+  }
 });
 
 test('shipping copy says nationwide', () => {

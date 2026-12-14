@@ -1,0 +1,18 @@
+---
+import CollectionPage from '../../../../components/CollectionPage.astro';
+import { COLLECTIONS, type Coll } from '../../../../data/catalog';
+import { collectionPageCount } from '../../../../data/paging.mjs';
+
+export function getStaticPaths() {
+  const paths: { params: { handle: string; page: string }; props: { c: Coll; page: number } }[] = [];
+  for (const c of Object.values(COLLECTIONS)) {
+    const pages = collectionPageCount(c.products.length);
+    for (let page = 2; page <= pages; page++) {
+      paths.push({ params: { handle: c.handle, page: String(page) }, props: { c, page } });
+    }
+  }
+  return paths;
+}
+const { c, page } = Astro.props as { c: Coll; page: number };
+---
+<CollectionPage c={c} page={page} />
