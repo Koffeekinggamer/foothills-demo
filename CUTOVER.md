@@ -17,7 +17,7 @@ Leave both unset for the demo (the GitHub Actions workflow does not set them). W
 - switches canonicals’ host match, `sitemap.xml`, and `robots.txt` (Allow + sitemap)
 - changes the robots meta from `noindex,nofollow` to `index,follow`
 - loads GTM `GTM-K29PP6G`, Launchpad `e8b6f8` (GA4 `G-ETJNE4J4YG`), Meta `773532643673688` (including the noscript pixel), Nexstar `foothillsamishfurniture_vfhwumqwmvvsvda9`, Omnisend `65283f058530cf73f8d2ec72`
-- does not gate Podium. The Webchat snippet (`76756e51-28bc-4ccc-8d29-6c6d6f288881`) is on every page, demo included, and never auto-opens
+- does not gate the text button. The Webchat snippet (`76756e51-28bc-4ccc-8d29-6c6d6f288881`) loads when someone taps Text us, on the demo and in production, and never auto-opens
 
 Tag order matches the live theme: Launchpad and Omnisend in `<head>`, GTM `<noscript>` then the Meta `<noscript>` image at the start of `<body>`, and GTM, Meta, then Nexstar after `window` `load`.
 
@@ -56,7 +56,7 @@ Pages Functions live in `/functions` and run on Cloudflare only. The GitHub Page
 - Host redirects (`foothillsamish.com`, `www`) cannot be done in `_redirects`. Add Cloudflare Bulk Redirects with **preserve query string** on. The rules are commented at the top of `_redirects`.
 - `public/_headers`: nosniff, referrer policy, frame, permissions, short cache for HTML, one-year immutable cache for `/_assets/*` and `/fonts/*`. No `X-Robots-Tag`, so the flag still controls indexing.
 - `404.html`, `/search` (client-side, `?q=`), `robots.txt`, `/llms.txt`, and `/llms-full.txt`.
-- Production `robots.txt` allows Googlebot, Bingbot, GPTBot, OAI-SearchBot, ChatGPT-User, PerplexityBot, ClaudeBot, Google-Extended, and Applebot-Extended, then `User-agent: *` with `Allow: /`. The demo file is still `Disallow: /`. Podium still loads on every page and never auto-opens. Its script is inserted on `window` `load`.
+- Production `robots.txt` allows Googlebot, Bingbot, GPTBot, OAI-SearchBot, ChatGPT-User, PerplexityBot, ClaudeBot, Google-Extended, and Applebot-Extended, then `User-agent: *` with `Allow: /`. The demo file is still `Disallow: /`. The text button is on every page. The Podium script loads on the first tap and never auto-opens.
 - Open Graph and Twitter tags on every page. JSON-LD adds `Organization` and `WebSite` + `SearchAction`. Product and store images point at files this build emits, not `cdn.shopify.com` or `/cdn/shop/files/`.
 
 ## Booking

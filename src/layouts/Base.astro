@@ -127,6 +127,7 @@ const ld = [organization, website, store, ...jsonld];
 <meta name="twitter:image:alt" content={ogAltText} />
 <meta name="theme-color" content="#FAF8F4" />
 <link rel="icon" href={withBase('/favicon.svg')} type="image/svg+xml" />
+<link rel="apple-touch-icon" href={withBase('/apple-touch-icon.png')} sizes="180x180" />
 <Tracking slot="head-lptm" path={path} />
 <Fragment set:html={`<style>
 @font-face{font-family:"Source Serif 4";src:url("${withBase('/fonts/source-serif-4-latin.woff2')}") format("woff2");font-weight:200 900;font-style:normal;font-display:swap}
@@ -233,16 +234,6 @@ const ld = [organization, website, store, ...jsonld];
   </div>
 </footer>
 <script is:inline src={withBase('/site.js')} defer></script>
-<Fragment set:html={`<script>
-window.addEventListener("load",function(){
-  var s=document.createElement("script");
-  s.id="podium-widget";
-  s.defer=true;
-  s.setAttribute("data-api-token","${TAGS.podium}");
-  s.src="https://connect.podium.com/widget.js#API_TOKEN=${TAGS.podium}";
-  document.body.appendChild(s);
-});
-</script>`} />
 <Tracking slot="body-end" path={path} />
 </body>
 </html>

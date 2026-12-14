@@ -32,6 +32,7 @@
       b.closest("li").classList.toggle("is-zero", n === 0 && !b.checked);
     });
     document.querySelectorAll("[data-count-shown],[data-count-total]").forEach(function (el) { el.textContent = shown; });
+    document.querySelectorAll("[data-count-short]").forEach(function (el) { el.textContent = shown + " of " + el.getAttribute("data-of"); });
     empty.hidden = shown > 0; grid.hidden = shown === 0;
     var active = boxes.filter(function (b) { return b.checked; });
     var badge = root.querySelector("[data-active-count]"); badge.textContent = active.length; badge.hidden = !active.length;

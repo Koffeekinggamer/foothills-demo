@@ -17,6 +17,8 @@ import { POOL } from '../../data/collhero';
 import { productLd } from '../../data/ld';
 import { isRefreshedBedroom, onThisSite } from '../../data/media';
 import { productMetaDescription, productPageTitle } from '../../data/seo.mjs';
+import { presentSpecs } from '../../data/spec-lines.mjs';
+import { imageFlag } from '../../data/image-flags.mjs';
 import Honeypot from '../../components/Honeypot.astro';
 
 export function getStaticPaths() { return Object.values(PRODUCTS).map((p) => ({ params: { handle: p.handle }, props: { p } })); }
@@ -63,11 +65,12 @@ const crumbBits = [
   { name: p.title, path: `/products/${p.handle}` },
 ];
 const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbBits.map((x, i) => ({ '@type': 'ListItem', position: i + 1, name: x.name, item: SITE.origin + x.path })) };
-const opts = (p.dims || '').replace(/^(Dimensions( & Options)?|Sizes?)\s*:?\s*/i, '');
 const isSpec = (t: string) => /\d+(\.\d+)?\s*["”″]\s*(W|D|H|x|Long|L\b)/i.test(t) || /^(Available|Pictured|SKU)/i.test(t);
 const descParas = p.paras.filter((t) => !isSpec(t) && !JUNK.test(t) && t !== p.dims).slice(0, 2);
 const bullets = (p.bullets || []).filter((t) => t !== p.dims && !JUNK.test(t)).slice(0, 8);
-const specParas = p.paras.filter((t) => isSpec(t) && t !== p.dims && !/^SKU/i.test(t)).slice(0, 2);
+const spec = presentSpecs({ dims: p.dims || '', paras: p.paras || [], wood: woodLabel(p.wood), stain: '' });
+const flag = imageFlag(p.handle);
+const fillsFrame = (g: Shot) => g.kind !== 'catalog' || !flag.white;
 const shortTitle = p.title.replace(/^Amish\s+/i, '');
 const seoSofa = /\bcouch(?:es)?\b/i.test(`${p.title} ${p.type || ''}`);
 const shownAlt = (alt: string) => (seoSofa && !/\bsofa\b/i.test(alt) ? `${alt} (sofa)` : alt);
@@ -103,19 +106,19 @@ const lcp = refreshed
   </ol></nav>
   <div class="pdp">
     <div class="gallery">
-      {gallery[0] && <div class="gallery__main">
-        {gallery[0].kind === 'catalog' ? <CatalogImg file={p.image} alt={shownAlt(gallery[0].alt)} width={p.image_w} height={p.image_h} thumb={p.thumb} sizes={sizes} eager />
-          : gallery[0].kind === 'refreshed' ? <img src={withBase('/images/refreshed-bedroom-set.jpg')} alt={shownAlt(gallery[0].alt)} width="1280" height="720" fetchpriority="high" decoding="async" />
+      {gallery[0] && <div class:list={['gallery__main', { 'is-room': fillsFrame(gallery[0]) }]}>
+        {gallery[0].kind === 'catalog' ? <CatalogImg file={p.image} alt={shownAlt(gallery[0].alt)} width={p.image_w} height={p.image_h} thumb={p.thumb} class={flag.white ? undefined : 'is-lifestyle'} sizes={sizes} eager />
+          : gallery[0].kind === 'refreshed' ? <img src={withBase('/images/refreshed-bedroom-set.jpg')} alt={shownAlt(gallery[0].alt)} width="1280" height="720" class="is-lifestyle" fetchpriority="high" decoding="async" />
           : <Img name={gallery[0].name} alt={shownAlt(gallery[0].alt)} sizes={sizes} eager />}
       </div>}
       {gallery.map((g, i) => <template id={`gallery-${i}`}>
-        {g.kind === 'catalog' ? <CatalogImg file={p.image} alt={shownAlt(g.alt)} width={p.image_w} height={p.image_h} thumb={p.thumb} sizes={sizes} />
-          : g.kind === 'refreshed' ? <img src={withBase('/images/refreshed-bedroom-set.jpg')} alt={shownAlt(g.alt)} width="1280" height="720" decoding="async" />
+        {g.kind === 'catalog' ? <CatalogImg file={p.image} alt={shownAlt(g.alt)} width={p.image_w} height={p.image_h} thumb={p.thumb} class={flag.white ? undefined : 'is-lifestyle'} sizes={sizes} />
+          : g.kind === 'refreshed' ? <img src={withBase('/images/refreshed-bedroom-set.jpg')} alt={shownAlt(g.alt)} width="1280" height="720" class="is-lifestyle" decoding="async" />
           : <Img name={g.name} alt={shownAlt(g.alt)} sizes={sizes} />}
       </template>)}
       <ul class="gallery__thumbs" role="list">
-        {gallery.map((g, i) => <li><button type="button" aria-label={`Show image ${i + 1}: ${g.room ? 'room photo' : 'product photo'}`} aria-current={i === 0 ? 'true' : undefined} data-room={g.room ? '' : undefined} class={g.room ? 'is-room' : undefined}>
-          {g.kind === 'catalog' ? <CatalogImg file={p.image} alt="" decorative="gallery-thumb" width={p.image_w} height={p.image_h} thumb sizes="120px" />
+        {gallery.map((g, i) => <li><button type="button" aria-label={`Show image ${i + 1}: ${g.room ? 'room photo' : 'product photo'}`} aria-current={i === 0 ? 'true' : undefined} data-room={fillsFrame(g) ? '' : undefined} class={fillsFrame(g) ? 'is-room' : undefined}>
+          {g.kind === 'catalog' ? <CatalogImg file={p.image} alt="" decorative="gallery-thumb" width={p.image_w} height={p.image_h} variant="thumb" thumb={p.thumb} sizes="120px" />
             : g.kind === 'refreshed' ? <img src={withBase('/images/refreshed-bedroom-set.jpg')} alt="" data-decorative="gallery-thumb" width="160" height="90" decoding="async" />
             : <Img name={g.name} alt="" decorative="gallery-thumb" sizes="120px" widths={[400]} />}
         </button></li>)}
@@ -127,8 +130,9 @@ const lcp = refreshed
       <h1 class="h1">{p.title}</h1>
       <p class="pdp__maker">By {p.vendor}{p.collection ? ` · ${p.collection}` : ''}</p>
       <div class="pdp__ctas">
-        <a class="btn btn--block" href="#request" data-request-info data-track="request_info_click" data-cta-location="pdp">Request info on this piece</a>
-        <a class="btn btn--secondary btn--block" href={SITE.book} data-track="book_appointment_click" data-cta-location="pdp">Book a showroom visit</a>
+        <a class="btn btn--block pdp__request" href="#request" data-request-info data-track="request_info_click" data-cta-location="pdp">Request info on this piece</a>
+        <a class="btn btn--secondary btn--block pdp__book" href={SITE.book} data-track="book_appointment_click" data-cta-location="pdp">Book a visit</a>
+        <a class="btn btn--secondary btn--block pdp__call" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="pdp">Call {SITE.telDisplay}</a>
         <div class="pdp__alt">
           <a href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="pdp"><Icon name="phone" />Call</a>
           <a href={SITE.sms} data-podium data-track="text_us_click" data-cta-location="pdp"><Icon name="chat" />Text</a>
@@ -140,9 +144,9 @@ const lcp = refreshed
       <dl class="specs">
         <div><dt>Builder</dt><dd>{p.vendor}</dd></div>
         <div><dt>{material ? 'Material' : 'Wood (shown)'}</dt><dd>{woodLabel(p.wood)}</dd></div>
-        {opts && <div><dt>{isBench ? 'Sizes' : 'Dimensions'}</dt><dd class="tnum">{opts}</dd></div>}
+        {spec.sizes.length > 0 && <div><dt>{isBench ? 'Sizes' : 'Dimensions'}</dt><dd><ul class="spec-list">{spec.sizes.map((line) => <li class="tnum">{line}</li>)}</ul></dd></div>}
         {p.rooms.length > 0 && <div><dt>Rooms</dt><dd>{p.rooms.join(', ')}</dd></div>}
-        {specParas.map((t) => <div><dt>Details</dt><dd>{t}</dd></div>)}
+        {spec.notes.length > 0 && <div><dt>Details</dt><dd><ul class="spec-list">{spec.notes.map((line) => <li>{line}</li>)}</ul></dd></div>}
         <div><dt>Lead time</dt><dd>Built to order; we confirm timing with your quote</dd></div>
       </dl>
       {(descParas.length > 0 || bullets.length > 0) && <div class="pdp__desc">{descParas.map((t) => <p>{t}</p>)}{bullets.length > 0 && <ul class="pdp__features">{bullets.map((t) => <li>{t}</li>)}</ul>}</div>}
