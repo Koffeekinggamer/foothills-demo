@@ -42,10 +42,10 @@ test('town copy has no dashes and no online cart language', () => {
   assert.match(COPY.order, /\{phone\}/);
 });
 
-test('twelve town pages, unique copy, titles and descriptions in range', () => {
-  assert.equal(TOWNS.length, 12);
+test('town pages have unique copy, titles and descriptions in range', () => {
+  assert.equal(TOWNS.length, 25);
   const slugs = new Set(TOWNS.map((t) => t.slug));
-  assert.equal(slugs.size, 12);
+  assert.equal(slugs.size, 25);
   const titles = new Set();
   const descriptions = new Set();
   const proofs = new Set();
@@ -73,10 +73,27 @@ test('twelve town pages, unique copy, titles and descriptions in range', () => {
     assert.equal(town.photos.length, 3);
     for (const link of town.collections) assert.ok(COLLECTION_OK.has(link.href), link.href);
   }
-  assert.equal(titles.size, 12);
-  assert.equal(descriptions.size, 12);
+  assert.equal(titles.size, TOWNS.length);
+  assert.equal(descriptions.size, TOWNS.length);
   assert.ok([...HUB.title].length <= 60);
   assert.ok([...HUB.description].length <= 155);
+});
+
+test('tiny places are mentioned on the closest town page and are not their own pages', () => {
+  const hosts = [
+    ['East Flat Rock', 'Flat Rock'],
+    ['Spindale', 'Rutherfordton'],
+    ['Laurel Park', 'Hendersonville'],
+    ['Mills River', 'Fletcher'],
+    ['Cowpens', 'Spartanburg'],
+    ['Woodruff', 'Simpsonville'],
+  ];
+  for (const [name, host] of hosts) {
+    const town = TOWNS.find((t) => t.city === host);
+    assert.ok(town, host);
+    assert.match(copyStrings(town).join('\n'), new RegExp(name));
+    assert.equal(TOWNS.some((t) => t.city === name), false, name);
+  }
 });
 
 test('photos exist once each', () => {
