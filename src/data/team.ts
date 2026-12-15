@@ -44,11 +44,11 @@ export const TEAM: TeamMember[] = [
   },
   {
     slug: 'savannah-russel',
-    name: 'Savannah Russel',
+    name: 'Savannah Russell',
     title: 'Furniture Specialist',
     bio: 'Savannah is passionate about helping guests customize and choose furniture that brings their vision to life. She combines design insight with genuine enthusiasm to ensure each customer’s needs are met with care and expertise. Outside the showroom, Savannah enjoys caring for her horses and embracing the outdoors.',
     photo: 'savannah-russel',
-    alt: 'Savannah Russel, Furniture Specialist',
+    alt: 'Savannah Russell, Furniture Specialist',
     booking: 'furniture',
   },
   {

@@ -22,7 +22,7 @@ export function robotsTxt(production, origin = PRODUCTION_ORIGIN) {
   if (!production) return 'User-agent: *\nDisallow: /\n';
   const blocks = AI_CRAWLERS.map((bot) => `User-agent: ${bot}\nAllow: /\n`);
   blocks.push(
-    'User-agent: *\nAllow: /\nDisallow: /booking-embed-placeholder.html\n',
+    'User-agent: *\nAllow: /\n',
     `Sitemap: ${origin}/sitemap.xml\n`,
   );
   return blocks.join('\n');
