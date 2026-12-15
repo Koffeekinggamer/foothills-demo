@@ -1,4 +1,26 @@
 {
+ "december-sale": {
+  "title": "20% off storewide",
+  "intro": [
+   "December Sale",
+   "Now through December 31, 2026",
+   "Handcrafted furniture from Amish craftsmen in Ohio and Indiana, on sale at our Landrum, South Carolina showroom. Stop in, see the wood and the finishes in person, and take your time."
+  ],
+  "sections": [
+   {
+    "h": "Furniture to see in person",
+    "eyebrow": "In the showroom",
+    "paras": [
+     "Come see the wood, the construction and the finishes up close.",
+     "20% off storewide",
+     "Landrum, SC",
+     "Monday through Saturday, 10 AM to 5 PM"
+    ],
+    "cards": [],
+    "faq": []
+   }
+  ]
+ },
  "american-made-solid-wood-furniture-landrum-sc": {
   "title": "American Made Solid Wood Furniture in Landrum, SC",
   "intro": [

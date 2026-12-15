@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import test from 'node:test';
 import { isProduction, siteBase, siteMode, siteOrigin } from '../src/data/production-mode.mjs';
 import { robotsTxt } from '../src/data/seo.mjs';
@@ -140,9 +141,9 @@ test('redirect map sends ads and appointment URLs to the new site', () => {
   check('/collections/bedroom', '/collections/amish-bedroom-furniture');
   check('/collections/living-room', '/collections/living-room-furniture');
   check('/collections/office', '/collections/amish-office-furniture');
-  check('/pages/promotions', '/');
-  check('/pages/21st-anniversary-sale', '/');
-  check('/pages/december-sale', '/');
+  check('/pages/promotions', '/pages/december-sale');
+  check('/pages/21st-anniversary-sale', '/pages/december-sale');
+  assert.equal(rules.has('/pages/december-sale'), false);
   check('/collections/all', '/collections');
   check('/visit/appointment', '/pages/book');
   assert.equal([...rules.values()].some((r) => r.dest.includes('/visit/appointment')), false);
@@ -156,19 +157,36 @@ test('redirect map sends ads and appointment URLs to the new site', () => {
   }
 });
 
-test('the anniversary sale page is off the site and its old URLs go home', () => {
+test('December sale stays through Dec 31 and no anniversary page remains', async () => {
   const routes = readFileSync(new URL('../src/data/routes.ts', import.meta.url), 'utf8');
   const announce = readFileSync(new URL('../src/data/announce.ts', import.meta.url), 'utf8');
-  const base = readFileSync(new URL('../src/layouts/Base.astro', import.meta.url), 'utf8');
   const pages = JSON.parse(readFileSync(new URL('../src/data/pages.json', import.meta.url), 'utf8'));
-  assert.equal(routes.includes('december-sale'), false);
+  const cutover = readFileSync(new URL('../CUTOVER.md', import.meta.url), 'utf8');
+  assert.match(routes, /\['December sale', '\/pages\/december-sale'\]/);
   assert.equal(routes.includes('anniversary'), false);
-  assert.equal(base.includes('december-sale'), false);
-  assert.equal(base.includes('anniversary'), false);
-  assert.equal(announce.includes('show: false'), true);
-  assert.equal(announce.includes('december-sale'), false);
-  assert.equal(pages['december-sale'], undefined);
-  assert.equal(existsSync(new URL('../src/pages/pages/december-sale.astro', import.meta.url)), false);
+  assert.match(announce, /show: true/);
+  assert.match(announce, /label: 'December Sale: 20% off storewide\. Through December 31\.'/) ;
+  assert.match(announce, /short: 'December Sale: 20% off'/);
+  assert.match(announce, /href: '\/pages\/december-sale'/);
+  assert.equal(typeof pages['december-sale'].title, 'string');
+  assert.equal(existsSync(new URL('../src/pages/pages/december-sale.astro', import.meta.url)), true);
+  assert.match(cutover, /After Dec 31, 2026/);
+  assert.match(cutover, /301 `\/pages\/december-sale` to `\/`/);
+  const hits = [];
+  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+  if (/21st Anniversary/i.test(readme)) hits.push('README.md');
+  const root = new URL('../src', import.meta.url).pathname;
+  function walkDir(dir) {
+    for (const name of readdirSync(dir)) {
+      const p = join(dir, name);
+      if (statSync(p).isDirectory()) walkDir(p);
+      else if (/\.(astro|ts|mjs|js|json|css|md)$/.test(name)) {
+        if (/21st Anniversary/i.test(readFileSync(p, 'utf8'))) hits.push(p);
+      }
+    }
+  }
+  walkDir(root);
+  assert.deepEqual(hits, []);
 });
 
 test('old hidden shopify pages stay dropped', () => {

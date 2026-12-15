@@ -17,9 +17,8 @@ EXTRAS = [
     ('/collections/bedroom', '/collections/amish-bedroom-furniture', 'Ads sitelink; live Shopify 301'),
     ('/collections/living-room', '/collections/living-room-furniture', 'Ads sitelink; live Shopify 301'),
     ('/collections/office', '/collections/amish-office-furniture', 'Ads sitelink; live Shopify 301'),
-    ('/pages/promotions', '/', 'Old sale URL. The anniversary page redirects home'),
-    ('/pages/21st-anniversary-sale', '/', 'Shopify anniversary page. Redirects home'),
-    ('/pages/december-sale', '/', 'Anniversary sale page removed at launch'),
+    ('/pages/promotions', '/pages/december-sale', 'Ads promotion asset'),
+    ('/pages/21st-anniversary-sale', '/pages/december-sale', 'Former November sale URL'),
     ('/collections/all', '/collections', 'Demo has no /collections/all page'),
     ('/visit/appointment', '/pages/book', 'Old map target; booking lives at /pages/book'),
 ]
@@ -30,15 +29,7 @@ SITEMAPS = [
     '/sitemap_pages_1.xml', '/sitemap_collections_1.xml', '/sitemap_blogs_1.xml',
 ]
 
-HOME_SALE = {
-    '/pages/promotions',
-    '/pages/21st-anniversary-sale',
-    '/pages/december-sale',
-}
-
 def dest_for(old, new):
-    if old in HOME_SALE or new in HOME_SALE:
-        return '/'
     cabinetry = 'cabinetry' in old
     if old in ('/products/appointment', '/collections/appointment') or new.startswith('/visit/appointment'):
         return '/pages/book#cabinetry' if cabinetry else '/pages/book'
