@@ -1,3 +1,4 @@
+import { FAF_ADS } from './google-ads.mjs';
 import { isProduction } from './production-mode.mjs';
 
 /** True only when the production cutover flag is set at build time.
@@ -21,4 +22,6 @@ export const TAGS = {
   /** Webchat widget token. Loaded on the demo and in production. Never pass an auto-open flag. */
   podium: '76756e51-28bc-4ccc-8d29-6c6d6f288881',
   omnisend: '65283f058530cf73f8d2ec72',
+  /** Foothills' own Google Ads tag. Loaded with the other live tags. */
+  ads: FAF_ADS.id,
 } as const;

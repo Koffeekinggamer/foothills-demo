@@ -73,17 +73,22 @@
     });
   }
 
-  /* 3. Tracking: one delegated listener -> dataLayer (GTM is inert in the demo, so nothing leaves the page). */
+  /* 3. Tracking: one delegated listener -> dataLayer (GTM is inert in the demo, so nothing leaves the page).
+     When the production Google tag defined window.fafTrackAds, the same click also sends
+     one Ads conversion. It does not push the dataLayer event a second time. tel: links wait
+     for event_callback, with a short timeout so the call is not blocked. */
   document.addEventListener("click", function (ev) {
     var el = ev.target.closest("[data-track]");
     if (!el) return;
+    var trackEvent = el.getAttribute("data-track");
     window.dataLayer.push({
-      event: el.getAttribute("data-track"),
+      event: trackEvent,
       cta_location: el.getAttribute("data-cta-location") || "",
       store_location: el.getAttribute("data-store") || "landrum",
       link_url: el.href || "",
       product_handle: document.body.getAttribute("data-product") || ""
     });
+    if (typeof window.fafTrackAds === "function" && window.fafTrackAds(trackEvent, el.href || "")) ev.preventDefault();
   });
 
   var toastEl = document.querySelector(".toast"), toastT;
@@ -405,6 +410,7 @@
         window.dataLayer.push(payload);
         if (kind === "contact_page" || kind === "product_inquiry") {
           window.dataLayer.push({ event: "generate_lead", form_id: payload.form_id, form_name: kind, product_handle: payload.product_handle });
+          if (typeof window.fafTrackAds === "function") window.fafTrackAds("generate_lead", "");
         }
         var okMsg = {
           email_signup: "You’re on the list. You can unsubscribe anytime.",

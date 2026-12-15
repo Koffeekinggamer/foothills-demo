@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { isProduction } from '../src/data/production-mode.mjs';
+import { isProduction, siteBase, siteMode, siteOrigin } from '../src/data/production-mode.mjs';
+import { robotsTxt } from '../src/data/seo.mjs';
+import { trackingSlot } from '../src/data/tracking-html.mjs';
 import { isLiveCalendarUrl } from '../src/data/calendar-url.mjs';
 import { honeypotTripped, photoFileError, photoFromBase64, validate } from '../functions/_lib/validate.js';
 
@@ -14,6 +16,66 @@ test('production flag stays off unless explicitly set', () => {
   assert.equal(isProduction({ PUBLIC_SITE_MODE: ' Production ' }), true);
   assert.equal(isProduction({ PUBLIC_ENABLE_LIVE_TAGS: 'true' }), true);
   assert.equal(isProduction({ PUBLIC_ENABLE_LIVE_TAGS: 'TRUE' }), true);
+  assert.equal(siteMode({}), 'demo');
+  assert.equal(siteMode({ PUBLIC_SITE_MODE: 'production' }), 'production');
+  assert.equal(siteBase({}), '/foothills-demo');
+  assert.equal(siteBase({ PUBLIC_SITE_MODE: 'production' }), '/');
+  assert.equal(siteBase({ PUBLIC_ENABLE_LIVE_TAGS: 'true' }), '/');
+  assert.equal(siteOrigin({}), 'https://koffeekinggamer.github.io');
+  assert.equal(siteOrigin({ PUBLIC_SITE_MODE: 'production' }), 'https://foothillsamishfurniture.com');
+  assert.equal(siteOrigin({ PUBLIC_ENABLE_LIVE_TAGS: 'true', CF_PAGES_URL: 'https://preview.pages.dev' }), 'https://foothillsamishfurniture.com');
+});
+
+test('staging serves the pages.dev root with no live tags and noindex', () => {
+  const staging = { PUBLIC_SITE_MODE: 'staging' };
+  assert.equal(siteMode(staging), 'staging');
+  assert.equal(siteMode({ PUBLIC_SITE_MODE: ' Staging ' }), 'staging');
+  assert.equal(isProduction(staging), false);
+  assert.equal(isProduction({ PUBLIC_SITE_MODE: 'staging', PUBLIC_ENABLE_LIVE_TAGS: 'true' }), false);
+  assert.equal(siteBase(staging), '/');
+  assert.equal(siteOrigin(staging), 'https://foothills-site.pages.dev');
+  assert.equal(siteOrigin({ PUBLIC_SITE_MODE: 'staging', CF_PAGES_URL: 'https://abc123.foothills-site.pages.dev/' }), 'https://abc123.foothills-site.pages.dev');
+  assert.equal(siteOrigin({ PUBLIC_SITE_MODE: 'staging', CF_PAGES_URL: '  ' }), 'https://foothills-site.pages.dev');
+  assert.equal(siteOrigin({ CF_PAGES_URL: 'https://abc123.foothills-site.pages.dev' }), 'https://koffeekinggamer.github.io');
+  assert.equal(siteBase({ CF_PAGES_URL: 'https://abc123.foothills-site.pages.dev' }), '/foothills-demo');
+  const contact = readFileSync(new URL('../src/pages/pages/contact-us.astro', import.meta.url), 'utf8');
+  const inquiry = readFileSync(new URL('../src/pages/products/[handle].astro', import.meta.url), 'utf8');
+  const newsletter = readFileSync(new URL('../src/layouts/Base.astro', import.meta.url), 'utf8');
+  const review = readFileSync(new URL('../src/pages/pages/[handle].astro', import.meta.url), 'utf8');
+  assert.match(contact, /action=\{withBase\('\/api\/contact'\)\}/);
+  assert.match(inquiry, /action=\{withBase\('\/api\/inquiry'\)\}/);
+  assert.match(newsletter, /action=\{withBase\('\/api\/newsletter'\)\}/);
+  assert.match(review, /action=\{withBase\('\/api\/testimonial'\)\}/);
+  assert.match(newsletter, /PRODUCTION \? 'index,follow' : 'noindex,nofollow'/);
+  assert.equal(robotsTxt(isProduction(staging)), 'User-agent: *\nDisallow: /\n');
+  const stagingTags = trackingSlot('body-end', {
+    production: isProduction(staging),
+    tags: { gtm: 'GTM-K29PP6G', lptm: 'e8b6f8', metaPixel: '773532643673688', nexstar: 'nex', omnisend: 'omni', ads: 'AW-17105196132' },
+    path: '/',
+  });
+  for (const blocked of ['AW-17105196132', 'googletagmanager.com', 'ftlaunchpad.ai', 'fbevents.js', 'omnisnippet1.com', 'brandcdn.com']) {
+    assert.equal(stagingTags.includes(blocked), false, blocked);
+  }
+  assert.match(robotsTxt(isProduction({ PUBLIC_SITE_MODE: 'production' })), /Allow: \//);
+  const config = readFileSync(new URL('../astro.config.mjs', import.meta.url), 'utf8');
+  assert.match(config, /site: siteOrigin\(\)/);
+  assert.match(config, /base: siteBase\(\)/);
+});
+
+test('cutover docs list the Ads labels and the staging preview', () => {
+  const cutover = readFileSync(new URL('../CUTOVER.md', import.meta.url), 'utf8');
+  assert.equal(/[—–]/.test(cutover), false);
+  assert.match(cutover, /AW-17105196132/);
+  assert.match(cutover, /7CBtCK2VzcwdEOSostw_/);
+  assert.match(cutover, /K1hjCKiWzcwdEOSostw_/);
+  assert.match(cutover, /kkXACKuWzcwdEOSostw_/);
+  assert.match(cutover, /secondary \(observe only\)/);
+  assert.match(cutover, /until Judson decides to make them primary/);
+  assert.match(cutover, /kept as-is in GTM per Judson/);
+  assert.equal(/Who owns Google Ads conversion id/.test(cutover), false);
+  assert.match(cutover, /PUBLIC_SITE_MODE=staging until launch, then production/);
+  assert.match(cutover, /CF_PAGES_URL/);
+  assert.match(cutover, /https:\/\/foothills-site\.pages\.dev/);
 });
 
 test('calendar placeholders are not treated as live embeds', () => {
