@@ -221,6 +221,16 @@
         el.classList.toggle("is-active", el.getAttribute("data-step") === name);
       });
       var active = flow.querySelector("[data-step].is-active");
+      // Google's embedded schedule lays itself out for the frame width at load.
+      // A frame that loaded while its step was hidden (display: none) stays
+      // squeezed, so reload it the first time the step is shown.
+      if (active) {
+        var cal = active.querySelector("[data-cal] iframe");
+        if (cal && cal.getAttribute("src") && !cal.hasAttribute("data-shown")) {
+          cal.setAttribute("data-shown", "");
+          cal.src = cal.getAttribute("src");
+        }
+      }
       if (active && current !== "category") {
         var h = active.querySelector("h2, h3");
         if (h) h.setAttribute("tabindex", "-1"), h.focus({ preventScroll: true });

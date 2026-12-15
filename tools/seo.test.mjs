@@ -26,7 +26,7 @@ test('demo robots disallow crawlers and production names the search and AI bots'
   const prod = robotsTxt(true);
   for (const bot of AI_CRAWLERS) assert.match(prod, new RegExp(`User-agent: ${bot}\\nAllow: /`));
   assert.match(prod, /Sitemap: https:\/\/foothillsamishfurniture\.com\/sitemap\.xml/);
-  assert.match(prod, /Disallow: \/booking-embed-placeholder\.html/);
+  assert.equal(prod.includes('booking-embed-placeholder'), false);
   assert.equal(prod.includes('noindex'), false);
 });
 

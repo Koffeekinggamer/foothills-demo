@@ -521,3 +521,6 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
 .search-rooms__list { list-style: none; margin: var(--sp-3) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); }
 .search-rooms__list a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: var(--fw-semibold); }
 .miss-links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-3); }
+.book-contact { border: 1px solid var(--c-line); background: var(--c-linen); padding: var(--sp-6); max-width: 40rem; }
+.book-contact p { margin: var(--sp-2) 0 var(--sp-5); }
+.book-cal__phone, .book-link { margin-top: var(--sp-4); }

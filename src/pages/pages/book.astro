@@ -11,7 +11,8 @@ import Visit from '../../components/Visit.astro';
 import { SITE, BOOKING } from '../../data/site';
 import { withBase } from '../../data/url';
 import { BOOKING_CATEGORIES, bookingTitle } from '../../data/team';
-import { CALENDAR_URLS, isLiveCalendarUrl } from '../../data/booking';
+import Icon from '../../components/Icon.astro';
+import { CALENDAR_URLS, bookingTarget, BOOKING_PHONES } from '../../data/booking';
 import { breadcrumbLd, metaDescription, pageTitle } from '../../data/seo.mjs';
 const bookable = BOOKING_CATEGORIES.flatMap((c) => c.people);
 const ld = { '@context': 'https://schema.org', '@type': 'WebPage', name: 'Book a showroom appointment', url: `${SITE.origin}/pages/book`,
@@ -90,7 +91,9 @@ const crumbs = breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Book a visit'
       ))}
 
       {bookable.map((p) => {
-        const calSrc = isLiveCalendarUrl(CALENDAR_URLS[p.slug]) ? CALENDAR_URLS[p.slug] : withBase(`/booking-embed-placeholder.html?person=${p.slug}`);
+        const target = bookingTarget(CALENDAR_URLS[p.slug]);
+        const first = p.name.split(' ')[0];
+        const phone = BOOKING_PHONES[p.slug] || { tel: SITE.tel, display: SITE.telDisplay };
         return (
         <div class="book-flow__step" data-step={`cal-${p.slug}`} data-person-panel={p.slug}>
           <button class="textlink book-flow__back" type="button" data-book-back>Choose a different person</button>
@@ -103,13 +106,34 @@ const crumbs = breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Book a visit'
             </div>
           </div>
           <p class="book-cal__rules">{BOOKING.hoursLabel}.</p>
-          <div class="cal-embed" data-cal data-person={p.slug}>
-            <div class="cal-facade" id={`cal-${p.slug}`}>
-              <p class="cal-facade__status" role="status">Loading available times.</p>
-              <iframe src={calSrc} title={`Book an appointment with ${p.name}`} loading="eager" allow="fullscreen" onload="this.closest('.cal-facade').classList.add('is-loaded')"></iframe>
+          {target.mode === 'embed' && (
+            <div class="cal-embed" data-cal data-person={p.slug}>
+              <div class="cal-facade" id={`cal-${p.slug}`}>
+                <p class="cal-facade__status" role="status">Loading available times.</p>
+                <iframe src={target.src} title={`Book an appointment with ${p.name}`} loading="eager" allow="fullscreen" onload="this.closest('.cal-facade').classList.add('is-loaded')"></iframe>
+              </div>
+              <p class="cal-embed__fallback"><a class="textlink" href={target.open} target="_blank" rel="noopener">Open the calendar in a new tab</a></p>
             </div>
-            <p class="cal-embed__fallback"><a class="textlink" href={calSrc} target="_blank" rel="noopener">Open the calendar in a new tab</a></p>
-          </div>
+          )}
+          {target.mode === 'link' && (
+            <div class="cal-embed book-link" data-person={p.slug}>
+              <p><a class="btn btn--caps" href={target.open} target="_blank" rel="noopener" data-track="book_appointment_click" data-cta-location={`booking_calendar_${p.slug}`}>Book with {first}</a></p>
+              <p class="cal-embed__fallback"><a class="textlink" href={target.open} target="_blank" rel="noopener">Open the calendar in a new tab</a></p>
+            </div>
+          )}
+          {target.mode === 'fallback' && (
+            <div class="book-contact" data-booking-fallback={p.slug}>
+              <h3 class="h4">Call or text to book with {first}</h3>
+              <p>Online booking with {first} is not available yet. Call us at <a class="link tnum" href={`tel:${phone.tel}`} data-track="click_to_call" data-cta-location={`booking_${p.slug}`}>{phone.display}</a> or use the Text us button, and we will find a time for your showroom visit.</p>
+              <div class="btn-row">
+                <a class="btn btn--caps" href={`tel:${phone.tel}`} data-track="click_to_call" data-cta-location={`booking_${p.slug}`}><Icon name="phone" /><span>Call <span class="tnum">{phone.display}</span></span></a>
+                <a class="btn btn--secondary" href={SITE.sms} data-podium data-track="text_us_click" data-cta-location={`booking_${p.slug}`}><Icon name="chat" />Text us</a>
+              </div>
+            </div>
+          )}
+          {BOOKING_PHONES[p.slug] && target.mode !== 'fallback' && (
+            <p class="small muted book-cal__phone">Prefer to call {first}? <a class="link tnum" href={`tel:${phone.tel}`} data-track="click_to_call" data-cta-location={`booking_${p.slug}`}>{phone.display}</a></p>
+          )}
         </div>
         );
       })}
