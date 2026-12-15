@@ -1,6 +1,8 @@
 # Cutover checklist
 
-The GitHub Pages demo stays `noindex,nofollow` and does not load live tags. Nothing here flips the live site. Cloudflare Pages is the production host. Set the flag only on that production build.
+The GitHub Pages demo stays `noindex,nofollow` and does not load live tags. Nothing here flips the live site. Cloudflare Pages is the production host. Set the production flag only on that production build.
+
+Cloudflare Pages preview: set PUBLIC_SITE_MODE=staging until launch, then production. The preview stays `noindex,nofollow` and does not load live tags.
 
 ## The one flag
 
@@ -11,19 +13,38 @@ PUBLIC_SITE_MODE=production
 PUBLIC_ENABLE_LIVE_TAGS=true
 ```
 
-Leave both unset for the demo (the GitHub Actions workflow does not set them). Town pages (`/amish-furniture-[town]-[state]`) and the hub (`/areas-we-serve`) use this same flag. There is no second switch. When the flag is on, the same build:
+Leave both unset for the demo (the GitHub Actions workflow does not set them). Town pages (`/amish-furniture-[town]-[state]`) and the hub (`/areas-we-serve`) use this same flag. There is no second switch for indexing. When the production flag is on, the same build:
 
 - serves the site at `https://foothillsamishfurniture.com` with `base: /`
 - switches canonicals’ host match, `sitemap.xml`, and `robots.txt` (Allow + sitemap)
 - changes the robots meta from `noindex,nofollow` to `index,follow`
-- loads GTM `GTM-K29PP6G`, Launchpad `e8b6f8` (GA4 `G-ETJNE4J4YG`), Meta `773532643673688` (including the noscript pixel), Nexstar `foothillsamishfurniture_vfhwumqwmvvsvda9`, Omnisend `65283f058530cf73f8d2ec72`
+- loads GTM `GTM-K29PP6G`, Launchpad `e8b6f8` (GA4 `G-ETJNE4J4YG`), Meta `773532643673688` (including the noscript pixel), Nexstar `foothillsamishfurniture_vfhwumqwmvvsvda9`, Omnisend `65283f058530cf73f8d2ec72`, and Foothills' Google tag `AW-17105196132`
 - does not gate the text button. The Webchat snippet (`76756e51-28bc-4ccc-8d29-6c6d6f288881`) loads when someone taps Text us, on the demo and in production, and never auto-opens
 
-Tag order matches the live theme: Launchpad and Omnisend in `<head>`, GTM `<noscript>` then the Meta `<noscript>` image at the start of `<body>`, and GTM, Meta, then Nexstar after `window` `load`.
+Tag order matches the live theme: Launchpad and Omnisend in `<head>`, GTM `<noscript>` then the Meta `<noscript>` image at the start of `<body>`, and GTM, Meta, Nexstar, then `gtag.js` for `AW-17105196132` after `window` `load`. The gtag shim shares `window.dataLayer` with GTM (`window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);}`). A conversion is `gtag('event', 'conversion', {send_to})`. It does not push the GTM event a second time.
 
-`dataLayer` events already on the pages: `click_to_call`, `book_appointment_click`, `directions_click`. `form_submit` fires only after the API returns 200. `generate_lead` fires for the contact page and product inquiry only (not the review form, not the newsletter).
+`dataLayer` events already on the pages: `click_to_call`, `book_appointment_click`, `directions_click`. `form_submit` fires only after the API returns 200. `generate_lead` fires for the contact page and product inquiry only (not the review form, not the newsletter). With live tags on, those three events also send Foothills Ads conversions:
+
+| Event | send_to |
+|---|---|
+| `book_appointment_click` | `AW-17105196132/7CBtCK2VzcwdEOSostw_` (value 0.0 USD) |
+| `generate_lead` | `AW-17105196132/K1hjCKiWzcwdEOSostw_` |
+| `click_to_call` | `AW-17105196132/kkXACKuWzcwdEOSostw_` |
+
+A `tel:` click uses `event_callback` plus a 1 second timeout so the call is not blocked. These conversion actions are secondary (observe only) in Ads until Judson decides to make them primary.
 
 GTM text triggers that stay in the markup: tile text “View furniture”, directions links whose visible label is `Directions` and whose URL starts with `https://maps.google.com/`, form ids `contact-us-page` and `contact_form`, path `/pages/contact-us`.
+
+## Cloudflare Pages preview
+
+Set `PUBLIC_SITE_MODE=staging` until launch, then production. Do not set `PUBLIC_ENABLE_LIVE_TAGS` on the preview. Staging:
+
+- `base: /`, so the site works at the `*.pages.dev` root
+- `site` is `CF_PAGES_URL` when Cloudflare sets it, otherwise `https://foothills-site.pages.dev`
+- robots meta stays `noindex,nofollow`
+- `robots.txt` stays `Disallow: /`
+- does not load GTM, Launchpad, Meta, Nexstar, Omnisend, or the Google tag `AW-17105196132`
+- form posts stay relative (`/api/contact`, `/api/inquiry`, `/api/newsletter`, `/api/testimonial`), so the Pages Functions still run
 
 ## Forms (Cloudflare Pages Functions)
 
@@ -91,7 +112,7 @@ Alt text is generated from the product name and only the material, finish, or vi
 
 ## Still needs Judson before cutover
 
-1. **Who owns Google Ads conversion id `AW-10948671743`.** It is in the live GTM container. The connected Ads account `1653772856` uses different conversion ids. Do not edit the GTM container until that owner is confirmed. Same question for GA4 `G-ETJNE4J4YG`.
+1. **`AW-10948671743` is kept as-is in GTM per Judson.** Do not edit the GTM container. Who owns GA4 `G-ETJNE4J4YG` is still open.
 2. **Real Google Calendar Appointment Schedule URLs** for Lexi Wertheim, Savannah Russel, Kyra Yoder, and (if not reusing MillerBilt) Michael Holladay and Lauren Manzin. File: `src/data/booking.ts`.
 3. **Form delivery.** `RESEND_API_KEY`, `LEAD_FROM_EMAIL`, and `OMNISEND_API_KEY` in Cloudflare Pages. Confirm `travis@foothillsamish.com` is still the inbox.
 4. **Final catalog refresh.** Run `node tools/build-catalog.mjs` once more before Shopify is turned off. The snapshot in git is from 14 Dec 2026.
