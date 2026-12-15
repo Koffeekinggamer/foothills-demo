@@ -399,7 +399,10 @@ export function mergeRedirectBlock(text, rows) {
   const end = '# END catalog-unmatched';
   const lines = [begin];
   if (!rows.length) lines.push('# No live product or collection URL was missing from this snapshot.');
-  for (const r of rows) lines.push(`${r.path}  ${r.dest}  301  # ${r.note}`);
+  for (const r of rows) {
+    if (r.note) lines.push(`# ${r.note}`);
+    lines.push(`${r.path}  ${r.dest}  301`);
+  }
   lines.push(end);
   const block = lines.join('\n');
   if (text.includes(begin) && text.includes(end)) {

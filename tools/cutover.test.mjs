@@ -157,6 +157,35 @@ test('redirect map sends ads and appointment URLs to the new site', () => {
   }
 });
 
+test('redirect rules have no inline comment and stay within Cloudflare limits', () => {
+  const text = readFileSync(new URL('../public/_redirects', import.meta.url), 'utf8');
+  let staticCount = 0;
+  let dynamicCount = 0;
+  let dynamicSection = false;
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const fields = line.split(/\s+/);
+    assert.ok(fields.length <= 3, `more than 3 fields: ${line}`);
+    // A destination fragment (/pages/book#cabinetry) is one field. Any other '#'
+    // is an inline comment, and Cloudflare Pages ignores that rule.
+    fields.forEach((field, index) => {
+      if (!field.includes('#')) return;
+      assert.equal(index, 1, `non-comment line contains '#': ${line}`);
+      assert.match(field, /^[^#]+#[^#]*$/, `non-comment line contains '#': ${line}`);
+    });
+    const src = fields[0];
+    if (dynamicSection || src.includes(':') || src.includes('*')) {
+      dynamicSection = true;
+      dynamicCount += 1;
+    } else {
+      staticCount += 1;
+    }
+  }
+  assert.ok(staticCount <= 2000, `static redirects ${staticCount} exceed 2000`);
+  assert.ok(dynamicCount <= 100, `dynamic redirects ${dynamicCount} exceed 100`);
+});
+
 test('December sale stays through Dec 31 and no anniversary page remains', async () => {
   const routes = readFileSync(new URL('../src/data/routes.ts', import.meta.url), 'utf8');
   const announce = readFileSync(new URL('../src/data/announce.ts', import.meta.url), 'utf8');

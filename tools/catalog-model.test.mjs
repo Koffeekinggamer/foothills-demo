@@ -172,6 +172,13 @@ test('unmatched live product and collection paths become redirects', () => {
   const text = mergeRedirectBlock('# existing\n/collections/appointment  /pages/book  301\n', rows);
   assert.match(text, /# BEGIN catalog-unmatched/);
   assert.match(text, /\/products\/ghost-chair {2}\/collections {2}301/);
+  assert.match(text, /# Live URL had no matching page in the catalog snapshot/);
+  for (const line of text.split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    assert.ok(trimmed.split(/\s+/).length <= 3, trimmed);
+    assert.equal(/\s#/.test(trimmed), false, trimmed);
+  }
   const again = mergeRedirectBlock(text, rows);
   assert.equal(again.split('# BEGIN catalog-unmatched').length, 2);
 });

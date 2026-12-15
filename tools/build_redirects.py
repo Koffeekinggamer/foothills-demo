@@ -6,6 +6,9 @@ targets go to /pages/book, with no query string (a destination query would
 replace gclid/UTMs). Cross-host rules are comments: Cloudflare _redirects
 cannot switch hostnames.
 
+A note is a # line above the rule. A trailing inline comment makes Cloudflare
+Pages ignore the rule. The catalog-unmatched block, if present, is kept.
+
 Usage: python3 tools/build_redirects.py path/to/redirect-map.csv
 """
 import csv, sys
@@ -49,8 +52,34 @@ def expand(old):
         return [base, base + '/*']
     return [old]
 
+def catalog_block(path):
+    """Keep the hand-added catalog section, with notes lifted off rule lines."""
+    try:
+        with open(path, encoding='utf-8') as f:
+            text = f.read()
+    except FileNotFoundError:
+        return ''
+    begin, end = '# BEGIN catalog-unmatched', '# END catalog-unmatched'
+    start, stop = text.find(begin), text.find(end)
+    if start == -1 or stop == -1 or stop < start:
+        return ''
+    block = text[start:stop + len(end)]
+    lifted = []
+    for line in block.split('\n'):
+        stripped = line.strip()
+        if stripped and not stripped.startswith('#') and ' #' in stripped:
+            rule, note = stripped.split(' #', 1)
+            note = note.strip()
+            if note:
+                lifted.append(f'# {note}')
+            lifted.append(rule.rstrip())
+        else:
+            lifted.append(line.rstrip())
+    return '\n'.join(lifted).rstrip() + '\n'
+
 def main():
     path = sys.argv[1]
+    kept = catalog_block(OUT)
     rules = []  # (source, dest, note)
     hosts = []
     with open(path, newline='', encoding='utf-8') as f:
@@ -100,11 +129,14 @@ def main():
         lines.append(f'#   {old}  ->  {new}')
     lines.append('')
     for src, dest, note in ordered:
-        suffix = f'  # {note}' if note else ''
-        lines.append(f'{src}  {dest}  301{suffix}')
+        if note:
+            lines.append(f'# {note}')
+        lines.append(f'{src}  {dest}  301')
     lines.append('')
     with open(OUT, 'w', encoding='utf-8') as f:
         f.write('\n'.join(lines))
+        if kept:
+            f.write(kept)
     dynamic = sum(1 for s, _, _ in ordered if ':' in s or '*' in s)
     print(f'{OUT}: {len(ordered)} rules ({dynamic} dynamic)')
 

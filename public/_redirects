@@ -10,26 +10,44 @@
 
 /products/60-minute-foothills-cabinetry-appointment  /pages/book#cabinetry  301
 /products/mbc-60-minute-cabinetry-appointment  /pages/book#cabinetry  301
-/sitemap_collections_1.xml  /sitemap.xml  301  # Shopify child sitemap
+/pages/amish-furniture-spartanburg-sc  /amish-furniture-spartanburg-sc  301
+/pages/amish-furniture-greenville-sc  /amish-furniture-greenville-sc  301
+/pages/amish-furniture-asheville-nc  /amish-furniture-asheville-nc  301
+# Former November sale URL
+/pages/21st-anniversary-sale  /pages/december-sale  301
+# Shopify child sitemap
+/sitemap_collections_1.xml  /sitemap.xml  301
 /collections/appointment  /pages/book  301
-/collections/living-room  /collections/living-room-furniture  301  # Ads sitelink; live Shopify 301
-/sitemap_products_1.xml  /sitemap.xml  301  # Shopify child sitemap
-/sitemap_products_2.xml  /sitemap.xml  301  # Shopify child sitemap
-/sitemap_products_3.xml  /sitemap.xml  301  # Shopify child sitemap
-/sitemap_products_4.xml  /sitemap.xml  301  # Shopify child sitemap
-/sitemap_products_5.xml  /sitemap.xml  301  # Shopify child sitemap
+# Ads sitelink; live Shopify 301
+/collections/living-room  /collections/living-room-furniture  301
+# Shopify child sitemap
+/sitemap_products_1.xml  /sitemap.xml  301
+# Shopify child sitemap
+/sitemap_products_2.xml  /sitemap.xml  301
+# Shopify child sitemap
+/sitemap_products_3.xml  /sitemap.xml  301
+# Shopify child sitemap
+/sitemap_products_4.xml  /sitemap.xml  301
+# Shopify child sitemap
+/sitemap_products_5.xml  /sitemap.xml  301
 /products/appointment  /pages/book  301
-/collections/bedroom  /collections/amish-bedroom-furniture  301  # Ads sitelink; live Shopify 301
+# Ads sitelink; live Shopify 301
+/collections/bedroom  /collections/amish-bedroom-furniture  301
 /collections/vendors  /collections  301
-/sitemap_blogs_1.xml  /sitemap.xml  301  # Shopify child sitemap
-/sitemap_pages_1.xml  /sitemap.xml  301  # Shopify child sitemap
-/collections/office  /collections/amish-office-furniture  301  # Ads sitelink; live Shopify 301
+# Shopify child sitemap
+/sitemap_blogs_1.xml  /sitemap.xml  301
+# Shopify child sitemap
+/sitemap_pages_1.xml  /sitemap.xml  301
+# Ads sitelink; live Shopify 301
+/collections/office  /collections/amish-office-furniture  301
 /collections/types  /collections  301
-/visit/appointment  /pages/book  301  # Old map target; booking lives at /pages/book
-/pages/promotions  /pages/december-sale  301  # Ads promotion asset
-/pages/21st-anniversary-sale  /pages/december-sale  301  # Former November sale URL
+# Old map target; booking lives at /pages/book
+/visit/appointment  /pages/book  301
+# Ads promotion asset
+/pages/promotions  /pages/december-sale  301
 /blogs/news.atom  /  301
-/collections/all  /collections  301  # Demo has no /collections/all page
+# Demo has no /collections/all page
+/collections/all  /collections  301
 /pages/contact  /pages/contact-us  301
 /blogs/news  /  301
 /checkout  /  301
@@ -38,9 +56,6 @@
 /cart  /  301
 /collections/:collection/products/:product  /products/:product  301
 /products/:product.json  /products/:product  301
-/pages/amish-furniture-greenville-sc  /amish-furniture-greenville-sc  301
-/pages/amish-furniture-spartanburg-sc  /amish-furniture-spartanburg-sc  301
-/pages/amish-furniture-asheville-nc  /amish-furniture-asheville-nc  301
 /collections/vendors/*  /collections  301
 /collections/types/*  /collections  301
 /blogs/news/*  /  301
