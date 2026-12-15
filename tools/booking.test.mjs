@@ -78,3 +78,8 @@ test('built site has no placeholder calendar and embeds both cabinetry schedules
   assert.ok(flow.length > 1000);
   assert.equal(/[\u2013\u2014]/.test(flow), false, 'no en or em dashes in the booking flow');
 });
+
+test("the shared store-number call line is hidden on Michael Holladay's step", () => {
+  const css = read('src/styles/demo.css');
+  assert.match(css, /\.book-flow:has\(\[data-person-panel="michael-holladay"\]\.is-active\) \+ \.book-flow__call \{ display: none; \}/);
+});
