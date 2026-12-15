@@ -513,3 +513,7 @@ export function townPhotoFrame(name, slot = 'strip') {
   if (slot === 'hero' && ratio < 1.3 && ratio >= 0.65) return 'cover';
   return usesCover({ white: false, width: row.width, height: row.height }) ? 'cover' : 'mat';
 }
+
+export function townPhotoClass(name, slot = 'strip') {
+  return townPhotoFrame(name, slot) === 'cover' ? 'is-cover' : 'is-mat';
+}

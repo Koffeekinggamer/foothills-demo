@@ -7,7 +7,7 @@ import { withBase } from '../data/url';
 import { townPageLd } from '../data/ld';
 import { breadcrumbLd, metaDescription, pageTitle } from '../data/seo.mjs';
 import { COPY, HUB, TOWNS, TOWN_BY_SLUG, orderParts } from '../data/towns';
-import { townPhotoFrame } from '../data/town-photo-frame.mjs';
+import { townPhotoClass } from '../data/town-photo-frame.mjs';
 
 export function getStaticPaths() {
   return TOWNS.map((town) => ({ params: { slug: town.slug } }));
@@ -26,7 +26,7 @@ const title = pageTitle(town.h1);
 const description = metaDescription(town.description);
 const pageLd = townPageLd({ path, name: town.h1, description, city: town.city, region: town.region });
 const mapTitle = `Map to ${SITE.name}, ${SITE.street}, ${SITE.city}, ${SITE.region} ${SITE.zip}`;
-const fit = (name: string, slot: 'hero' | 'strip' = 'strip') => townPhotoFrame(name, slot);
+const heroFrame = townPhotoClass(town.hero.name, 'hero');
 const crumbsLd = breadcrumbLd([
   { name: 'Home', path: '/' },
   { name: HUB.crumb, path: `/${HUB.slug}` },
@@ -53,8 +53,8 @@ const crumbsLd = breadcrumbLd([
           <a class="btn btn--secondary" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="town_hero">Call {SITE.telDisplay}</a>
         </div>
       </div>
-      <div class:list={['split__media', 'split__media--room', fit(town.hero.name, 'hero') === 'cover' ? 'is-cover' : 'is-mat']}>
-        <Img name={town.hero.name} alt={town.hero.alt} sizes="(min-width:1024px) 600px, 100vw" widths={[400, 800, 1200]} eager class={fit(town.hero.name, 'hero') === 'cover' ? 'is-cover' : 'is-mat'} />
+      <div class:list={['split__media', 'split__media--room', heroFrame]}>
+        <Img name={town.hero.name} alt={town.hero.alt} sizes="(min-width:1024px) 600px, 100vw" widths={[400, 800, 1200]} eager class={heroFrame} />
       </div>
     </header>
   </div>
@@ -86,12 +86,15 @@ const crumbsLd = breadcrumbLd([
     <div class="wrap">
       <div class="section-head"><span class="eyebrow">Real furniture</span><h2 id="photos-h">{COPY.photosHeading}</h2></div>
       <div class="room-strip">
-        {town.photos.map((p) => (
-          <figure class:list={[fit(p.name) === 'cover' ? 'is-cover' : 'is-mat']}>
-            <Img name={p.name} alt={p.alt} sizes="(min-width:1024px) 410px, (min-width:768px) 31vw, 100vw" widths={[400, 800]} class={fit(p.name) === 'cover' ? 'is-cover' : 'is-mat'} />
-            <figcaption>{p.caption}</figcaption>
-          </figure>
-        ))}
+        {town.photos.map((p) => {
+          const frame = townPhotoClass(p.name);
+          return (
+            <figure class:list={[frame]}>
+              <Img name={p.name} alt={p.alt} sizes="(min-width:1024px) 410px, (min-width:768px) 31vw, 100vw" widths={[400, 800]} class={frame} />
+              <figcaption>{p.caption}</figcaption>
+            </figure>
+          );
+        })}
       </div>
     </div>
   </section>

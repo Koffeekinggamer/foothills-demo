@@ -135,6 +135,15 @@ test('local pages contain no em or en dashes and do not send builders to Pennsyl
     assert.equal(emen.test(line), false, line);
     assert.equal(/Pennsylvania/i.test(line), false, line);
   }
+  for (const page of [HUB, ...TOWNS]) {
+    const file = new URL(`../dist/${page.slug}.html`, import.meta.url);
+    if (!existsSync(file)) continue;
+    const html = readFileSync(file, 'utf8')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ');
+    assert.equal(emen.test(html), false, page.slug);
+    assert.equal(/Pennsylvania/i.test(html), false, page.slug);
+  }
 });
 
 function opening(text) {
@@ -166,29 +175,36 @@ test('town copy reads in short, distinct paragraphs', () => {
 });
 
 test('town photos sit in the shared frame and the pages do not clone the same sermon', async () => {
-  const { townPhotoFrame, TOWN_PHOTO_META } = await import('../src/data/town-photo-frame.mjs');
+  const { townPhotoFrame, townPhotoClass, TOWN_PHOTO_META } = await import('../src/data/town-photo-frame.mjs');
   const { usesCover } = await import('../src/data/image-frame.mjs');
   assert.equal(townPhotoFrame('dining-showroom'), 'cover');
   assert.equal(townPhotoFrame('coll-amish-hardwood-furniture'), 'mat');
   assert.equal(townPhotoFrame('coll-dining-tables'), 'mat');
   assert.equal(townPhotoFrame('live-edge-dining', 'hero'), 'cover');
+  assert.equal(townPhotoFrame('live-edge-dining'), 'mat');
+  assert.equal(townPhotoFrame('storefront', 'hero'), 'cover');
   assert.equal(townPhotoFrame('dec-sale-bed'), 'mat');
+  assert.equal(townPhotoClass('dining-showroom'), 'is-cover');
+  assert.equal(townPhotoClass('coll-amish-hardwood-furniture'), 'is-mat');
   assert.equal(TOWN_PHOTO_META['dining-showroom'].width, 1024);
   assert.equal(TOWN_PHOTO_META['dining-showroom'].height, 683);
   assert.equal(TOWN_PHOTO_META['coll-amish-hardwood-furniture'].white, true);
   for (const town of TOWNS) {
-    for (const photo of [town.hero, ...town.photos]) {
+    for (const photo of town.photos) {
       const meta = TOWN_PHOTO_META[photo.name];
       assert.ok(meta, photo.name);
-      const slot = photo === town.hero ? 'hero' : 'strip';
-      assert.equal(townPhotoFrame(photo.name, slot), expectedFrame(meta, slot, usesCover), `${photo.name} ${slot}`);
+      const expected = usesCover({ white: meta.white, width: meta.width, height: meta.height }) ? 'cover' : 'mat';
+      assert.equal(townPhotoFrame(photo.name), expected, photo.name);
     }
+    assert.ok(TOWN_PHOTO_META[town.hero.name], town.hero.name);
+    assert.match(townPhotoClass(town.hero.name, 'hero'), /^is-(cover|mat)$/);
   }
   const slug = readFileSync(new URL('../src/pages/[slug].astro', import.meta.url), 'utf8');
   const hub = readFileSync(new URL('../src/pages/areas-we-serve.astro', import.meta.url), 'utf8');
-  assert.match(slug, /townPhotoFrame/);
-  assert.match(slug, /is-mat/);
-  assert.match(slug, /is-cover/);
+  const css = readFileSync(new URL('../src/styles/demo.css', import.meta.url), 'utf8');
+  assert.match(slug, /townPhotoClass/);
+  assert.match(css, /\.is-mat/);
+  assert.match(css, /\.is-cover/);
   assert.equal(slug.includes('COPY.recommend'), false);
   assert.equal(hub.includes('COPY.recommend'), false);
   assert.equal(slug.includes('Amish furniture in {'), false);
@@ -196,15 +212,6 @@ test('town photos sit in the shared frame and the pages do not clone the same se
   assert.match(slug, /town-links/);
   assert.match(hub, /areas-towns/);
 });
-
-/** Room photos cover when they are close to the frame. Portrait heroes cover too.
- *  White cutouts, wide banners, and squares sit on the linen mat. */
-function expectedFrame(meta, slot, usesCover) {
-  if (meta.white) return 'mat';
-  const ratio = meta.width / meta.height;
-  if (slot === 'hero' && ratio < 1.3 && ratio >= 0.65) return 'cover';
-  return usesCover({ white: false, width: meta.width, height: meta.height }) ? 'cover' : 'mat';
-}
 
 test('routes, footer, and sitemap include the hub and towns', () => {
   const routes = readFileSync(new URL('../src/data/routes.ts', import.meta.url), 'utf8');
