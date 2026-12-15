@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { isProduction, siteBase, siteMode, siteOrigin } from '../src/data/production-mode.mjs';
 import { robotsTxt } from '../src/data/seo.mjs';
@@ -140,8 +140,9 @@ test('redirect map sends ads and appointment URLs to the new site', () => {
   check('/collections/bedroom', '/collections/amish-bedroom-furniture');
   check('/collections/living-room', '/collections/living-room-furniture');
   check('/collections/office', '/collections/amish-office-furniture');
-  check('/pages/promotions', '/pages/december-sale');
-  check('/pages/21st-anniversary-sale', '/pages/december-sale');
+  check('/pages/promotions', '/');
+  check('/pages/21st-anniversary-sale', '/');
+  check('/pages/december-sale', '/');
   check('/collections/all', '/collections');
   check('/visit/appointment', '/pages/book');
   assert.equal([...rules.values()].some((r) => r.dest.includes('/visit/appointment')), false);
@@ -153,6 +154,21 @@ test('redirect map sends ads and appointment URLs to the new site', () => {
     assert.equal(rules.has(dropped), false, dropped);
     assert.equal(text.includes(dropped), false, dropped);
   }
+});
+
+test('the anniversary sale page is off the site and its old URLs go home', () => {
+  const routes = readFileSync(new URL('../src/data/routes.ts', import.meta.url), 'utf8');
+  const announce = readFileSync(new URL('../src/data/announce.ts', import.meta.url), 'utf8');
+  const base = readFileSync(new URL('../src/layouts/Base.astro', import.meta.url), 'utf8');
+  const pages = JSON.parse(readFileSync(new URL('../src/data/pages.json', import.meta.url), 'utf8'));
+  assert.equal(routes.includes('december-sale'), false);
+  assert.equal(routes.includes('anniversary'), false);
+  assert.equal(base.includes('december-sale'), false);
+  assert.equal(base.includes('anniversary'), false);
+  assert.equal(announce.includes('show: false'), true);
+  assert.equal(announce.includes('december-sale'), false);
+  assert.equal(pages['december-sale'], undefined);
+  assert.equal(existsSync(new URL('../src/pages/pages/december-sale.astro', import.meta.url)), false);
 });
 
 test('old hidden shopify pages stay dropped', () => {

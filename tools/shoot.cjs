@@ -3,7 +3,7 @@ const { chromium } = require('/workspace/design-audit/node_modules/playwright-co
 const BASE = process.env.ORIGIN || 'http://localhost:4321/foothills-demo';
 const pages = { home: '/', collection: '/collections/dining-benches', product: '/products/west-lake-mission-amish-bench-with-back', contact: '/pages/contact-us', book: '/pages/book',
   dining: '/collections/amish-dining-room-furniture', bedroom: '/collections/amish-bedroom-furniture', beds: '/collections/beds', living: '/collections/living-room-furniture', office: '/collections/amish-office-furniture', outdoor: '/collections/amish-outdoor-furniture',
-  'product-bed': '/products/brooklyn-deluxe-bed', 'product-sofa': '/products/smith-brothers-conversation-sofa-393', cabinetry: '/pages/cabinetry-page', sale: '/pages/21st-anniversary-sale',
+  'product-bed': '/products/brooklyn-deluxe-bed', 'product-sofa': '/products/smith-brothers-conversation-sofa-393', cabinetry: '/pages/cabinetry-page',
   landrum: '/pages/amish-furniture-showroom-landrum-sc', greenville: '/amish-furniture-greenville-sc', spartanburg: '/amish-furniture-spartanburg-sc', asheville: '/amish-furniture-asheville-nc',
   areas: '/areas-we-serve', 'town-landrum': '/amish-furniture-landrum-sc',
   story: '/pages/our-story', why: '/pages/why-foothills-amish-furniture', services: '/pages/our-services', faq: '/pages/faq', customize: '/pages/customize', species: '/pages/wood-species-guide',

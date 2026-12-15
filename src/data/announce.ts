@@ -1,9 +1,10 @@
-// Announcement bar promo: the one place to change the sale label and link.
-// `href` is a site path (the base path is added for you). Set `show: false` to hide the promo.
+// Announcement bar promo. The December sale page was removed at launch.
+// Old sale URLs redirect home. Set `show` to true and fill the label to bring a promo back.
+// `href` is a site path (the base path is added for you).
 // `label` shows on wide screens; `short` replaces it below 1280px so the bar never wraps awkwardly.
 export const ANNOUNCE = {
-  show: true,
-  label: 'December Sale: 20% off storewide. Through December 31.',
-  short: 'December Sale: 20% off',
-  href: '/pages/december-sale',
+  show: false,
+  label: '',
+  short: '',
+  href: '/',
 };
