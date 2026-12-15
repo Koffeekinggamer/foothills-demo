@@ -17,7 +17,8 @@ EXTRAS = [
     ('/collections/bedroom', '/collections/amish-bedroom-furniture', 'Ads sitelink; live Shopify 301'),
     ('/collections/living-room', '/collections/living-room-furniture', 'Ads sitelink; live Shopify 301'),
     ('/collections/office', '/collections/amish-office-furniture', 'Ads sitelink; live Shopify 301'),
-    ('/pages/promotions', '/pages/21st-anniversary-sale', 'Ads promotion asset. /pages/december-sale is not built; this is the current sale route'),
+    ('/pages/promotions', '/pages/december-sale', 'Ads promotion asset'),
+    ('/pages/21st-anniversary-sale', '/pages/december-sale', 'Former November sale URL'),
     ('/collections/all', '/collections', 'Demo has no /collections/all page'),
     ('/visit/appointment', '/pages/book', 'Old map target; booking lives at /pages/book'),
 ]

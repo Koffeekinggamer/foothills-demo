@@ -9,7 +9,7 @@
     "postbuild": "node tools/check-alts.mjs",
     "preview": "astro preview --port 4321",
     "serve": "node serve.mjs",
-    "test": "node --experimental-strip-types --test tools/cutover.test.mjs tools/ads.test.mjs tools/collection-heroes.test.mjs tools/catalog-model.test.mjs tools/check-alts.test.mjs tools/catalog-snapshot.test.mjs tools/seo.test.mjs tools/design-qa.test.mjs tools/towns.test.mjs"
+    "test": "node --experimental-strip-types --test tools/cutover.test.mjs tools/ads.test.mjs tools/home-dining.test.mjs tools/collection-heroes.test.mjs tools/catalog-model.test.mjs tools/check-alts.test.mjs tools/catalog-snapshot.test.mjs tools/seo.test.mjs tools/design-qa.test.mjs tools/towns.test.mjs"
   },
   "dependencies": {
     "astro": "^7.4.12",
