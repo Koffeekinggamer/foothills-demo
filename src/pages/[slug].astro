@@ -7,6 +7,7 @@ import { withBase } from '../data/url';
 import { townPageLd } from '../data/ld';
 import { breadcrumbLd, metaDescription, pageTitle } from '../data/seo.mjs';
 import { COPY, HUB, TOWNS, TOWN_BY_SLUG, orderParts } from '../data/towns';
+import { townPhotoFrame } from '../data/town-photo-frame.mjs';
 
 export function getStaticPaths() {
   return TOWNS.map((town) => ({ params: { slug: town.slug } }));
@@ -25,6 +26,7 @@ const title = pageTitle(town.h1);
 const description = metaDescription(town.description);
 const pageLd = townPageLd({ path, name: town.h1, description, city: town.city, region: town.region });
 const mapTitle = `Map to ${SITE.name}, ${SITE.street}, ${SITE.city}, ${SITE.region} ${SITE.zip}`;
+const fit = (name: string, slot: 'hero' | 'strip' = 'strip') => townPhotoFrame(name, slot);
 const crumbsLd = breadcrumbLd([
   { name: 'Home', path: '/' },
   { name: HUB.crumb, path: `/${HUB.slug}` },
@@ -51,13 +53,13 @@ const crumbsLd = breadcrumbLd([
           <a class="btn btn--secondary" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="town_hero">Call {SITE.telDisplay}</a>
         </div>
       </div>
-      <div class="split__media split__media--room">
-        <Img name={town.hero.name} alt={town.hero.alt} sizes="(min-width:1024px) 600px, 100vw" widths={[400, 800, 1200]} eager />
+      <div class:list={['split__media', 'split__media--room', fit(town.hero.name, 'hero') === 'cover' ? 'is-cover' : 'is-mat']}>
+        <Img name={town.hero.name} alt={town.hero.alt} sizes="(min-width:1024px) 600px, 100vw" widths={[400, 800, 1200]} eager class={fit(town.hero.name, 'hero') === 'cover' ? 'is-cover' : 'is-mat'} />
       </div>
     </header>
   </div>
 
-  <section class="section" style="padding-top:var(--sp-7)" aria-labelledby="proof-h">
+  <section class="section" aria-labelledby="proof-h">
     <div class="wrap lseo">
       <article class="prose">
         <h2 id="proof-h" style="margin-top:0">{town.proofHeading}</h2>
@@ -70,6 +72,7 @@ const crumbsLd = breadcrumbLd([
             <div><dt>Showroom</dt><dd>{SITE.street}<br />{SITE.city}, {SITE.region} {SITE.zip}</dd></div>
             <div><dt>From {town.city}</dt><dd>{town.driveLabel}</dd></div>
             <div><dt>Hours</dt><dd>{COPY.hours}</dd></div>
+            <div><dt>Custom orders</dt><dd>{COPY.lead}</dd></div>
             <div><dt>Phone</dt><dd><a class="link tnum" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="town_card">{SITE.telDisplay}</a></dd></div>
           </dl>
           <a class="btn btn--block" href={SITE.book} data-track="book_appointment_click" data-cta-location="town_card">{COPY.book}</a>
@@ -84,8 +87,8 @@ const crumbsLd = breadcrumbLd([
       <div class="section-head"><span class="eyebrow">Real furniture</span><h2 id="photos-h">{COPY.photosHeading}</h2></div>
       <div class="room-strip">
         {town.photos.map((p) => (
-          <figure>
-            <Img name={p.name} alt={p.alt} sizes="(min-width:1024px) 410px, (min-width:768px) 31vw, 100vw" widths={[400, 800]} />
+          <figure class:list={[fit(p.name) === 'cover' ? 'is-cover' : 'is-mat']}>
+            <Img name={p.name} alt={p.alt} sizes="(min-width:1024px) 410px, (min-width:768px) 31vw, 100vw" widths={[400, 800]} class={fit(p.name) === 'cover' ? 'is-cover' : 'is-mat'} />
             <figcaption>{p.caption}</figcaption>
           </figure>
         ))}
@@ -100,9 +103,6 @@ const crumbsLd = breadcrumbLd([
         <h2 id="visit-h">{town.driveHeading}</h2>
         <div class="prose" style="margin-top:var(--sp-4)">
           {town.drive.map((p) => <p>{p}</p>)}
-          <p>{COPY.recommend}</p>
-          <p>{COPY.lead}</p>
-          <p>{beforePhone}<a class="tnum" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="town_visit">{SITE.telDisplay}</a>{between}<a href={withBase('/pages/contact-us')}>email us</a>{afterEmail}</p>
         </div>
       </div>
       <div>
@@ -113,15 +113,22 @@ const crumbsLd = breadcrumbLd([
         <p style="margin-top:var(--sp-4)"><a href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="town_map">Directions</a></p>
       </div>
     </div>
-    <div class="wrap prose" style="margin-top:var(--sp-8)">
-      <h2>{COPY.collectionsHeading}</h2>
-      <ul>
-        {town.collections.map((c) => <li><a href={withBase(c.href)}>{c.label}</a></li>)}
-      </ul>
-      <h2>{COPY.nearbyHeading}</h2>
-      <ul>
-        {nearby.map((n) => <li><a href={withBase(`/${n.slug}`)}>Amish furniture in {n.city}, {n.region}</a></li>)}
-      </ul>
+  </section>
+
+  <section class="section" aria-labelledby="look-h">
+    <div class="wrap town-links">
+      <div>
+        <h2 id="look-h">{COPY.collectionsHeading}</h2>
+        <ul class="link-list">
+          {town.collections.map((c) => <li><a href={withBase(c.href)}>{c.label}</a></li>)}
+        </ul>
+      </div>
+      <div>
+        <h2>{COPY.nearbyHeading}</h2>
+        <ul class="link-list">
+          {nearby.map((n) => <li><a href={withBase(`/${n.slug}`)}><span>{n.city}, {n.region}</span><span class="small muted">{n.driveLabel}</span></a></li>)}
+        </ul>
+      </div>
     </div>
   </section>
 

@@ -40,11 +40,11 @@ const pageLd = townPageLd({ path, name: HUB.h1, description });
   <section class="section" style="padding-top:var(--sp-4)" aria-labelledby="sc-h">
     <div class="wrap">
       <div class="section-head"><span class="eyebrow">South Carolina</span><h2 id="sc-h">Upstate towns</h2></div>
-      <ul class="grid areas-towns" role="list">
+      <ul class="areas-towns" role="list">
         {sc.map((t) => (
           <li>
             <span class="eyebrow">{t.driveLabel}</span>
-            <h3><a class="textlink" href={withBase(`/${t.slug}`)}>Amish furniture in {t.city}, {t.region} <span class="arrow" aria-hidden="true">→</span></a></h3>
+            <h3><a class="textlink" href={withBase(`/${t.slug}`)}>{t.city}, {t.region}</a></h3>
             <p class="small muted">{t.blurb}</p>
           </li>
         ))}
@@ -55,11 +55,11 @@ const pageLd = townPageLd({ path, name: HUB.h1, description });
   <section class="section band" aria-labelledby="nc-h">
     <div class="wrap">
       <div class="section-head"><span class="eyebrow">North Carolina</span><h2 id="nc-h">Across the state line</h2></div>
-      <ul class="grid areas-towns" role="list">
+      <ul class="areas-towns" role="list">
         {nc.map((t) => (
           <li>
             <span class="eyebrow">{t.driveLabel}</span>
-            <h3><a class="textlink" href={withBase(`/${t.slug}`)}>Amish furniture in {t.city}, {t.region} <span class="arrow" aria-hidden="true">→</span></a></h3>
+            <h3><a class="textlink" href={withBase(`/${t.slug}`)}>{t.city}, {t.region}</a></h3>
             <p class="small muted">{t.blurb}</p>
           </li>
         ))}
@@ -73,9 +73,9 @@ const pageLd = townPageLd({ path, name: HUB.h1, description });
         <span class="eyebrow eyebrow--rule">Showroom and hours</span>
         <h2 id="hours-h">One showroom, in Landrum</h2>
         <div class="prose" style="margin-top:var(--sp-4)">
-          <p>Every town on this page is a drive to the same door: {SITE.street}, {SITE.city}, {SITE.region} {SITE.zip}. {COPY.hours} The furniture is primarily Amish made in Ohio and Indiana. Pieces that are not Amish made are labeled in the showroom.</p>
-          <p>{COPY.recommend} {COPY.lead}</p>
-          <p>{beforePhone}<a class="tnum" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="areas_visit">{SITE.telDisplay}</a>{between}<a href={withBase('/pages/contact-us')}>email us</a>{afterEmail}</p>
+          <p>Every town on this page ends at the same door: {SITE.street}, {SITE.city}, {SITE.region} {SITE.zip}.</p>
+          <p>{COPY.hours} The furniture is primarily Amish made in Ohio and Indiana. Pieces that are not Amish made are labeled in the showroom.</p>
+          <p>{COPY.lead}</p>
         </div>
       </div>
       <div>
@@ -96,6 +96,7 @@ const pageLd = townPageLd({ path, name: HUB.h1, description });
       <div class="btn-row">
         <a class="btn" href={SITE.book} data-track="book_appointment_click" data-cta-location="areas_bottom">{COPY.book}</a>
       </div>
+      <p class="small muted" style="margin-top:var(--sp-4)">{beforePhone}<a href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="areas_bottom">{SITE.telDisplay}</a>{between}<a href={withBase('/pages/contact-us')}>email us</a>{afterEmail}</p>
     </div>
   </section>
 </Base>

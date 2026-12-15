@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import catalog from '../src/data/catalog.json' with { type: 'json' };
 import { metaDescription, pageTitle } from '../src/data/seo.mjs';
-import { COPY, HUB, TOWNS, copyStrings } from '../src/data/towns.ts';
+import { COPY, HUB, TOWNS, copyStrings, hubStrings } from '../src/data/towns.ts';
 import { findDashProblems } from './check-dashes.mjs';
 
 const SITE_SRC = readFileSync(new URL('../src/data/site.ts', import.meta.url), 'utf8');
@@ -116,6 +116,95 @@ test('town pages use the SEO helpers and one showroom reference', () => {
   assert.equal(fn.includes('areaServed'), false);
   assert.equal(ORIGIN.endsWith('foothillsamishfurniture.com'), true);
 });
+
+test('local pages contain no em or en dashes and do not send builders to Pennsylvania', () => {
+  const emen = /[\u2013\u2014]/;
+  const files = ['src/data/towns.ts', 'src/pages/[slug].astro', 'src/pages/areas-we-serve.astro'];
+  for (const file of files) {
+    const src = readFileSync(new URL('../' + file, import.meta.url), 'utf8');
+    assert.equal(emen.test(src), false, file);
+    assert.equal(/Pennsylvania/i.test(src), false, file);
+  }
+  for (const town of TOWNS) {
+    for (const line of copyStrings(town)) {
+      assert.equal(emen.test(line), false, `${town.city}: ${line}`);
+      assert.equal(/Pennsylvania/i.test(line), false, line);
+    }
+  }
+  for (const line of hubStrings()) {
+    assert.equal(emen.test(line), false, line);
+    assert.equal(/Pennsylvania/i.test(line), false, line);
+  }
+});
+
+function opening(text) {
+  return text.replace(/[^A-Za-z0-9' ]/g, '').split(/\s+/).slice(0, 4).join(' ').toLowerCase();
+}
+
+test('town copy reads in short, distinct paragraphs', () => {
+  const ledes = [];
+  const proofs = [];
+  const drives = [];
+  for (const town of TOWNS) {
+    const paras = [town.lede, town.blurb, ...town.proof, ...town.drive];
+    for (const para of paras) {
+      assert.ok(para.length <= 280, `${town.city} paragraph is ${para.length}: ${para}`);
+    }
+    const body = [town.lede, ...town.proof, ...town.drive].join(' ');
+    const mentions = body.split(town.city).length - 1;
+    assert.ok(mentions <= 2, `${town.city} is named ${mentions} times in the body`);
+    assert.equal(town.lede.startsWith(town.city), false, town.lede);
+    assert.equal(town.proof[0].startsWith(town.city), false, town.proof[0]);
+    ledes.push(opening(town.lede));
+    proofs.push(opening(town.proof[0]));
+    drives.push(opening(town.drive[0]));
+  }
+  assert.equal(new Set(ledes).size, ledes.length, ledes.join(' | '));
+  assert.equal(new Set(proofs).size, proofs.length, proofs.join(' | '));
+  assert.equal(new Set(drives).size, drives.length, drives.join(' | '));
+  assert.ok(HUB.lede.length <= 280);
+});
+
+test('town photos sit in the shared frame and the pages do not clone the same sermon', async () => {
+  const { townPhotoFrame, TOWN_PHOTO_META } = await import('../src/data/town-photo-frame.mjs');
+  const { usesCover } = await import('../src/data/image-frame.mjs');
+  assert.equal(townPhotoFrame('dining-showroom'), 'cover');
+  assert.equal(townPhotoFrame('coll-amish-hardwood-furniture'), 'mat');
+  assert.equal(townPhotoFrame('coll-dining-tables'), 'mat');
+  assert.equal(townPhotoFrame('live-edge-dining', 'hero'), 'cover');
+  assert.equal(townPhotoFrame('dec-sale-bed'), 'mat');
+  assert.equal(TOWN_PHOTO_META['dining-showroom'].width, 1024);
+  assert.equal(TOWN_PHOTO_META['dining-showroom'].height, 683);
+  assert.equal(TOWN_PHOTO_META['coll-amish-hardwood-furniture'].white, true);
+  for (const town of TOWNS) {
+    for (const photo of [town.hero, ...town.photos]) {
+      const meta = TOWN_PHOTO_META[photo.name];
+      assert.ok(meta, photo.name);
+      const slot = photo === town.hero ? 'hero' : 'strip';
+      assert.equal(townPhotoFrame(photo.name, slot), expectedFrame(meta, slot, usesCover), `${photo.name} ${slot}`);
+    }
+  }
+  const slug = readFileSync(new URL('../src/pages/[slug].astro', import.meta.url), 'utf8');
+  const hub = readFileSync(new URL('../src/pages/areas-we-serve.astro', import.meta.url), 'utf8');
+  assert.match(slug, /townPhotoFrame/);
+  assert.match(slug, /is-mat/);
+  assert.match(slug, /is-cover/);
+  assert.equal(slug.includes('COPY.recommend'), false);
+  assert.equal(hub.includes('COPY.recommend'), false);
+  assert.equal(slug.includes('Amish furniture in {'), false);
+  assert.equal(hub.includes('Amish furniture in {'), false);
+  assert.match(slug, /town-links/);
+  assert.match(hub, /areas-towns/);
+});
+
+/** Room photos cover when they are close to the frame. Portrait heroes cover too.
+ *  White cutouts, wide banners, and squares sit on the linen mat. */
+function expectedFrame(meta, slot, usesCover) {
+  if (meta.white) return 'mat';
+  const ratio = meta.width / meta.height;
+  if (slot === 'hero' && ratio < 1.3 && ratio >= 0.65) return 'cover';
+  return usesCover({ white: false, width: meta.width, height: meta.height }) ? 'cover' : 'mat';
+}
 
 test('routes, footer, and sitemap include the hub and towns', () => {
   const routes = readFileSync(new URL('../src/data/routes.ts', import.meta.url), 'utf8');
