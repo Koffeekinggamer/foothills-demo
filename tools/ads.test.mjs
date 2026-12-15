@@ -151,9 +151,11 @@ test('the live-tags flag gates the Google tag and leaves the older tags in place
   const end = trackingSlot('body-end', { production: true, tags: TAGS, path: '/' });
   const shim = end.indexOf('function gtag(){dataLayer.push(arguments);}');
   const load = end.indexOf('addEventListener("load"');
+  const loader = end.indexOf('function loadTags()');
   const src = end.indexOf('https://www.googletagmanager.com/gtag/js?id=AW-17105196132');
   assert.ok(shim !== -1 && shim < load, 'gtag shim is defined before the load listener');
-  assert.ok(src > load, 'gtag.js is requested after window load');
+  assert.ok(loader !== -1 && src > loader, 'gtag.js is requested from the delayed loader');
+  assert.match(end, /window\.addEventListener\("load", armIdle\)/, 'the delayed loader is armed after window load');
   assert.match(end, /gtag\('config', 'AW-17105196132'\)/);
   assert.match(end, /faf-omni-seen/);
   const search = trackingSlot('body-end', { production: true, tags: TAGS, path: '/search' });
@@ -191,7 +193,7 @@ test('the installed fafTrackAds source is the same function', () => {
   const marker = 'window.fafTrackAds=';
   const start = end.indexOf(marker);
   assert.ok(start !== -1);
-  const src = end.slice(start + marker.length, end.indexOf(';\nwindow.addEventListener', start));
+  const src = end.slice(start + marker.length, end.indexOf(';\n(function () {', start));
   const fn = new Function(`return (${src})`)();
   const page = host();
   assert.equal(fn('book_appointment_click', '/pages/book', page), false);
