@@ -39,7 +39,7 @@ const crumbs = breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Book a visit'
           {BOOKING_CATEGORIES.map((c) => (
             <li>
               <button class="book-cat" type="button" data-choose={c.id}>
-                <span class="book-cat__media"><Img name={c.image} alt="" sizes="(min-width:768px) 45vw, 100vw" widths={[400, 800, 1200, 1600, 2400]} /></span>
+                <span class="book-cat__media"><Img name={c.image} alt="" eager sizes="(min-width:768px) 45vw, 100vw" widths={[400, 800, 1200, 1600, 2400]} /></span>
                 <span class="book-cat__body">
                   <span class="book-cat__label">{c.label}</span>
                   <span class="book-cat__blurb">{c.blurb}</span>

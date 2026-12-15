@@ -25,8 +25,8 @@ export const CALENDAR_URLS: Record<string, string> = {
   'michael-holladay': 'https://calendar.google.com/calendar/appointments/schedules/AcZssZ05hOGP2IFAahsxEA4dZ1lRu37MMSKLPYvg6k8MX9jE37OuuarGmI0BnTFfj1KjPPNPvdYQDLWB?gv=true',
   // Furniture Specialist (Landrum). Add the schedule URL here when it exists.
   'lexi-wertheim': '',
-  // Furniture Specialist (Landrum). Add the schedule URL here when it exists.
-  'savannah-russel': '',
+  // Furniture Specialist (Landrum). "Showroom visit with Savannah".
+  'savannah-russel': 'https://calendar.google.com/calendar/appointments/schedules/AcZssZ2i9aHZ4ubwkDpDHDqtfQ1zJqR5yvtRsh8OUtPqiLt6iBg_6RaUUsAU4AAEn7LaADSh3IRiFd7Q?gv=true',
   // Furniture Specialist (Landrum). Add the schedule URL here when it exists.
   'kyra-yoder': '',
 };

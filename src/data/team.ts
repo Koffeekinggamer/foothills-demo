@@ -19,7 +19,7 @@ export const TEAM: TeamMember[] = [
   {
     slug: 'judson-patricia-miller',
     name: 'Judson & Patricia Miller',
-    title: 'Owners – Foothills Amish Furniture & MillerBilt Cabinetry',
+    title: 'Owners, Foothills Amish Furniture & MillerBilt Cabinetry',
     bio: 'Judson is the owner of Foothills Amish Furniture and of MillerBilt Cabinetry in both Landrum and Charleston. He leads with a passion for quality, integrity, and exceptional service, and focuses on building a team and experience that exceed customer expectations and create lasting relationships. Judson & Patricia are dedicated to ensuring every guest feels welcomed, informed, and confident throughout their furniture and cabinetry journey.',
     photo: 'judson-patricia-miller',
     alt: 'Judson and Patricia Miller with their children, seated on a bench under a tree',
@@ -27,7 +27,7 @@ export const TEAM: TeamMember[] = [
   {
     slug: 'travis-campbell',
     name: 'Travis Campbell',
-    title: 'General Manager – Foothills Amish Furniture & MillerBilt Cabinetry',
+    title: 'General Manager, Foothills Amish Furniture & MillerBilt Cabinetry',
     bio: 'Travis brings strong leadership and operational expertise as General Manager of both Foothills Amish Furniture and MillerBilt Cabinetry. He oversees day-to-day activities to make sure every part of the showroom and customer experience runs smoothly. Travis values teamwork, efficiency, and creating a welcoming space where guests feel supported in finding furniture and cabinetry that fit their home.',
     photo: 'travis-campbell',
     alt: 'Travis Campbell, General Manager of Foothills Amish Furniture and MillerBilt Cabinetry',
@@ -35,7 +35,7 @@ export const TEAM: TeamMember[] = [
   {
     slug: 'michael-holladay',
     name: 'Michael Holladay',
-    title: 'Director of Cabinetry – Landrum',
+    title: 'Director of Cabinetry in Landrum',
     bio: 'Michael serves as Director of Cabinetry for MillerBilt in Landrum. He brings deep product knowledge and a keen eye for craftsmanship to every interaction. With over 25 years of experience, he helps customers confidently select pieces that reflect their style and needs. Michael is committed to delivering a high-quality experience through thoughtful guidance and personalized support.',
     photo: 'michael-holladay',
     alt: 'Michael Holladay, Director of Cabinetry in Landrum',
@@ -72,7 +72,7 @@ export const TEAM: TeamMember[] = [
   {
     slug: 'lauren-manzin',
     name: 'Lauren Manzin',
-    title: 'Director of Cabinetry – Charleston',
+    title: 'Director of Cabinetry in Charleston',
     bio: 'Lauren leads MillerBilt Cabinetry in Charleston. She has a background in home design, and it shows in the thoughtful way she guides guests through the custom cabinet process. In her free time, she enjoys family time with her husband and two children.',
     photo: 'lauren-manzin',
     alt: 'Lauren Manzin, Director of Cabinetry in Charleston',
@@ -139,9 +139,9 @@ export const TEAM: TeamMember[] = [
 
 export const TEAM_BY_SLUG = Object.fromEntries(TEAM.map((m) => [m.slug, m]));
 
-/** Official title with a trailing “– Location” removed when a separate location line is shown. */
+/** Official title with a trailing "in Location" removed when a separate location line is shown. */
 export function bookingTitle(m: TeamMember): string {
-  if (m.location && m.title.endsWith('– ' + m.location)) return m.title.slice(0, m.title.lastIndexOf('–')).trim();
+  if (m.location && m.title.endsWith(' in ' + m.location)) return m.title.slice(0, m.title.lastIndexOf(' in ')).trim();
   return m.title;
 }
 
