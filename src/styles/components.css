@@ -607,7 +607,13 @@ iframe#podium-bubble,
 @media (min-width: 1024px) { .footer__top { grid-template-columns: minmax(0, 4fr) repeat(3, minmax(0, 2fr)) minmax(0, 3fr); gap: var(--sp-6); } }
 .footer__brand img { width: 168px; }
 .footer__brand p { margin-top: var(--sp-4); color: var(--c-stone); max-width: 20rem; }
-.footer h2 { font-family: var(--font-sans); font-size: var(--fs-eyebrow); letter-spacing: var(--ls-eyebrow); text-transform: uppercase; font-weight: var(--fw-medium); color: var(--c-stone); margin-bottom: var(--sp-4); }
+/* The element qualifier beats a later page rule such as `.page-town h2`, which
+   would otherwise paint these labels at the display heading size. */
+footer.footer h2 {
+  font-family: var(--font-sans); font-size: var(--fs-eyebrow); line-height: 1.4;
+  letter-spacing: var(--ls-eyebrow); text-transform: uppercase; font-weight: var(--fw-medium);
+  color: var(--c-stone); margin-bottom: var(--sp-4); max-width: 100%; overflow-wrap: break-word;
+}
 .footer ul { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--sp-2); }
 .footer address { font-style: normal; line-height: 1.7; }
 .footer .muted { color: var(--c-stone); }

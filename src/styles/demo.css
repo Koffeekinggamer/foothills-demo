@@ -449,7 +449,8 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
 .page-local .room-strip figcaption { min-height: 2.75em; }
 .town-links { display: grid; gap: var(--sp-8); }
 @media (min-width: 768px) { .town-links { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-9); align-items: start; } }
-.town-links h2 { font-size: var(--fs-h3); line-height: var(--lh-h3); margin: 0 0 var(--sp-4); }
+.town-links h2,
+.page-town .town-links h2 { font-size: var(--fs-h3); line-height: var(--lh-h3); margin: 0 0 var(--sp-4); }
 .town-links .link-list { list-style: none; margin: 0; padding: 0; }
 .town-links .link-list a {
   display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4);
@@ -460,9 +461,9 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
   .town-links .link-list a { flex-direction: column; align-items: flex-start; }
 }
 .town-links .link-list a:hover { color: var(--accent); }
-.page-areas h2,
-.page-town h2,
-.page-town .prose > h2 { font-size: var(--fs-h2); line-height: var(--lh-h2); }
+.page-areas main h2,
+.page-town main h2,
+.page-town main .prose > h2 { font-size: var(--fs-h2); line-height: var(--lh-h2); }
 
 /* Collections index */
 .rooms-index { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-8) var(--grid-gap); }
