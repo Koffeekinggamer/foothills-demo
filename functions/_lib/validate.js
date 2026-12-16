@@ -1,4 +1,6 @@
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PRODUCT_ORIGIN = 'https://foothillsamishfurniture.com';
+const SITE_HOSTS = new Set(['foothillsamishfurniture.com', 'www.foothillsamishfurniture.com']);
 const PHOTO_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/heic', 'image/heif']);
 const PHOTO_EXT = /\.(jpe?g|png|webp|heic|heif)$/i;
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
@@ -16,6 +18,30 @@ export function isEmail(value) {
 
 export function honeypotTripped(body) {
   return clip(body?.company_website, 200) !== '';
+}
+
+/** Absolute product URL on the live site. Built from the handle so a posted link cannot replace it. */
+export function canonicalProductUrl(handle) {
+  const safe = String(handle || '').toLowerCase();
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(safe)) return '';
+  return `${PRODUCT_ORIGIN}/products/${safe}`;
+}
+
+/** A same-site https URL, or a root-relative path. Anything else is dropped. */
+export function safePageUrl(value) {
+  const raw = clip(value, 500);
+  if (!raw) return '';
+  let url;
+  try {
+    url = raw.startsWith('/') && !raw.startsWith('//') ? new URL(raw, PRODUCT_ORIGIN) : new URL(raw);
+  } catch {
+    return '';
+  }
+  if (url.protocol !== 'https:') return '';
+  if (url.username || url.password) return '';
+  if (!SITE_HOSTS.has(url.hostname.toLowerCase())) return '';
+  url.hostname = 'foothillsamishfurniture.com';
+  return url.toString();
 }
 
 function phone(value) {
@@ -45,6 +71,7 @@ export function validate(kind, body) {
   if (kind === 'inquiry') {
     value.productTitle = clip(body?.product_title, 200);
     value.productHandle = clip(body?.product_handle, 120).replace(/[^a-z0-9-]/gi, '');
+    value.pageUrl = canonicalProductUrl(value.productHandle) || safePageUrl(body?.page_url);
     value.formId = 'contact_form';
   } else if (kind === 'testimonial') {
     const photo = clip(body?.photo, 500);

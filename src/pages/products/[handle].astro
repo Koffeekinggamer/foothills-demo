@@ -176,7 +176,7 @@ const lcp = refreshed
             : p.image ? <Img name={p.image} alt="" decorative="inquiry-prefill" sizes="48px" widths={[400]} /> : null}
           <div><span class="muted">About</span><br /><strong>{p.title}</strong></div>
         </div>
-        <input type="hidden" name="product_title" value={p.title} /><input type="hidden" name="product_handle" value={p.handle} /><input type="hidden" name="form_id" value="contact_form" />
+        <input type="hidden" name="product_title" value={p.title} /><input type="hidden" name="product_handle" value={p.handle} /><input type="hidden" name="page_url" value={`${SITE.origin}/products/${p.handle}`} /><input type="hidden" name="form_id" value="contact_form" />
         <div class="field"><label for="f-name">Name</label><input class="input" id="f-name" name="name" autocomplete="name" /></div>
         <div class="field"><label for="f-email">Email</label><input class="input" id="f-email" name="email" type="email" autocomplete="email" required aria-describedby="f-email-err" /><span class="field__error" id="f-email-err" hidden>Enter an email so we can reply, like name@example.com.</span></div>
         <div class="field"><label for="f-phone">Phone <span class="opt">(optional)</span></label><input class="input" id="f-phone" name="phone" type="tel" autocomplete="tel" /></div>
