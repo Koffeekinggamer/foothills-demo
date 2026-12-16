@@ -1,4 +1,4 @@
-import { honeypotTripped, photoFileError, photoFromBase64, safePhotoName, validate } from './validate.js';
+import { honeypotTripped, photoFileError, photoFromBase64, safePageUrl, safePhotoName, validate } from './validate.js';
 import { checkTurnstile, deliverLead, subscribeOmnisend } from './deliver.js';
 
 function json(data, status) {
@@ -91,17 +91,44 @@ async function toAttachment(file) {
 }
 
 function leadText(kind, value, attachmentName) {
-  const lines = [
+  const lines = [];
+  if (value.productTitle) lines.push(`Piece: ${value.productTitle}`);
+  if (value.pageUrl) lines.push(`Page: ${value.pageUrl}`);
+  if (lines.length) lines.push('');
+  lines.push(
     `Form: ${kind}`,
     `Name: ${value.name || '(not given)'}`,
     `Email: ${value.email}`,
     `Phone: ${value.phone || '(not given)'}`,
-  ];
-  if (value.productTitle) lines.push(`Piece: ${value.productTitle}`, `Handle: ${value.productHandle || '(none)'}`);
+  );
+  if (value.productHandle) lines.push(`Handle: ${value.productHandle}`);
   if (value.photo) lines.push(`Photo: ${value.photo}`);
   if (attachmentName) lines.push(`Photo attached: ${attachmentName}`);
   lines.push('', value.message, '', 'Sent from the Foothills website form.');
   return lines.join('\n');
+}
+
+function leadHtml(kind, value, attachmentName) {
+  const blocks = [];
+  if (value.productTitle || value.pageUrl) {
+    const bits = [];
+    if (value.productTitle) bits.push(`<strong>${escapeHtml(value.productTitle)}</strong>`);
+    if (value.pageUrl) bits.push(`<a href="${escapeHtml(value.pageUrl)}">${escapeHtml(value.pageUrl)}</a>`);
+    blocks.push(`<p>${bits.join('<br>')}</p>`);
+  }
+  const meta = [
+    `Form: ${escapeHtml(kind)}`,
+    `Name: ${escapeHtml(value.name || '(not given)')}`,
+    `Email: ${escapeHtml(value.email)}`,
+    `Phone: ${escapeHtml(value.phone || '(not given)')}`,
+  ];
+  if (value.productHandle) meta.push(`Handle: ${escapeHtml(value.productHandle)}`);
+  if (value.photo) meta.push(`Photo: ${escapeHtml(value.photo)}`);
+  if (attachmentName) meta.push(`Photo attached: ${escapeHtml(attachmentName)}`);
+  blocks.push(`<p>${meta.join('<br>')}</p>`);
+  blocks.push(`<p>${escapeHtml(value.message)}</p>`);
+  blocks.push('<p>Sent from the Foothills website form.</p>');
+  return blocks.join('\n');
 }
 
 const SUBJECT = {
@@ -152,12 +179,17 @@ export async function handleForm(context, kind) {
   }
 
   const value = parsed.value;
+  if (kind === 'inquiry' && !value.pageUrl) value.pageUrl = safePageUrl(request.headers.get('referer'));
   const subject = kind === 'inquiry' && value.productTitle
     ? `Product inquiry: ${value.productTitle}`
     : SUBJECT[kind];
+  const html = kind === 'inquiry' && (value.productTitle || value.pageUrl)
+    ? leadHtml(kind, value, attachment?.filename)
+    : undefined;
   const sent = await deliverLead(env, {
     subject,
     text: leadText(kind, value, attachment?.filename),
+    html,
     replyTo: value.email,
     attachments: attachment ? [{ filename: attachment.filename, content: attachment.content }] : undefined,
   });

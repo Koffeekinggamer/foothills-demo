@@ -1,6 +1,6 @@
 const DEFAULT_TO = 'travis@foothillsamish.com';
 
-export async function deliverLead(env, { subject, text, replyTo, attachments }) {
+export async function deliverLead(env, { subject, text, html, replyTo, attachments }) {
   const to = String(env.LEAD_TO_EMAIL || DEFAULT_TO).trim();
   const from = String(env.LEAD_FROM_EMAIL || '').trim();
   const key = String(env.RESEND_API_KEY || '').trim();
@@ -12,6 +12,7 @@ export async function deliverLead(env, { subject, text, replyTo, attachments }) 
     text,
     reply_to: replyTo || undefined,
   };
+  if (html) payload.html = html;
   if (attachments?.length) payload.attachments = attachments;
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
