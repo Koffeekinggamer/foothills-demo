@@ -6,6 +6,7 @@ import { trackingSlot } from '../src/data/tracking-html.mjs';
 const TAGS = {
   gtm: 'GTM-K29PP6G',
   lptm: 'e8b6f8',
+  ga4Site: 'G-HKCHYPDBEJ',
   metaPixel: '773532643673688',
   nexstar: 'foothillsamishfurniture_vfhwumqwmvvsvda9',
   omnisend: '65283f058530cf73f8d2ec72',

@@ -5,9 +5,14 @@ import { FAF_ADS, fafTrackAds } from './google-ads.mjs';
 export function trackingSlot(slot, { production, tags, path }) {
   const onSearch = /\/search$/.test(path || '');
   const adsId = tags.ads;
+  // The Ads tag already appends gtag.js. Configure the site GA4 property on that same loader.
+  const ga4Head = tags.ga4Site
+    ? `function gtag(){dataLayer.push(arguments);}gtag('js', new Date());gtag('config', '${tags.ga4Site}');`
+    : '';
 
   const headLptm = production
-    ? `<script>window.dataLayer=window.dataLayer||[];</script>
+    ? `<script>window.dataLayer=window.dataLayer||[];${ga4Head}</script>
+<!-- Google tag (gtag.js) for ${tags.ga4Site || 'the site GA4 property'} uses the gtag.js request in the Ads loader. -->
 <!-- lptm.js?id=${tags.lptm} (GA4 via Launchpad) is loaded by the delayed tag loader at the end of the body. -->`
     : `<script>window.dataLayer=window.dataLayer||[];</script>
 <!-- lptm.js (GA4 via Launchpad) is off until the production cutover flag is set. -->`;
