@@ -104,6 +104,7 @@ const TAGS = {
   gtm: 'GTM-K29PP6G',
   lptm: 'e8b6f8',
   ga4: 'G-ETJNE4J4YG',
+  ga4Site: 'G-HKCHYPDBEJ',
   metaPixel: '773532643673688',
   nexstar: 'foothillsamishfurniture_vfhwumqwmvvsvda9',
   omnisend: '65283f058530cf73f8d2ec72',
@@ -118,7 +119,7 @@ function page(production, path = '/') {
 
 test('the live-tags flag gates the Google tag and leaves the older tags in place', () => {
   const tagsSrc = readFileSync(new URL('../src/data/tags.ts', import.meta.url), 'utf8');
-  for (const id of ['GTM-K29PP6G', 'e8b6f8', 'G-ETJNE4J4YG', '773532643673688', 'foothillsamishfurniture_vfhwumqwmvvsvda9', '65283f058530cf73f8d2ec72']) {
+  for (const id of ['GTM-K29PP6G', 'e8b6f8', 'G-ETJNE4J4YG', 'G-HKCHYPDBEJ', '773532643673688', 'foothillsamishfurniture_vfhwumqwmvvsvda9', '65283f058530cf73f8d2ec72']) {
     assert.equal(tagsSrc.includes(id), true, id);
   }
   assert.equal(tagsSrc.includes('AW-10948671743'), false);
@@ -144,6 +145,11 @@ test('the live-tags flag gates the Google tag and leaves the older tags in place
   assert.equal(on.split('googletagmanager.com/gtm.js').length - 1, 1);
   assert.equal(on.includes('AW-10948671743'), false);
   assert.equal(on.includes('gtag/js?id=G-ETJNE4J4YG'), false);
+  assert.equal(on.includes('gtag/js?id=G-HKCHYPDBEJ'), false, 'GA4 must not load a second gtag.js');
+  assert.equal(on.split('googletagmanager.com/gtag/js').length - 1, 1);
+  const head = trackingSlot('head-lptm', { production: true, tags: TAGS, path: '/' });
+  assert.match(head, /gtag\('config', 'G-HKCHYPDBEJ'\)/);
+  assert.equal(head.includes('gtag/js?id='), false, 'the head configures GA4 and does not request gtag.js');
   assert.match(on, /7CBtCK2VzcwdEOSostw_/);
   assert.match(on, /K1hjCKiWzcwdEOSostw_/);
   assert.match(on, /kkXACKuWzcwdEOSostw_/);

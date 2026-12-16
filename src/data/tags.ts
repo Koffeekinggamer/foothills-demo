@@ -17,6 +17,8 @@ export const TAGS = {
   /** fullthrottle Launchpad loader. It injects GA4, not GTM. */
   lptm: 'e8b6f8',
   ga4: 'G-ETJNE4J4YG',
+  /** Site GA4 property. Configured in the head. gtag.js itself is the Ads tag's loader. */
+  ga4Site: 'G-HKCHYPDBEJ',
   metaPixel: '773532643673688',
   nexstar: 'foothillsamishfurniture_vfhwumqwmvvsvda9',
   /** Webchat widget token. Loaded on the demo and in production. Never pass an auto-open flag. */

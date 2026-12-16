@@ -24,8 +24,10 @@ const partners = [
   { ...sec('Bridgeman Builders'), href: 'https://ig.me/m/bridgeman_builders', cta: 'Contact builder' },
 ];
 const CHAS = { tel: '+18433714636', telDisplay: '843-371-4636', directions: 'https://maps.google.com/?daddr=1750+Sam+Rittenberg+Blvd,+Charleston,+SC+29407', address: '1750 Sam Rittenberg Blvd, Charleston, SC 29407' };
+// Michael Holladay's direct line. The furniture store number stays on the header, footer, and store schema.
+const LANDRUM = { tel: '+18644571164', telDisplay: '(864) 457-1164' };
 const locs = [
-  { c: visit.cards[0], img: ['cab-landrum', 'MillerBilt cabinetry displays inside Foothills Amish Furniture in Landrum'], address: SITE.address, tel: SITE.tel, telDisplay: SITE.telDisplay, directions: SITE.directions, store: 'landrum' },
+  { c: visit.cards[0], img: ['cab-landrum', 'MillerBilt cabinetry displays inside Foothills Amish Furniture in Landrum'], address: SITE.address, tel: LANDRUM.tel, telDisplay: LANDRUM.telDisplay, directions: SITE.directions, store: 'landrum' },
   { c: visit.cards[1], img: ['cab-charleston', 'A MillerBilt kitchen display in the Charleston showroom'], address: CHAS.address, tel: CHAS.tel, telDisplay: CHAS.telDisplay, directions: CHAS.directions, store: 'charleston' },
 ];
 const photoFor: Record<string, string> = { 'Judson Miller': 'judson-patricia-miller', 'Travis Campbell': 'travis-campbell', 'Michael Holladay': 'michael-holladay', 'Lauren Manzin': 'lauren-manzin' };
@@ -34,7 +36,7 @@ const SHOW = 7;
 const ld = { '@context': 'https://schema.org', '@type': 'WebPage', name: 'MillerBilt Cabinetry', url: `${SITE.origin}/pages/cabinetry-page`,
   about: [{ '@type': 'HomeAndConstructionBusiness', name: 'MillerBilt Cabinetry', url: 'https://millerbilt.com', areaServed: ['Landrum SC', 'Charleston SC', 'Asheville NC', 'Kiawah Island SC'],
     location: [
-      { '@type': 'Place', name: 'MillerBilt Cabinetry, Landrum', address: { '@type': 'PostalAddress', streetAddress: SITE.street, addressLocality: 'Landrum', addressRegion: 'SC', postalCode: '29356', addressCountry: 'US' }, telephone: SITE.tel },
+      { '@type': 'Place', name: 'MillerBilt Cabinetry, Landrum', address: { '@type': 'PostalAddress', streetAddress: SITE.street, addressLocality: 'Landrum', addressRegion: 'SC', postalCode: '29356', addressCountry: 'US' }, telephone: LANDRUM.tel },
       { '@type': 'Place', name: 'MillerBilt Cabinetry, Charleston', address: { '@type': 'PostalAddress', streetAddress: '1750 Sam Rittenberg Blvd', addressLocality: 'Charleston', addressRegion: 'SC', postalCode: '29407', addressCountry: 'US' }, telephone: CHAS.tel } ] }] };
 const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
   { '@type': 'ListItem', position: 1, name: 'Home', item: SITE.origin + '/' }, { '@type': 'ListItem', position: 2, name: 'Custom cabinetry', item: SITE.origin + '/pages/cabinetry-page' } ] };
@@ -140,6 +142,6 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
 <section class="section"><div class="wrap cta-band" data-reveal>
   <span class="eyebrow">Start a MillerBilt project</span><h2 class="h2">Bring your plans. We’ll bring the samples.</h2>
   <p class="lede">Meetings are by appointment. If you would rather talk first, call either location. Sunday is closed at both showrooms.</p>
-  <div class="btn-row"><a class="btn" href={SITE.book} data-track="book_appointment_click" data-cta-location="cabinetry_cta">Schedule a visit</a><a class="btn btn--secondary" href={`tel:${SITE.tel}`} data-track="click_to_call" data-store="landrum" data-cta-location="cabinetry_cta">Landrum {SITE.telDisplay}</a><a class="btn btn--secondary" href={`tel:${CHAS.tel}`} data-track="click_to_call" data-store="charleston" data-cta-location="cabinetry_cta">Charleston {CHAS.telDisplay}</a></div>
+  <div class="btn-row"><a class="btn" href={SITE.book} data-track="book_appointment_click" data-cta-location="cabinetry_cta">Schedule a visit</a><a class="btn btn--secondary" href={`tel:${LANDRUM.tel}`} data-track="click_to_call" data-store="landrum" data-cta-location="cabinetry_cta">Landrum {LANDRUM.telDisplay}</a><a class="btn btn--secondary" href={`tel:${CHAS.tel}`} data-track="click_to_call" data-store="charleston" data-cta-location="cabinetry_cta">Charleston {CHAS.telDisplay}</a></div>
 </div></section>
 </Base>
