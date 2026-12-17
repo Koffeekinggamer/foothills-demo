@@ -150,7 +150,7 @@ export const BOOKING_CATEGORIES = [
   {
     id: 'cabinetry' as const,
     label: 'Cabinetry',
-    blurb: 'Custom cabinets for the kitchen, bath or built‑ins, in Landrum or Charleston.',
+    blurb: 'Custom cabinets for the kitchen, bath or built-ins, in Landrum or Charleston.',
     image: 'cab-fridge',
     imageAlt: 'A stainless refrigerator set into custom cabinets, with a hardwood island in the foreground',
     intro: 'cab-dishwasher',

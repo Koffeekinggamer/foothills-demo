@@ -54,6 +54,23 @@
 /account  /  301
 /contact  /pages/contact-us  301
 /cart  /  301
+# Corrected misspelled product URLs
+/products/arlington-amish-bedoom-collection  /products/arlington-amish-bedroom-collection  301
+/products/madison-amish-bedoom-collection  /products/madison-amish-bedroom-collection  301
+/products/livingston-amish-bedoom-collection  /products/livingston-amish-bedroom-collection  301
+/products/carlston-amish-bedoom-collection  /products/carlston-amish-bedroom-collection  301
+/products/canton-amish-bedoom-collection  /products/canton-amish-bedroom-collection  301
+/products/livingston-amish-5-darwer-tall-chest  /products/livingston-amish-5-drawer-tall-chest  301
+/products/livingston-amish-5-darwer-short-chest  /products/livingston-amish-5-drawer-short-chest  301
+/products/saratoga-nighstand  /products/saratoga-nightstand  301
+/products/victorias-1-drawer-2-door-nighstand  /products/victorias-1-drawer-2-door-nightstand  301
+/products/old-english-nighstand  /products/old-english-nightstand  301
+/products/prarie-mission-lift-coffee-table-w-drawer  /products/prairie-mission-lift-coffee-table-w-drawer  301
+/products/prarie-mission-end-table-w-drawer  /products/prairie-mission-end-table-w-drawer  301
+/products/prarie-mission-coffee-table-w-drawer  /products/prairie-mission-coffee-table-w-drawer  301
+/products/carleston-1-drawer-nightstand  /products/carlston-1-drawer-nightstand  301
+/products/louis-phillpe-sliding-curio  /products/louis-phillipe-sliding-curio  301
+/products/louis-phillpe-sliding-curio-1  /products/louis-phillipe-sliding-curio-1  301
 /collections/:collection/products/:product  /products/:product  301
 /products/:product.json  /products/:product  301
 /collections/vendors/*  /collections  301
