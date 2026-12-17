@@ -67,7 +67,7 @@ export const PAGES: Record<string, PageCfg> = {
 
   // ---------------- Help ----------------
   'faq': { kind: 'faq', group: 'Help', crumb: 'FAQ', eyebrow: 'Help', h1: 'Frequently asked questions',
-    lede: 'Every question deserves an answer. If you have more, our furniture specialists are glad to help.',
+    lede: 'Every question deserves an answer. If you have more, our Sales & Design Consultants are glad to help.',
     description: 'Answers about Foothills Amish Furniture: showroom location and hours, where the furniture is made, lead times, delivery, warranty, financing and poly furniture.', visit: true },
   'shipping-delivery': { kind: 'content', group: 'Help', crumb: 'Shipping & delivery', eyebrow: 'Nationwide shipping', h1: 'Shipping & delivery',
     description: 'Nationwide white glove delivery from our Landrum, SC showroom. Inspection, pickup, packaging and freight details.',

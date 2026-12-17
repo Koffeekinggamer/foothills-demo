@@ -17,16 +17,17 @@ function configValue(slug) {
 const MICHAEL = 'https://calendar.google.com/calendar/appointments/schedules/AcZssZ05hOGP2IFAahsxEA4dZ1lRu37MMSKLPYvg6k8MX9jE37OuuarGmI0BnTFfj1KjPPNPvdYQDLWB?gv=true';
 const SAVANNAH = 'https://calendar.google.com/calendar/appointments/schedules/AcZssZ2i9aHZ4ubwkDpDHDqtfQ1zJqR5yvtRsh8OUtPqiLt6iBg_6RaUUsAU4AAEn7LaADSh3IRiFd7Q?gv=true';
 const LAUREN = 'https://calendar.google.com/calendar/appointments/schedules/AcZssZ3GLwUISaY3ZLJ57QBboWAbvqp3J2J9wTpKn20Hi6YWhGg0J7ERp-67sf4Nx8uGGVOPi3Wx4rvJ?gv=true';
+const LEXI = 'https://calendar.google.com/calendar/appointments/schedules/AcZssZ1dokpZSEzuA0NcsCMzJ6_2p6_9BbvcQxEt2eEh3poCRLV3oT2zoxA_-J5Z2VvotxV6g6FQdsLA?gv=true';
+const KYRA = 'https://calendar.google.com/calendar/appointments/schedules/AcZssZ3W6YDa32LXpNNdVE-RdiurDvyr4fejokKDgsS-VpQOAmUZPqzaOBus2CxNbYa-b5Pd23PBXXPB?gv=true';
 
 test('cabinetry schedules point at the real Google appointment pages', () => {
   assert.equal(configValue('michael-holladay'), MICHAEL);
   assert.equal(configValue('lauren-manzin'), LAUREN);
 });
 
-test('furniture sales without a schedule have one empty config value each', () => {
-  for (const slug of ['lexi-wertheim', 'kyra-yoder']) {
-    assert.equal(configValue(slug), '', slug);
-  }
+test('Lexi Wertheim and Kyra Yoder use frameable Google appointment schedules', () => {
+  assert.equal(configValue('lexi-wertheim'), LEXI);
+  assert.equal(configValue('kyra-yoder'), KYRA);
 });
 
 test('Michael Holladay uses his direct line, not the main store number', () => {
@@ -67,12 +68,11 @@ test('built site has no placeholder calendar and embeds both cabinetry schedules
   assert.ok(book.includes(LAUREN), 'Lauren embed');
   assert.ok(book.includes(MICHAEL.replace('?gv=true', '"')), 'Michael new tab link');
   assert.ok(book.includes(LAUREN.replace('?gv=true', '"')), 'Lauren new tab link');
-  for (const slug of ['lexi-wertheim', 'kyra-yoder']) {
-    assert.ok(book.includes(`data-booking-fallback="${slug}"`), `${slug} fallback`);
+  assert.equal(book.includes('data-booking-fallback='), false, 'every bookable person has a calendar');
+  for (const [name, url] of [['Lexi', LEXI], ['Kyra', KYRA], ['Savannah', SAVANNAH]]) {
+    assert.ok(book.includes(url), `${name} embed`);
+    assert.ok(book.includes(url.replace('?gv=true', '"')), `${name} new tab link`);
   }
-  assert.equal(book.includes('data-booking-fallback="savannah-russel"'), false, 'Savannah has her calendar');
-  assert.ok(book.includes(SAVANNAH), 'Savannah embed');
-  assert.ok(book.includes(SAVANNAH.replace('?gv=true', '"')), 'Savannah new tab link');
   // Category card images load eagerly with high priority.
   const cats = [...book.matchAll(/<span class="book-cat__media">([\s\S]*?)<\/span>/g)].map((m) => m[1]);
   assert.equal(cats.length, 2);
@@ -84,10 +84,54 @@ test('built site has no placeholder calendar and embeds both cabinetry schedules
   assert.ok(book.includes('Savannah Russell'));
   assert.equal(/Russel(?!l)/.test(book), false);
   assert.ok(book.includes('tel:+18644571164'));
-  // New booking copy only. The team teaser titles keep their existing en dash.
   const flow = book.slice(book.indexOf('data-book-flow'), book.indexOf('class="small muted book-flow__call"'));
   assert.ok(flow.length > 1000);
   assert.equal(/[\u2013\u2014]/.test(flow), false, 'no en or em dashes in the booking flow');
+  assert.ok(flow.includes('Sales &amp; Design Consultant'), 'booking cards show the sales role');
+});
+
+const OLD_ROLE = /furniture specialists?/i;
+
+function htmlText(html) {
+  return html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '');
+}
+
+function jsonLdStrings(html) {
+  const out = [];
+  const walkNode = (node) => {
+    if (typeof node === 'string') out.push(node);
+    else if (Array.isArray(node)) node.forEach(walkNode);
+    else if (node && typeof node === 'object') Object.values(node).forEach(walkNode);
+  };
+  for (const block of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+    walkNode(JSON.parse(block[1]));
+  }
+  return out;
+}
+
+test('built pages escape the sales role ampersand and omit Furniture Specialist', { skip: !existsSync(join(root, 'dist/pages/our-team.html')) && 'run npm run build first' }, () => {
+  const pages = [
+    'dist/pages/our-team.html',
+    'dist/pages/book.html',
+    'dist/pages/contact-us.html',
+    'dist/pages/faq.html',
+    'dist/pages/payments-financing.html',
+    'dist/areas-we-serve.html',
+  ];
+  for (const page of pages) {
+    const html = read(page);
+    const text = htmlText(html);
+    assert.equal(OLD_ROLE.test(html), false, page);
+    assert.equal(html.includes('&amp;amp;'), false, page);
+    assert.equal(/Sales & Design/.test(text), false, `${page} leaves a raw ampersand in HTML text`);
+    for (const value of jsonLdStrings(html)) {
+      assert.equal(OLD_ROLE.test(value), false, page);
+      assert.equal(value.includes('&amp;'), false, `${page} JSON-LD stores an HTML entity`);
+    }
+  }
+  const team = htmlText(read('dist/pages/our-team.html'));
+  assert.ok(team.split('Sales &amp; Design Consultant').length - 1 >= 3, 'team page titles');
+  assert.ok(htmlText(read('dist/pages/payments-financing.html')).includes('Sales &amp; Design Consultant'));
 });
 
 test("the shared store-number call line is hidden on Michael Holladay's step", () => {
@@ -104,4 +148,19 @@ test('team titles use no en or em dashes', () => {
   assert.equal(/[\u2013\u2014]/.test(team), false);
   assert.match(team, /title: 'Director of Cabinetry in Landrum'/);
   assert.match(team, /title: 'Director of Cabinetry in Charleston'/);
+});
+
+test('visible copy names the sales role Sales & Design Consultant', () => {
+  const hits = [];
+  for (const dir of ['src', 'public']) {
+    for (const file of walk(join(root, dir))) {
+      if (!/\.(astro|ts|mjs|js|json|css|html|txt|svg)$/.test(file)) continue;
+      const text = readFileSync(file, 'utf8');
+      if (OLD_ROLE.test(text)) hits.push(file.slice(root.length));
+    }
+  }
+  assert.deepEqual(hits, []);
+  const team = read('src/data/team.ts');
+  assert.equal(team.split("title: 'Sales & Design Consultant'").length - 1, 3);
+  assert.equal(team.includes('Sales &amp;'), false, 'source keeps a real ampersand; the template escapes it');
 });
