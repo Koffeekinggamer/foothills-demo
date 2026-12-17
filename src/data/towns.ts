@@ -23,7 +23,7 @@ export const COPY = {
   lead: "Most custom orders ship in about 8 to 10 weeks. Some are ready sooner, and some take longer.",
   hours: "Monday to Saturday, 10 a.m. to 5 p.m. Closed Sunday.",
   book: "Book a visit",
-  bookLede: "One hour with a furniture specialist. Please book at least 24 hours ahead.",
+  bookLede: "One hour with a Sales & Design Consultant. Please book at least 24 hours ahead.",
   photosHeading: "On the showroom floor",
   nearbyHeading: "Nearby towns",
   collectionsHeading: "Furniture to look at first",
