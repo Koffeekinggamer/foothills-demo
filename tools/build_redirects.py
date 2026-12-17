@@ -24,6 +24,22 @@ EXTRAS = [
     ('/pages/21st-anniversary-sale', '/pages/december-sale', 'Former November sale URL'),
     ('/collections/all', '/collections', 'Demo has no /collections/all page'),
     ('/visit/appointment', '/pages/book', 'Old map target; booking lives at /pages/book'),
+    ('/products/arlington-amish-bedoom-collection', '/products/arlington-amish-bedroom-collection', 'Corrected misspelled product URL'),
+    ('/products/madison-amish-bedoom-collection', '/products/madison-amish-bedroom-collection', 'Corrected misspelled product URL'),
+    ('/products/livingston-amish-bedoom-collection', '/products/livingston-amish-bedroom-collection', 'Corrected misspelled product URL'),
+    ('/products/carlston-amish-bedoom-collection', '/products/carlston-amish-bedroom-collection', 'Corrected misspelled product URL'),
+    ('/products/canton-amish-bedoom-collection', '/products/canton-amish-bedroom-collection', 'Corrected misspelled product URL'),
+    ('/products/livingston-amish-5-darwer-tall-chest', '/products/livingston-amish-5-drawer-tall-chest', 'Corrected misspelled product URL'),
+    ('/products/livingston-amish-5-darwer-short-chest', '/products/livingston-amish-5-drawer-short-chest', 'Corrected misspelled product URL'),
+    ('/products/saratoga-nighstand', '/products/saratoga-nightstand', 'Corrected misspelled product URL'),
+    ('/products/victorias-1-drawer-2-door-nighstand', '/products/victorias-1-drawer-2-door-nightstand', 'Corrected misspelled product URL'),
+    ('/products/old-english-nighstand', '/products/old-english-nightstand', 'Corrected misspelled product URL'),
+    ('/products/prarie-mission-lift-coffee-table-w-drawer', '/products/prairie-mission-lift-coffee-table-w-drawer', 'Corrected misspelled product URL'),
+    ('/products/prarie-mission-end-table-w-drawer', '/products/prairie-mission-end-table-w-drawer', 'Corrected misspelled product URL'),
+    ('/products/prarie-mission-coffee-table-w-drawer', '/products/prairie-mission-coffee-table-w-drawer', 'Corrected misspelled product URL'),
+    ('/products/carleston-1-drawer-nightstand', '/products/carlston-1-drawer-nightstand', 'Corrected misspelled product URL'),
+    ('/products/louis-phillpe-sliding-curio', '/products/louis-phillipe-sliding-curio', 'Corrected misspelled product URL'),
+    ('/products/louis-phillpe-sliding-curio-1', '/products/louis-phillipe-sliding-curio-1', 'Corrected misspelled product URL'),
 ]
 
 SITEMAPS = [

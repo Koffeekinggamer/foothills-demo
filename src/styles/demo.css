@@ -494,7 +494,7 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
 .series__more summary { list-style: none; gap: var(--sp-2); }
 .series__more summary::-webkit-details-marker { display: none; }
 .series__more summary::after { content: "+"; font-size: 1.1em; line-height: 1; }
-.series__more[open] summary::after { content: "–"; }
+.series__more[open] summary::after { content: "-"; }
 .lseo .prose > .eyebrow { display: block; margin-top: var(--sp-8); margin-bottom: 0; }
 .lseo .prose > .eyebrow:first-child { margin-top: 0; }
 .lseo .prose > .eyebrow + h2 { margin-top: var(--sp-2); }

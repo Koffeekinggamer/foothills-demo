@@ -146,6 +146,7 @@ test('thumbnails and catalog cards do not ask the browser for the 960 image', ()
 
 test('every catalog card flag has a 320 image and a white background bit', () => {
   const flags = JSON.parse(readFileSync(new URL('../src/data/image-flags.json', import.meta.url), 'utf8'));
+  const products = JSON.parse(readFileSync(new URL('../src/data/catalog.json', import.meta.url), 'utf8')).products;
   let cards = 0;
   assert.equal(flags['madison-amish-2-drawer-nightstand'].white, true);
   assert.equal(flags['croft-amish-reclaimed-barnwood-dining-collection'].white, false);
@@ -158,7 +159,10 @@ test('every catalog card flag has a 320 image and a white background bit', () =>
     assert.equal(typeof row.white, 'boolean', handle);
     if (!row.card) continue;
     cards += 1;
-    assert.equal(existsSync(new URL(`../public/catalog/${handle}-320.webp`, import.meta.url)), true, handle);
+    // Cards request the 320 file beside the catalog image, which is not always the handle.
+    const image = products[handle]?.image || `catalog/${handle}.webp`;
+    const card = image.replace(/\.webp$/, '-320.webp');
+    assert.equal(existsSync(new URL(`../public/${card}`, import.meta.url)), true, handle);
   }
   assert.equal(cards > 1500, true);
 });
