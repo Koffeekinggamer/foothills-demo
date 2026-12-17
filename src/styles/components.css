@@ -405,6 +405,7 @@ iframe#podium-bubble,
 
 /* ---- 15. Forms ---------------------------------------------------------- */
 .form { display: grid; gap: var(--sp-4); }
+.turnstile { max-width: 100%; min-width: 0; }
 .form__row { display: grid; gap: var(--sp-4); }
 @media (min-width: 768px) { .form__row--2 { grid-template-columns: 1fr 1fr; } }
 .field { display: grid; gap: 6px; }

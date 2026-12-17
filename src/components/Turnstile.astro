@@ -1,0 +1,19 @@
+---
+import { turnstileSiteKey } from '../data/turnstile-sitekey.mjs';
+interface Props {
+  action: string;
+  theme?: 'light' | 'dark' | 'auto';
+}
+const siteKey = turnstileSiteKey();
+const { action, theme = 'light' } = Astro.props;
+---
+{siteKey && (
+  <div
+    class="turnstile"
+    data-turnstile
+    data-sitekey={siteKey}
+    data-action={action}
+    data-theme={theme}
+    data-size="flexible"
+  />
+)}

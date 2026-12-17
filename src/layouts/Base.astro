@@ -22,6 +22,8 @@ import { PRODUCTION, TAGS } from '../data/tags';
 import { searchAction } from '../data/seo.mjs';
 import Tracking from '../components/Tracking.astro';
 import Honeypot from '../components/Honeypot.astro';
+import Turnstile from '../components/Turnstile.astro';
+import { turnstileSiteKey } from '../data/turnstile-sitekey.mjs';
 
 interface Props {
   title: string; description: string; path: string; nav?: string; bodyClass?: string; product?: string;
@@ -32,6 +34,7 @@ interface Props {
   ogType?: string;
 }
 const { title, description, path, nav = '', bodyClass = '', product, lcp, jsonld = [], ogImage, ogAlt, ogType = 'website' } = Astro.props;
+const turnstileKey = turnstileSiteKey();
 
 let preload: string | undefined;
 let preloadHref: string | undefined;
@@ -221,6 +224,7 @@ const ld = [organization, website, store, ...jsonld];
           <h2>Sales &amp; new arrivals</h2>
           <p class="muted">A few emails a year from Omnisend. Unsubscribe anytime.</p>
           <Honeypot id="hp-nl" />
+          <Turnstile action="email_signup" theme="dark" />
           <label class="sr-only" for="nl-email">Email address</label>
           <div class="signup__row"><input class="input" id="nl-email" name="email" type="email" autocomplete="email" placeholder="Email address" required aria-describedby="nl-email-err" /><button class="btn btn--light" type="submit">Sign up</button></div>
           <span class="field__error" id="nl-email-err" hidden>Enter a complete email address, like name@example.com.</span>
@@ -235,6 +239,7 @@ const ld = [organization, website, store, ...jsonld];
   </div>
 </footer>
 <script is:inline src={withBase('/site.js')} defer></script>
+{turnstileKey && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=fafTurnstileReady" defer></script>}
 <Tracking slot="body-end" path={path} />
 </body>
 </html>

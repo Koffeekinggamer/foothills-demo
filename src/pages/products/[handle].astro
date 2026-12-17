@@ -21,6 +21,7 @@ import { isSpecText, presentSpecs } from '../../data/spec-lines.mjs';
 import { imageFlag } from '../../data/image-flags.mjs';
 import { usesCover } from '../../data/image-frame.mjs';
 import Honeypot from '../../components/Honeypot.astro';
+import Turnstile from '../../components/Turnstile.astro';
 
 export function getStaticPaths() { return Object.values(PRODUCTS).map((p) => ({ params: { handle: p.handle }, props: { p } })); }
 const { p } = Astro.props as { p: Piece };
@@ -181,6 +182,7 @@ const lcp = refreshed
         <div class="field"><label for="f-email">Email</label><input class="input" id="f-email" name="email" type="email" autocomplete="email" required aria-describedby="f-email-err" /><span class="field__error" id="f-email-err" hidden>Enter an email so we can reply, like name@example.com.</span></div>
         <div class="field"><label for="f-phone">Phone <span class="opt">(optional)</span></label><input class="input" id="f-phone" name="phone" type="tel" autocomplete="tel" /></div>
         <div class="field"><label for="f-msg">What would you like to know?</label><textarea class="textarea" id="f-msg" name="message" rows="3" required aria-describedby="f-msg-err">I’m interested in the {p.title}. </textarea><span class="field__error" id="f-msg-err" hidden>Add a note so we know what to send.</span></div>
+        <Turnstile action="product_inquiry" />
         <button class="btn btn--block" type="submit">Send request</button>
         <p class="form__status" role="status" tabindex="-1" hidden></p>
       </form>

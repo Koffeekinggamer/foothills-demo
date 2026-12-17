@@ -14,6 +14,7 @@ import { SITE } from '../../data/site';
 import Social from '../../components/Social.astro';
 import { withBase } from '../../data/url';
 import Honeypot from '../../components/Honeypot.astro';
+import Turnstile from '../../components/Turnstile.astro';
 import { breadcrumbLd, pageTitle } from '../../data/seo.mjs';
 const contactLd = { '@context': 'https://schema.org', '@type': 'ContactPage', name: 'Contact Foothills Amish Furniture', url: `${SITE.origin}/pages/contact-us`, about: { '@id': `${SITE.origin}/#store` } };
 const crumbs = breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Contact and visit', path: '/pages/contact-us' }]);
@@ -75,6 +76,7 @@ const crumbs = breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Contact and v
         </div>
         <div class="field"><label for="c-email">Email</label><input class="input" id="c-email" name="email" type="email" autocomplete="email" required aria-describedby="c-email-err" /><span class="field__error" id="c-email-err" hidden>Enter a complete email address, like name@example.com.</span></div>
         <div class="field"><label for="c-msg">Message</label><textarea class="textarea" id="c-msg" name="message" rows="4" required aria-describedby="c-msg-err"></textarea><span class="field__error" id="c-msg-err" hidden>Add a message so we know how to help.</span></div>
+        <Turnstile action="contact_page" />
         <button class="btn" type="submit">Send message</button>
         <p class="form__status" role="status" tabindex="-1" hidden></p>
       </form>
