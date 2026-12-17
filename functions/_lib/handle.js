@@ -167,7 +167,7 @@ export async function handleForm(context, kind) {
   if (!parsed.ok) return respond(request, { ok: false, error: parsed.error }, 400);
 
   const turnstile = await checkTurnstile(env, body['cf-turnstile-response'], request);
-  if (!turnstile.ok) return respond(request, { ok: false, error: 'Could not verify that submission.' }, 400);
+  if (!turnstile.ok) return respond(request, { ok: false, error: 'We could not verify that submission. Please try again, or call the store at (864) 457-2400.' }, 400);
 
   if (kind === 'newsletter') {
     const sent = await subscribeOmnisend(env, parsed.value.email);

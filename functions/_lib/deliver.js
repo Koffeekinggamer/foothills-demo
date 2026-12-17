@@ -45,12 +45,17 @@ export async function subscribeOmnisend(env, email) {
 export async function checkTurnstile(env, token, request) {
   const secret = String(env.TURNSTILE_SECRET_KEY || '').trim();
   if (!secret) return { ok: true };
-  if (!token) return { ok: false };
-  const body = new URLSearchParams({ secret, response: token });
+  const turnstileToken = typeof token === 'string' ? token.trim() : '';
+  if (!turnstileToken) return { ok: false };
+  const body = new URLSearchParams({ secret, response: turnstileToken });
   const ip = request.headers.get('cf-connecting-ip');
   if (ip) body.set('remoteip', ip);
-  const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body });
-  if (!res.ok) return { ok: false };
-  const data = await res.json();
-  return { ok: !!data.success };
+  try {
+    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body });
+    if (!res.ok) return { ok: false };
+    const data = await res.json();
+    return { ok: data.success === true };
+  } catch {
+    return { ok: false };
+  }
 }

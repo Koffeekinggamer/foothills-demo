@@ -65,7 +65,9 @@ Set these on the Cloudflare Pages project (runtime env, not `PUBLIC_` build vars
 | `LEAD_FROM_EMAIL` | Yes, with Resend | Verified from-address on the Foothills domain |
 | `LEAD_TO_EMAIL` | No | Inbox for leads. Defaults to `travis@foothillsamish.com` |
 | `OMNISEND_API_KEY` | Yes, for newsletter | Omnisend API key. Brand id is already `65283f058530cf73f8d2ec72` |
-| `TURNSTILE_SECRET_KEY` | No | If set, every post must include a Turnstile token. Leave unset until a widget is added, or every form will be rejected |
+| `TURNSTILE_SECRET_KEY` | No | Runtime secret. When set, a post without a valid Turnstile token is rejected before any email is sent. When unset, verification is skipped and the lead email still sends. |
+
+`PUBLIC_TURNSTILE_SITE_KEY` is a build variable. Set it on production and preview. Create the widget in Managed mode. Each lead form (contact, product inquiry, footer signup, and reviews) renders that widget only when the sitekey is present at build time. A build without it leaves the forms as they are and does not show an empty widget.
 
 There is no SMS provider in this repo. A text to (864) 457-2400 is not sent. Leads are email only.
 

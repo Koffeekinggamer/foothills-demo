@@ -13,6 +13,7 @@ import { PAGES, type PageCfg } from '../../data/pagecfg';
 import { LOCAL, type LocalPage } from '../../data/local';
 import raw from '../../data/pages.json';
 import Honeypot from '../../components/Honeypot.astro';
+import Turnstile from '../../components/Turnstile.astro';
 import { breadcrumbLd, metaDescription, pageTitle } from '../../data/seo.mjs';
 
 type Sec = { h: string; eyebrow?: string | null; paras: string[]; cards: { h: string; eyebrow?: string | null; paras: string[] }[]; faq: { q: string; a: string[] }[] };
@@ -215,6 +216,7 @@ const localSecs = sections;
                     <span class="field__error" id="t-photo-err" hidden></span>
                   </div>
                   <div class="field"><label for="t-msg">Your review</label><textarea class="textarea" id="t-msg" name="message" rows="4" required aria-describedby="t-msg-err"></textarea><span class="field__error" id="t-msg-err" hidden>Add a review so we know what to share.</span></div>
+                  <Turnstile action="testimonial" />
                   <div class="btn-row review-form__actions">
                     <button class="btn" type="submit">Send review</button>
                     <a class="btn btn--secondary" href={SITE.googleReviews} target="_blank" rel="noopener noreferrer">Leave a review on Google</a>

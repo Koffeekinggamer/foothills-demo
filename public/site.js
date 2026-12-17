@@ -359,7 +359,30 @@
   /* 6. Forms post to /api/*. form_submit is pushed only after a 200.
      generate_lead is contact + product inquiry only (not reviews or the newsletter).
      Email goes out only when the Pages Function has RESEND_API_KEY. See CUTOVER.md.
-     A review photo is sent as multipart; other forms stay JSON. */
+     A review photo is sent as multipart; other forms stay JSON.
+     Turnstile renders only when a build has a sitekey. The token is single use, so reset after each attempt. */
+  window.fafTurnstileReady = function () {
+    if (!window.turnstile) return;
+    document.querySelectorAll("[data-turnstile]").forEach(function (el) {
+      if (el.getAttribute("data-widget-id")) return;
+      var sitekey = el.getAttribute("data-sitekey");
+      if (!sitekey) return;
+      var size = el.getAttribute("data-size") || "flexible";
+      if (size === "flexible" && el.getBoundingClientRect().width < 300) size = "compact";
+      var opts = { sitekey: sitekey, size: size };
+      var action = el.getAttribute("data-action");
+      var theme = el.getAttribute("data-theme");
+      if (action) opts.action = action;
+      if (theme) opts.theme = theme;
+      var id = window.turnstile.render(el, opts);
+      if (id) el.setAttribute("data-widget-id", String(id));
+    });
+  };
+  function resetTurnstile(form) {
+    var el = form.querySelector("[data-turnstile]");
+    var id = el && el.getAttribute("data-widget-id");
+    if (id && window.turnstile) window.turnstile.reset(id);
+  }
   document.querySelectorAll("form[data-form]").forEach(function (form) {
     form.addEventListener("submit", function (e) {
       e.preventDefault();
@@ -433,7 +456,10 @@
         if (thanks) thanks.hidden = false;
       }).catch(function () {
         show("We couldn’t send that. Please call (864) 457-2400.", false);
-      }).then(function () { if (btn) btn.disabled = false; });
+      }).then(function () {
+        resetTurnstile(form);
+        if (btn) btn.disabled = false;
+      });
     });
   });
 
