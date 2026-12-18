@@ -32,7 +32,7 @@ Requires Node `>=22.23.4`. Internal links go through `import.meta.env.BASE_URL` 
 ## Booking rules
 Appointments are one hour, booked at least 24 hours ahead, with a one-hour buffer between appointments. Showroom hours are Monday–Saturday, 10 a.m. to 5 p.m. Eastern. The demo calendar placeholder (`public/booking-embed-placeholder.html`) enforces the same rules and uses no real Google calendars.
 
-Cabinetry appointments are with Lauren Manzin or Michael Holladay. Furniture sales (Landrum) are with Lexi Wertheim, Savannah Russel or Kyra Yoder. Each facade has a `data-person` attribute and a clearly marked `CALENDAR_URLS` placeholder in `book.astro`. On the live site, confirmations go to the person who was booked. No other confirmation recipient has been named.
+Cabinetry appointments are with Lauren Manzin or Michael Holladay. Furniture sales (Landrum) are with Lexi Fordham, Savannah Russel or Kyra Duncan. Each facade has a `data-person` attribute and a clearly marked `CALENDAR_URLS` placeholder in `book.astro`. On the live site, confirmations go to the person who was booked. No other confirmation recipient has been named.
 
 ## Lead routing
 Contact and product-inquiry forms are inert in the demo (they validate and push `generate_lead` to a local `dataLayer`, but never submit). On the live site, those leads are emailed to `travis@foothillsamish.com` and a text is sent to the store phone, (864) 457-2400. Code comments in the forms, in `src/data/site.ts` (`LEAD`), and in `public/site.js` record this. Email signup stays on Omnisend only.

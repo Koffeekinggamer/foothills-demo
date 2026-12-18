@@ -52,21 +52,21 @@ export const TEAM: TeamMember[] = [
     booking: 'furniture',
   },
   {
-    slug: 'lexi-wertheim',
-    name: 'Lexi Wertheim',
+    slug: 'lexi-fordham',
+    name: 'Lexi Fordham',
     title: 'Sales & Design Consultant',
     bio: 'Lexi brings energy, creativity, and a warm personality to the sales floor. As a Sales & Design Consultant, she supports customers through every step of the selection process to ensure a positive and stress-free experience. Her enthusiasm and attention to detail make her a trusted partner for guests finding their perfect furniture pieces.',
-    photo: 'lexi-wertheim',
-    alt: 'Lexi Wertheim, Sales & Design Consultant',
+    photo: 'lexi-fordham',
+    alt: 'Lexi Fordham, Sales & Design Consultant',
     booking: 'furniture',
   },
   {
-    slug: 'kyra-yoder',
-    name: 'Kyra Yoder',
+    slug: 'kyra-duncan',
+    name: 'Kyra Duncan',
     title: 'Sales & Design Consultant',
     bio: 'Kyra is dedicated to helping each customer find and design furniture they truly love. Before joining the sales team, she worked as an assistant to our store’s decorator, growing a passion for design and the little details. Away from the showroom, Kyra loves baking and sharing with those around her.',
-    photo: 'kyra-yoder',
-    alt: 'Kyra Yoder, Sales & Design Consultant',
+    photo: 'kyra-duncan',
+    alt: 'Kyra Duncan, Sales & Design Consultant',
     booking: 'furniture',
   },
   {
@@ -170,7 +170,7 @@ export const BOOKING_CATEGORIES = [
     accent: undefined as string | undefined,
     accentAlt: undefined as string | undefined,
     people: TEAM.filter((m) => m.booking === 'furniture').sort((a, b) => {
-      const order = ['lexi-wertheim', 'savannah-russel', 'kyra-yoder'];
+      const order = ['lexi-fordham', 'savannah-russel', 'kyra-duncan'];
       return order.indexOf(a.slug) - order.indexOf(b.slug);
     }),
   },

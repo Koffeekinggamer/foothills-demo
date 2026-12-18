@@ -115,7 +115,7 @@ Alt text is generated from the product name and only the material, finish, or vi
 ## Still needs Judson before cutover
 
 1. **`AW-10948671743` is kept as-is in GTM per Judson.** Do not edit the GTM container. Who owns GA4 `G-ETJNE4J4YG` is still open.
-2. **Real Google Calendar Appointment Schedule URLs** for Lexi Wertheim, Savannah Russel, Kyra Yoder, and (if not reusing MillerBilt) Michael Holladay and Lauren Manzin. File: `src/data/booking.ts`.
+2. **Real Google Calendar Appointment Schedule URLs** for Lexi Fordham, Savannah Russel, Kyra Duncan, and (if not reusing MillerBilt) Michael Holladay and Lauren Manzin. File: `src/data/booking.ts`.
 3. **Form delivery.** `RESEND_API_KEY`, `LEAD_FROM_EMAIL`, and `OMNISEND_API_KEY` in Cloudflare Pages. Confirm `travis@foothillsamish.com` is still the inbox.
 4. **Final catalog refresh.** Run `node tools/build-catalog.mjs` once more before Shopify is turned off. The snapshot in git is from 14 Dec 2026.
 
