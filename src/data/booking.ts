@@ -24,11 +24,11 @@ export const CALENDAR_URLS: Record<string, string> = {
   // Director of Cabinetry, Landrum (Millerbilt Landrum Cabinetry Appointment)
   'michael-holladay': 'https://calendar.google.com/calendar/appointments/schedules/AcZssZ05hOGP2IFAahsxEA4dZ1lRu37MMSKLPYvg6k8MX9jE37OuuarGmI0BnTFfj1KjPPNPvdYQDLWB?gv=true',
   // Sales & Design Consultant (Landrum).
-  'lexi-wertheim': 'https://calendar.google.com/calendar/appointments/schedules/AcZssZ1dokpZSEzuA0NcsCMzJ6_2p6_9BbvcQxEt2eEh3poCRLV3oT2zoxA_-J5Z2VvotxV6g6FQdsLA?gv=true',
+  'lexi-fordham': 'https://calendar.google.com/calendar/appointments/schedules/AcZssZ1dokpZSEzuA0NcsCMzJ6_2p6_9BbvcQxEt2eEh3poCRLV3oT2zoxA_-J5Z2VvotxV6g6FQdsLA?gv=true',
   // Sales & Design Consultant (Landrum). "Showroom visit with Savannah".
   'savannah-russel': 'https://calendar.google.com/calendar/appointments/schedules/AcZssZ2i9aHZ4ubwkDpDHDqtfQ1zJqR5yvtRsh8OUtPqiLt6iBg_6RaUUsAU4AAEn7LaADSh3IRiFd7Q?gv=true',
   // Sales & Design Consultant (Landrum).
-  'kyra-yoder': 'https://calendar.google.com/calendar/appointments/schedules/AcZssZ3W6YDa32LXpNNdVE-RdiurDvyr4fejokKDgsS-VpQOAmUZPqzaOBus2CxNbYa-b5Pd23PBXXPB?gv=true',
+  'kyra-duncan': 'https://calendar.google.com/calendar/appointments/schedules/AcZssZ3W6YDa32LXpNNdVE-RdiurDvyr4fejokKDgsS-VpQOAmUZPqzaOBus2CxNbYa-b5Pd23PBXXPB?gv=true',
 };
 
 /** True when the value is a real Google Calendar schedule URL that can be embedded. */

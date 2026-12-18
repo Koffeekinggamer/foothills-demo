@@ -25,9 +25,34 @@ test('cabinetry schedules point at the real Google appointment pages', () => {
   assert.equal(configValue('lauren-manzin'), LAUREN);
 });
 
-test('Lexi Wertheim and Kyra Yoder use frameable Google appointment schedules', () => {
-  assert.equal(configValue('lexi-wertheim'), LEXI);
-  assert.equal(configValue('kyra-yoder'), KYRA);
+test('Lexi Fordham and Kyra Duncan use frameable Google appointment schedules', () => {
+  assert.equal(configValue('lexi-fordham'), LEXI);
+  assert.equal(configValue('kyra-duncan'), KYRA);
+});
+
+test('team records use Lexi Fordham and Kyra Duncan with matching slugs and photos', () => {
+  const team = read('src/data/team.ts');
+  assert.match(team, /slug: 'lexi-fordham'/);
+  assert.match(team, /name: 'Lexi Fordham'/);
+  assert.match(team, /photo: 'lexi-fordham'/);
+  assert.match(team, /alt: 'Lexi Fordham, Sales & Design Consultant'/);
+  assert.match(team, /slug: 'kyra-duncan'/);
+  assert.match(team, /name: 'Kyra Duncan'/);
+  assert.match(team, /photo: 'kyra-duncan'/);
+  assert.match(team, /alt: 'Kyra Duncan, Sales & Design Consultant'/);
+  assert.equal(team.includes('Wertheim'), false);
+  assert.equal(team.includes('Yoder'), false);
+  assert.equal(team.includes('lexi-wertheim'), false);
+  assert.equal(team.includes('kyra-yoder'), false);
+  assert.equal(existsSync(join(root, 'src/assets/team/lexi-fordham.jpg')), true);
+  assert.equal(existsSync(join(root, 'src/assets/team/kyra-duncan.jpg')), true);
+  assert.equal(existsSync(join(root, 'src/assets/team/lexi-wertheim.jpg')), false);
+  assert.equal(existsSync(join(root, 'src/assets/team/kyra-yoder.jpg')), false);
+  const pages = read('src/data/pages.json');
+  assert.ok(pages.includes('"h": "Lexi Fordham"'));
+  assert.ok(pages.includes('"h": "Kyra Duncan"'));
+  assert.equal(pages.includes('Wertheim'), false);
+  assert.equal(pages.includes('Kyra Yoder'), false);
 });
 
 test('Michael Holladay uses his direct line, not the main store number', () => {
@@ -83,6 +108,14 @@ test('built site has no placeholder calendar and embeds both cabinetry schedules
   assert.equal(/SCHEDULE_ID_/.test(book), false);
   assert.ok(book.includes('Savannah Russell'));
   assert.equal(/Russel(?!l)/.test(book), false);
+  assert.ok(book.includes('Lexi Fordham'));
+  assert.ok(book.includes('Kyra Duncan'));
+  assert.equal(book.includes('Wertheim'), false);
+  assert.equal(book.includes('Kyra Yoder'), false);
+  assert.equal(book.includes('lexi-wertheim'), false);
+  assert.equal(book.includes('kyra-yoder'), false);
+  assert.ok(book.includes('lexi-fordham'));
+  assert.ok(book.includes('kyra-duncan'));
   assert.ok(book.includes('tel:+18644571164'));
   const flow = book.slice(book.indexOf('data-book-flow'), book.indexOf('class="small muted book-flow__call"'));
   assert.ok(flow.length > 1000);
@@ -132,6 +165,32 @@ test('built pages escape the sales role ampersand and omit Furniture Specialist'
   const team = htmlText(read('dist/pages/our-team.html'));
   assert.ok(team.split('Sales &amp; Design Consultant').length - 1 >= 3, 'team page titles');
   assert.ok(htmlText(read('dist/pages/payments-financing.html')).includes('Sales &amp; Design Consultant'));
+});
+
+test('built team and booking pages name Lexi Fordham and Kyra Duncan', { skip: !existsSync(join(root, 'dist/pages/our-team.html')) && 'run npm run build first' }, () => {
+  const teamHtml = read('dist/pages/our-team.html');
+  const bookHtml = read('dist/pages/book.html');
+  const homeHtml = read('dist/index.html');
+  for (const [page, html] of [['our-team', teamHtml], ['book', bookHtml], ['home', homeHtml]]) {
+    assert.ok(html.includes('Lexi Fordham'), `${page} names Lexi Fordham`);
+    assert.ok(html.includes('Kyra Duncan'), `${page} names Kyra Duncan`);
+    assert.equal(html.includes('Wertheim'), false, `${page} still mentions Wertheim`);
+    assert.equal(html.includes('Kyra Yoder'), false, `${page} still mentions Kyra Yoder`);
+    assert.equal(html.includes('lexi-wertheim'), false, `${page} still uses lexi-wertheim`);
+    assert.equal(html.includes('kyra-yoder'), false, `${page} still uses kyra-yoder`);
+  }
+  assert.ok(teamHtml.includes('id="lexi-fordham"'));
+  assert.ok(teamHtml.includes('id="kyra-duncan"'));
+  assert.ok(teamHtml.includes('alt="Lexi Fordham, Sales &amp; Design Consultant"'));
+  assert.ok(teamHtml.includes('alt="Kyra Duncan, Sales &amp; Design Consultant"'));
+  const files = walk(join(root, 'dist'));
+  assert.equal(files.some((f) => /wertheim|kyra-yoder|lexi-wertheim/i.test(f)), false, 'built asset filenames');
+  for (const f of files.filter((f) => /\.(html|txt|xml|js|css)$/.test(f))) {
+    const text = readFileSync(f, 'utf8');
+    assert.equal(text.includes('Wertheim'), false, f);
+    assert.equal(text.includes('Kyra Yoder'), false, f);
+    assert.equal(/lexi-wertheim|kyra-yoder/.test(text), false, f);
+  }
 });
 
 test("the shared store-number call line is hidden on Michael Holladay's step", () => {

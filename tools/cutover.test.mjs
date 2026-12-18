@@ -80,7 +80,7 @@ test('cutover docs list the Ads labels and the staging preview', () => {
 });
 
 test('calendar placeholders are not treated as live embeds', () => {
-  assert.equal(isLiveCalendarUrl('https://calendar.google.com/calendar/appointments/schedules/SCHEDULE_ID_LEXI_WERTHEIM?gv=true'), false);
+  assert.equal(isLiveCalendarUrl('https://calendar.google.com/calendar/appointments/schedules/SCHEDULE_ID_LEXI_FORDHAM?gv=true'), false);
   assert.equal(isLiveCalendarUrl('https://calendar.app.google/rnWxmnkiUnAPbouN6'), false);
   assert.equal(isLiveCalendarUrl('https://calendar.google.com/calendar/appointments/schedules/AcZ1abc_def?gv=true'), true);
 });
