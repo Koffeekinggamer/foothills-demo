@@ -235,6 +235,7 @@ const ld = [organization, website, store, ...jsonld];
     <nav class="footer__links" aria-label="Footer">
       {FOOT.map(([h, links]) => <div><h2>{h}</h2><ul>{links.map(([t, href]) => <li><a href={withBase(href)}>{t}</a></li>)}</ul></div>)}
     </nav>
+    <p class="footer__recs">Local recommendations · Electrician: <a href="https://www.touchstoneelectric.com/locations/tryon-nc" target="_blank" rel="noopener noreferrer">Touchstone Electric</a></p>
     <div class="footer__base"><p>© 2026 Foothills Amish Furniture{PRODUCTION ? '' : ' · Design demo, not the live site'}</p><p><a href={withBase('/pages/privacy-policy')}>Privacy</a> · <a href={withBase('/pages/terms-of-service')}>Terms</a> · <a href={withBase('/sitemap')}>Sitemap</a></p></div>
   </div>
 </footer>
