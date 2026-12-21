@@ -631,6 +631,7 @@ footer.footer h2 {
 }
 .signup .input:focus { border-color: var(--c-paper); box-shadow: none; }
 .signup .btn { flex: none; }
+.footer__recs { margin-top: var(--sp-6); color: var(--c-stone); font-size: var(--fs-xs); }
 .footer__base { margin-top: var(--sp-8); padding-top: var(--sp-5); border-top: 1px solid rgba(184, 176, 164, .28); display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sp-3) var(--sp-5); color: var(--c-stone); font-size: var(--fs-xs); }
 .footer__base a { color: var(--c-paper); }
 .social { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-top: var(--sp-5); }
