@@ -52,7 +52,7 @@ html[data-holiday="on"] .holiday-lights {
   left: 0;
   right: 0;
   top: auto;
-  bottom: -.58rem;
+  bottom: -.42rem;
   height: 1.52rem;
   pointer-events: none;
   z-index: 41;
@@ -69,11 +69,11 @@ html[data-holiday="on"] .holiday-lights {
 }
 .holiday-lights__bulb {
   position: absolute;
-  top: .4rem;
+  top: .5rem;
   left: var(--x);
-  width: .54rem;
-  height: .84rem;
-  margin-left: -.27rem;
+  width: .5rem;
+  height: .78rem;
+  margin-left: -.25rem;
   border-radius: 50% 50% 48% 48% / 30% 30% 70% 70%;
   pointer-events: none;
   animation: holiday-twinkle var(--dur) ease-in-out infinite;
@@ -82,7 +82,7 @@ html[data-holiday="on"] .holiday-lights {
 .holiday-lights__bulb::before {
   content: "";
   position: absolute;
-  top: -.2rem;
+  top: -.16rem;
   left: 50%;
   width: .2rem;
   height: .18rem;
@@ -112,7 +112,7 @@ html[data-holiday="on"] .holiday-lights {
     0 0 0 1px rgba(26, 20, 16, .55),
     0 0 7px 2.5px var(--glow-near),
     0 0 16px 7px var(--glow-far),
-    0 8px 14px 2px rgba(255, 190, 46, .4);
+    0 5px 12px 2px rgba(255, 190, 46, .34);
 }
 .holiday-lights__bulb--amber {
   --glow-near: rgba(255, 159, 28, .94);
@@ -122,7 +122,7 @@ html[data-holiday="on"] .holiday-lights {
     0 0 0 1px rgba(26, 20, 16, .55),
     0 0 7px 2.5px var(--glow-near),
     0 0 16px 7px var(--glow-far),
-    0 8px 14px 2px rgba(255, 159, 28, .38);
+    0 5px 12px 2px rgba(255, 159, 28, .32);
 }
 .holiday-lights__bulb--ruby {
   --glow-near: rgba(255, 77, 90, .92);
@@ -132,7 +132,7 @@ html[data-holiday="on"] .holiday-lights {
     0 0 0 1px rgba(26, 20, 16, .55),
     0 0 7px 2.5px var(--glow-near),
     0 0 16px 7px var(--glow-far),
-    0 8px 14px 2px rgba(230, 57, 70, .36);
+    0 5px 12px 2px rgba(230, 57, 70, .3);
 }
 .holiday-lights__bulb--evergreen {
   --glow-near: rgba(46, 204, 113, .92);
@@ -142,7 +142,7 @@ html[data-holiday="on"] .holiday-lights {
     0 0 0 1px rgba(26, 20, 16, .55),
     0 0 7px 2.5px var(--glow-near),
     0 0 16px 7px var(--glow-far),
-    0 8px 14px 2px rgba(31, 169, 88, .34);
+    0 5px 12px 2px rgba(31, 169, 88, .28);
 }
 .holiday-lights__bulb--warmwhite {
   --glow-near: rgba(255, 248, 220, .98);
@@ -152,7 +152,7 @@ html[data-holiday="on"] .holiday-lights {
     0 0 0 1px rgba(26, 20, 16, .5),
     0 0 8px 3px var(--glow-near),
     0 0 18px 8px var(--glow-far),
-    0 8px 16px 3px rgba(255, 209, 92, .46);
+    0 5px 13px 2px rgba(255, 209, 92, .38);
 }
 @keyframes holiday-twinkle {
   0%, 100% {
@@ -169,11 +169,11 @@ html[data-holiday="on"] .holiday-lights {
   }
 }
 @media (min-width: 640px) {
-  .holiday-lights { height: 1.66rem; bottom: -.66rem; }
+  .holiday-lights { height: 1.66rem; bottom: -.48rem; }
   .holiday-lights__set--narrow { display: none; }
   .holiday-lights__set--wide { display: block; }
-  .holiday-lights__bulb { top: .44rem; width: .6rem; height: .94rem; margin-left: -.3rem; }
-  .holiday-lights__bulb::before { width: .22rem; height: .2rem; margin-left: -.11rem; top: -.22rem; }
+  .holiday-lights__bulb { top: .54rem; width: .56rem; height: .88rem; margin-left: -.28rem; }
+  .holiday-lights__bulb::before { width: .22rem; height: .2rem; margin-left: -.11rem; top: -.18rem; }
   .holiday-lights__bulb::after { width: .16rem; height: .22rem; margin-left: -.08rem; }
 }
 

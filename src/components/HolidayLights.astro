@@ -9,11 +9,11 @@ function strand(count, width) {
     delay: ((i * 0.43) % 3.8).toFixed(2),
     dur: (2.55 + (i % 5) * 0.31).toFixed(2),
   }));
-  let d = 'M 0 3.2';
+  let d = 'M 0 4.2';
   for (let i = 0; i < count; i++) {
     const mid = (i * step + step / 2).toFixed(2);
     const end = ((i + 1) * step).toFixed(2);
-    d += ` Q ${mid} 14.8 ${end} 3.2`;
+    d += ` Q ${mid} 11.6 ${end} 4.2`;
   }
   return { bulbs, d, width };
 }
