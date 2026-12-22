@@ -1,0 +1,47 @@
+---
+const TONES = ['gold', 'amber', 'gold', 'ruby', 'gold', 'evergreen', 'amber', 'gold'];
+
+function strand(count, width) {
+  const step = width / count;
+  const bulbs = Array.from({ length: count }, (_, i) => ({
+    x: ((i + 0.5) / count) * 100,
+    tone: TONES[i % TONES.length],
+    delay: ((i * 0.43) % 3.8).toFixed(2),
+    dur: (2.55 + (i % 5) * 0.31).toFixed(2),
+  }));
+  let d = 'M 0 3.2';
+  for (let i = 0; i < count; i++) {
+    const mid = (i * step + step / 2).toFixed(2);
+    const end = ((i + 1) * step).toFixed(2);
+    d += ` Q ${mid} 14.8 ${end} 3.2`;
+  }
+  return { bulbs, d, width };
+}
+
+const wide = strand(24, 1440);
+const narrow = strand(9, 390);
+---
+<div class="holiday-lights" data-holiday-root aria-hidden="true">
+  <div class="holiday-lights__set holiday-lights__set--wide">
+    <svg class="holiday-lights__cord" viewBox={`0 0 ${wide.width} 22`} preserveAspectRatio="none" focusable="false">
+      <path d={wide.d} fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"></path>
+    </svg>
+    {wide.bulbs.map((bulb) => (
+      <span
+        class={`holiday-lights__bulb holiday-lights__bulb--${bulb.tone}`}
+        style={`--x:${bulb.x}%;--delay:${bulb.delay}s;--dur:${bulb.dur}s`}
+      ></span>
+    ))}
+  </div>
+  <div class="holiday-lights__set holiday-lights__set--narrow">
+    <svg class="holiday-lights__cord" viewBox={`0 0 ${narrow.width} 22`} preserveAspectRatio="none" focusable="false">
+      <path d={narrow.d} fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path>
+    </svg>
+    {narrow.bulbs.map((bulb) => (
+      <span
+        class={`holiday-lights__bulb holiday-lights__bulb--${bulb.tone}`}
+        style={`--x:${bulb.x}%;--delay:${bulb.delay}s;--dur:${bulb.dur}s`}
+      ></span>
+    ))}
+  </div>
+</div>
