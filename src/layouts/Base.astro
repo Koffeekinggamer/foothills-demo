@@ -39,7 +39,7 @@ interface Props {
 }
 const { title, description, path, nav = '', bodyClass = '', product, lcp, jsonld = [], ogImage, ogAlt, ogType = 'website' } = Astro.props;
 const turnstileKey = turnstileSiteKey();
-const holidayOn = isHolidayActive();
+const holidayOn = isHolidayActive(new Date(), Astro.url.search);
 
 let preload: string | undefined;
 let preloadHref: string | undefined;

@@ -1,10 +1,13 @@
 ---
 import HolidaySprig from './HolidaySprig.astro';
 const flakes = [
-  [8, 0, 11, 3.2], [18, 1.4, 13, 2.4], [27, 0.6, 10, 3.4], [36, 2.1, 14, 2.6],
-  [45, 0.3, 12, 3.0], [54, 1.8, 11, 2.3], [63, 0.9, 15, 3.3], [72, 2.6, 12, 2.5],
-  [81, 0.2, 13, 3.1], [90, 1.1, 10, 2.7], [14, 3.2, 14, 2.2], [49, 2.8, 12, 2.4],
-  [68, 3.6, 11, 3.0], [86, 2.4, 13, 2.3],
+  { x: 8, delay: 0, duration: 11, size: 3.2 }, { x: 18, delay: 1.4, duration: 13, size: 2.4 },
+  { x: 27, delay: 0.6, duration: 10, size: 3.4 }, { x: 36, delay: 2.1, duration: 14, size: 2.6 },
+  { x: 45, delay: 0.3, duration: 12, size: 3.0 }, { x: 54, delay: 1.8, duration: 11, size: 2.3 },
+  { x: 63, delay: 0.9, duration: 15, size: 3.3 }, { x: 72, delay: 2.6, duration: 12, size: 2.5 },
+  { x: 81, delay: 0.2, duration: 13, size: 3.1 }, { x: 90, delay: 1.1, duration: 10, size: 2.7 },
+  { x: 14, delay: 3.2, duration: 14, size: 2.2 }, { x: 49, delay: 2.8, duration: 12, size: 2.4 },
+  { x: 68, delay: 3.6, duration: 11, size: 3.0 }, { x: 86, delay: 2.4, duration: 13, size: 2.3 },
 ];
 ---
 <div class="holiday-hero" data-holiday-root aria-hidden="true">
@@ -12,8 +15,8 @@ const flakes = [
   <HolidaySprig class="holiday-hero__bough holiday-hero__bough--tr" />
   <HolidaySprig class="holiday-hero__bough holiday-hero__bough--br" />
   <div class="holiday-snow">
-    {flakes.map(([x, delay, dur, size]) => (
-      <span style={`--x:${x}%;--delay:${delay}s;--dur:${dur}s;--size:${size}px`}></span>
+    {flakes.map((flake) => (
+      <span style={`--x:${flake.x}%;--delay:${flake.delay}s;--dur:${flake.duration}s;--size:${flake.size}px`}></span>
     ))}
   </div>
 </div>
