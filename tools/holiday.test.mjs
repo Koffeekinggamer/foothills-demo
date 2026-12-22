@@ -67,3 +67,33 @@ test('holiday greeting copy has no em or en dashes', () => {
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
   assert.match(css, /pointer-events:\s*none/);
 });
+
+/**
+ * Seam: HolidayRibbon markup, HolidayLights markup, and holiday.css, which
+ * decide whether the draped lights render with the other holiday accents.
+ * Catches: lights missing from the ribbon, lights left visible after the
+ * cutoff because they skip data-holiday-root, and twinkle that ignores
+ * prefers-reduced-motion.
+ * Misses: exact bulb spacing and glow, which screenshots cover.
+ */
+test('holiday lights hang from the greeting ribbon and share the holiday gate', () => {
+  const ribbon = readFileSync(new URL('../src/components/HolidayRibbon.astro', import.meta.url), 'utf8');
+  const lights = readFileSync(new URL('../src/components/HolidayLights.astro', import.meta.url), 'utf8');
+  const base = readFileSync(new URL('../src/layouts/Base.astro', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles/holiday.css', import.meta.url), 'utf8');
+  const boot = holidayBootScript();
+
+  assert.match(ribbon, /HolidayLights/);
+  assert.match(lights, /data-holiday-root/);
+  assert.match(lights, /aria-hidden="true"/);
+  assert.match(base, /isHolidayActive/);
+  assert.match(base, /HolidayRibbon/);
+  assert.match(boot, /data-holiday-root/);
+  assert.match(css, /\[data-holiday-root\]\s*\{\s*display:\s*none/);
+  assert.match(css, /html\[data-holiday="on"\]\s*\.holiday-ribbon/);
+  assert.match(css, /\.holiday-lights/);
+  assert.match(css, /pointer-events:\s*none/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce/);
+  assert.match(css, /holiday-twinkle/);
+  assert.equal(/[—–]/.test(lights + css), false);
+});
