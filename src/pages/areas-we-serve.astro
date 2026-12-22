@@ -7,6 +7,7 @@ import { withBase } from '../data/url';
 import { townPageLd } from '../data/ld';
 import { breadcrumbLd, metaDescription, pageTitle } from '../data/seo.mjs';
 import { COPY, HUB, TOWNS, orderParts } from '../data/towns';
+import HolidayHoursNotice from '../components/HolidayHoursNotice.astro';
 
 const path = `/${HUB.slug}`;
 const { beforePhone, between, afterEmail } = orderParts(SITE.telDisplay);
@@ -75,6 +76,7 @@ const pageLd = townPageLd({ path, name: HUB.h1, description });
         <div class="prose" style="margin-top:var(--sp-4)">
           <p>Every town on this page ends at the same door: {SITE.street}, {SITE.city}, {SITE.region} {SITE.zip}.</p>
           <p>{COPY.hours} The furniture is primarily Amish made in Ohio and Indiana. Pieces that are not Amish made are labeled in the showroom.</p>
+          <HolidayHoursNotice />
           <p>{COPY.lead}</p>
         </div>
       </div>

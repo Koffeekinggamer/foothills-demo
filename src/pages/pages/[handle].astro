@@ -15,6 +15,7 @@ import raw from '../../data/pages.json';
 import Honeypot from '../../components/Honeypot.astro';
 import Turnstile from '../../components/Turnstile.astro';
 import { breadcrumbLd, metaDescription, pageTitle } from '../../data/seo.mjs';
+import HolidayHoursNotice from '../../components/HolidayHoursNotice.astro';
 
 type Sec = { h: string; eyebrow?: string | null; paras: string[]; cards: { h: string; eyebrow?: string | null; paras: string[] }[]; faq: { q: string; a: string[] }[] };
 type Live = { title: string | null; intro: string[]; sections: Sec[] };
@@ -95,7 +96,7 @@ const localSecs = sections;
           <dl>
             <div><dt>Showroom</dt><dd>{SITE.street}<br />{SITE.city}, {SITE.region} {SITE.zip}</dd></div>
             {city && <div><dt>From {city.city}</dt><dd>{city.drive}</dd></div>}
-            <div><dt>Hours</dt><dd>Monday through Saturday, 10 a.m. to 5 p.m.<br />Sunday closed</dd></div>
+            <div><dt>Hours</dt><dd>Monday through Saturday, 10 a.m. to 5 p.m.<br />Sunday closed<HolidayHoursNotice /></dd></div>
             <div><dt>Phone</dt><dd><a class="link tnum" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="lseo_card">{SITE.telDisplay}</a></dd></div>
           </dl>
           <a class="btn btn--caps btn--block" href={SITE.book} data-track="book_appointment_click" data-cta-location="lseo_card">Book an in-store appointment</a>
@@ -126,7 +127,7 @@ const localSecs = sections;
         <div>
           <dl class="factlist">
             <div><dt>Where</dt><dd>{SITE.address}. The showroom is in downtown Landrum.</dd></div>
-            <div><dt>Hours</dt><dd>Monday through Saturday, 10 a.m. to 5 p.m. Eastern. Closed Sunday.</dd></div>
+            <div><dt>Hours</dt><dd>Monday through Saturday, 10 a.m. to 5 p.m. Eastern. Closed Sunday.<HolidayHoursNotice /></dd></div>
             <div><dt>What we sell</dt><dd>Most of the wood furniture is Amish made in Ohio and Indiana. Pieces that are not Amish made, including Smith Brothers upholstery, are labeled.</dd></div>
             <div><dt>How to buy</dt><dd>There is no online cart. Call {SITE.telDisplay}, send a message, or book a visit. We ship nationwide.</dd></div>
             <div><dt>Lead time</dt><dd>Custom orders usually ship in 8 to 10 weeks. Some ship in 3 weeks, and some take up to 16 weeks. In-stock white glove delivery is usually within 10 days.</dd></div>
@@ -235,6 +236,7 @@ const localSecs = sections;
         <section class="section band"><div class="wrap cta-band" data-reveal>
           <span class="eyebrow">Apply</span><h2 class="h2">Stop by the showroom or give us a call</h2>
           <p class="lede">We’d love to hear from you. Store hours are Monday through Saturday, 10 a.m. to 5 p.m.</p>
+          <HolidayHoursNotice />
           <div class="btn-row"><a class="btn" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="careers">Call {SITE.telDisplay}</a><a class="btn btn--secondary" href={withBase('/pages/contact-us')}>Send a message</a></div>
         </div></section>
       )}

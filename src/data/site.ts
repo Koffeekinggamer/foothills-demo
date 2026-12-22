@@ -45,10 +45,8 @@ export const LEAD = {
   smsDisplay: '(864) 457-2400',
 };
 // 0 = Sunday. [open, close] in minutes after midnight, America/New_York.
-export const HOURS: Record<number, [number, number] | null> = {
-  0: null, 1: [600, 1020], 2: [600, 1020], 3: [600, 1020], 4: [600, 1020], 5: [600, 1020], 6: [600, 1020],
-};
-export const DAY_NAMES = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+// Holiday closures live in store-hours.mjs and overlay these regular hours.
+export { REGULAR_HOURS as HOURS, DAY_NAMES } from './store-hours.mjs';
 
 export const REVIEWS = [
   { name: 'Terra V.', text: 'Their store is beautifully laid out, they have incredible customer service, and their delivery team is top-tier. We found unique, high-quality pieces. We will definitely be back.' },

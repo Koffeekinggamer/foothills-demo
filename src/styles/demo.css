@@ -26,9 +26,13 @@
 @media (min-width: 1280px) { .announce__label-long { display: inline; } .announce__label-short { display: none; } }
 
 /* Hours table */
-.hours-table { border-collapse: collapse; width: 100%; max-width: 22rem; font-size: var(--fs-small); }
+.hours-table { border-collapse: collapse; width: 100%; max-width: 26rem; font-size: var(--fs-small); }
 .hours-table th, .hours-table td { text-align: left; font-weight: var(--fw-regular); padding: 6px 0; border-bottom: 1px solid var(--c-line); }
 .hours-table td { text-align: right; }
+.holiday-hours-notice { margin: 0 0 var(--sp-3); max-width: 36rem; color: var(--text-muted); font-size: var(--fs-small); line-height: var(--lh-small); }
+.holiday-hours-notice[hidden] { display: none; }
+.hero__holiday-hours, .footer__holiday-hours { margin-top: var(--sp-2); }
+.footer .holiday-hours-notice { color: inherit; opacity: .86; }
 .hours-table tr.is-today th, .hours-table tr.is-today td { font-weight: var(--fw-semibold); color: var(--c-ink); }
 .hours-table tr.is-today th::after { content: "Today"; margin-left: var(--sp-2); padding: 1px 6px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; background: var(--c-forest-tint); color: var(--accent); border-radius: var(--r-1); }
 .visit__status { margin-top: var(--sp-4); font-size: var(--fs-small); }

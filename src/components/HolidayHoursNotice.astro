@@ -1,0 +1,6 @@
+---
+import { holidayNotice } from '../data/store-hours.mjs';
+const { class: cls = '' } = Astro.props as { class?: string };
+const text = holidayNotice(new Date());
+---
+<p class={`holiday-hours-notice ${cls}`.trim()} data-holiday-hours-notice hidden={!text}>{text ?? ''}</p>

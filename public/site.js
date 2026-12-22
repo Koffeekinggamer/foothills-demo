@@ -4,42 +4,7 @@
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   window.dataLayer = window.dataLayer || [];
 
-  /* 0. Open / closed status, computed in the showroom's time zone (America/New_York). */
-  var HOURS = { 0: null, 1: [600, 1020], 2: [600, 1020], 3: [600, 1020], 4: [600, 1020], 5: [600, 1020], 6: [600, 1020] };
-  var DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-  function nowET() {
-    var p = {};
-    new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "numeric", hourCycle: "h23" })
-      .formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
-    var d = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(p.weekday);
-    return { day: d, min: (+p.hour % 24) * 60 + +p.minute };
-  }
-  function t(m) { var h = Math.floor(m / 60), mm = m % 60; return ((h + 11) % 12 + 1) + (mm ? ":" + String(mm).padStart(2, "0") : "") + (h < 12 ? " a.m." : " p.m."); }
-  function status() {
-    var n = nowET(), h = HOURS[n.day];
-    if (h && n.min >= h[0] && n.min < h[1]) {
-      var left = h[1] - n.min;
-      return { open: true, text: left <= 60 ? "Open now · closes at " + t(h[1]) : "Open now · until " + t(h[1]) };
-    }
-    if (h && n.min < h[0]) return { open: false, text: "Closed · opens today at " + t(h[0]) };
-    for (var i = 1; i <= 7; i++) {
-      var d = (n.day + i) % 7;
-      if (HOURS[d]) return { open: false, text: "Closed · opens " + (i === 1 ? "tomorrow" : DAYS[d]) + " at " + t(HOURS[d][0]) };
-    }
-  }
-  function paintStatus() {
-    var s = status(), today = nowET().day;
-    document.querySelectorAll("[data-open-status]").forEach(function (el) {
-      el.classList.toggle("is-open", s.open); el.classList.toggle("is-closed", !s.open);
-      el.querySelector(".status__text").textContent = s.text;
-    });
-    document.querySelectorAll(".hours-table tr").forEach(function (tr) {
-      var on = +tr.getAttribute("data-day") === today;
-      tr.classList.toggle("is-today", on);
-      if (on) tr.setAttribute("aria-current", "date"); else tr.removeAttribute("aria-current");
-    });
-  }
-  paintStatus(); setInterval(paintStatus, 60000);
+  /* 0. Open / closed status, holiday hours, and the Today row are painted by the store-hours clock in Base.astro. */
 
   /* 1. Header state + 2px scroll progress + gentle parallax */
   var header = document.querySelector(".header");
