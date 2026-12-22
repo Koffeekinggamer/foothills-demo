@@ -97,3 +97,26 @@ test('holiday lights hang from the greeting ribbon and share the holiday gate', 
   assert.match(css, /holiday-twinkle/);
   assert.equal(/[—–]/.test(lights + css), false);
 });
+
+/**
+ * Seam: HolidayLights markup and holiday.css, which decide bulb color,
+ * filament, socket, glow, and twinkle contrast.
+ * Catches: muted gold/ruby/green that disappear on the cream header,
+ * missing warm-white bulbs, and a glow too weak to read on a phone.
+ * Misses: exact pixel placement against the logo, which screenshots cover.
+ */
+test('holiday lights use luminous colors, a white-hot filament, a dark socket, and a strong glow', () => {
+  const lights = readFileSync(new URL('../src/components/HolidayLights.astro', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles/holiday.css', import.meta.url), 'utf8');
+
+  assert.match(lights, /warmwhite/);
+  for (const hex of ['#FFD15C', '#FFBE2E', '#E63946', '#FF4D5A', '#2ECC71', '#1FA958', '#FF9F1C', '#FFF8DC']) {
+    assert.match(css, new RegExp(hex, 'i'));
+  }
+  assert.match(css, /\.holiday-lights__bulb::after/);
+  assert.match(css, /drop-shadow\(/);
+  assert.match(css, /\.holiday-lights__bulb::before[\s\S]*background:\s*#1A1410/i);
+  assert.match(css, /@keyframes holiday-twinkle[\s\S]*brightness\(1\.[3-9]/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce[\s\S]*\.holiday-lights__bulb[\s\S]*opacity:\s*1/);
+  assert.equal(/[—–]/.test(lights + css), false);
+});
