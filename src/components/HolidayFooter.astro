@@ -1,0 +1,11 @@
+---
+import HolidaySprig from './HolidaySprig.astro';
+import HolidayStar from './HolidayStar.astro';
+---
+<div class="holiday-footer" data-holiday-root aria-hidden="true">
+  <HolidaySprig class="holiday-footer__sprig" />
+  <span class="holiday-footer__rule"></span>
+  <HolidayStar class="holiday-footer__star" size={11} />
+  <span class="holiday-footer__rule"></span>
+  <HolidaySprig class="holiday-footer__sprig holiday-footer__sprig--flip" />
+</div>

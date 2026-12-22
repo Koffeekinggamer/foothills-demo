@@ -1,0 +1,18 @@
+---
+const flakes = [
+  { x: 8, delay: 0, duration: 11, size: 3.2 }, { x: 18, delay: 1.4, duration: 13, size: 2.4 },
+  { x: 27, delay: 0.6, duration: 10, size: 3.4 }, { x: 36, delay: 2.1, duration: 14, size: 2.6 },
+  { x: 45, delay: 0.3, duration: 12, size: 3.0 }, { x: 54, delay: 1.8, duration: 11, size: 2.3 },
+  { x: 63, delay: 0.9, duration: 15, size: 3.3 }, { x: 72, delay: 2.6, duration: 12, size: 2.5 },
+  { x: 81, delay: 0.2, duration: 13, size: 3.1 }, { x: 90, delay: 1.1, duration: 10, size: 2.7 },
+  { x: 14, delay: 3.2, duration: 14, size: 2.2 }, { x: 49, delay: 2.8, duration: 12, size: 2.4 },
+  { x: 68, delay: 3.6, duration: 11, size: 3.0 }, { x: 86, delay: 2.4, duration: 13, size: 2.3 },
+];
+---
+<div class="holiday-hero" data-holiday-root aria-hidden="true">
+  <div class="holiday-snow">
+    {flakes.map((flake) => (
+      <span style={`--x:${flake.x}%;--delay:${flake.delay}s;--dur:${flake.duration}s;--size:${flake.size}px`}></span>
+    ))}
+  </div>
+</div>

@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { HOLIDAY_ENDS_AT, holidayBootScript, isHolidayActive } from '../src/data/holiday.mjs';
+
+/**
+ * Seam: isHolidayActive(now, search), the public date and query check that
+ * decides whether holiday accents render.
+ * Catches: accents still on after midnight Eastern on January 1, 2027,
+ * accents off during the 2026 season, and a broken ?holiday=0 / ?holiday=1 override.
+ * Misses: visual placement, which screenshots cover.
+ */
+
+test('holiday accents stay on through December 22, 2026', () => {
+  assert.equal(isHolidayActive(new Date('2026-12-22T12:00:00-05:00')), true);
+  assert.equal(isHolidayActive(new Date('2026-12-22T00:00:00-05:00')), true);
+});
+
+test('holiday accents stay on at the last second of December 31, 2026 Eastern', () => {
+  assert.equal(isHolidayActive(new Date('2026-12-31T23:59:59-05:00')), true);
+});
+
+test('holiday accents turn off at midnight Eastern on January 1, 2027', () => {
+  assert.equal(HOLIDAY_ENDS_AT, '2027-01-01T00:00:00-05:00');
+  assert.equal(isHolidayActive(new Date('2027-01-01T00:00:00-05:00')), false);
+});
+
+test('holiday accents stay off after the January 1, 2027 cutoff', () => {
+  assert.equal(isHolidayActive(new Date('2027-01-01T00:00:01-05:00')), false);
+  assert.equal(isHolidayActive(new Date('2027-01-02T12:00:00-05:00')), false);
+  assert.equal(isHolidayActive(new Date('2027-12-25T12:00:00-05:00')), false);
+});
+
+test('query holiday=0 forces accents off during the season', () => {
+  const during = new Date('2026-12-22T15:00:00-05:00');
+  assert.equal(isHolidayActive(during, '?holiday=0'), false);
+  assert.equal(isHolidayActive(during, 'holiday=0'), false);
+});
+
+test('query holiday=1 forces accents on after the cutoff', () => {
+  const after = new Date('2027-01-01T00:00:00-05:00');
+  assert.equal(isHolidayActive(after, '?holiday=1'), true);
+  assert.equal(isHolidayActive(after, 'holiday=1'), true);
+});
+
+test('unrelated query values leave the date check in charge', () => {
+  assert.equal(isHolidayActive(new Date('2026-12-22T12:00:00-05:00'), '?utm_source=email'), true);
+  assert.equal(isHolidayActive(new Date('2027-01-01T00:00:00-05:00'), '?holiday=yes'), false);
+});
+
+test('the boot script uses the same Eastern cutoff and query override', () => {
+  const boot = holidayBootScript();
+  assert.match(boot, /2027-01-01T00:00:00-05:00/);
+  assert.match(boot, /holiday/);
+  assert.match(boot, /data-holiday/);
+  assert.equal(/[—–]/.test(boot), false);
+});
+
+test('holiday greeting copy has no em or en dashes', () => {
+  const ribbon = readFileSync(new URL('../src/components/HolidayRibbon.astro', import.meta.url), 'utf8');
+  assert.match(ribbon, /Warm Holiday Wishes from Foothills Amish Furniture/);
+  assert.equal(/[—–]/.test(ribbon), false);
+  const hero = readFileSync(new URL('../src/components/HolidayHero.astro', import.meta.url), 'utf8');
+  const footer = readFileSync(new URL('../src/components/HolidayFooter.astro', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles/holiday.css', import.meta.url), 'utf8');
+  assert.equal(/[—–]/.test(hero + footer + css), false);
+  assert.match(css, /prefers-reduced-motion:\s*reduce/);
+  assert.match(css, /pointer-events:\s*none/);
+});

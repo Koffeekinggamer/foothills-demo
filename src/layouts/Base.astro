@@ -3,6 +3,7 @@ import '../styles/tokens.css';
 import '../styles/components.css';
 import '../styles/demo.css';
 import '../styles/responsive.css';
+import '../styles/holiday.css';
 import { getImage } from 'astro:assets';
 import Icon from '../components/Icon.astro';
 import OpenStatus from '../components/OpenStatus.astro';
@@ -24,6 +25,9 @@ import Tracking from '../components/Tracking.astro';
 import Honeypot from '../components/Honeypot.astro';
 import Turnstile from '../components/Turnstile.astro';
 import { turnstileSiteKey } from '../data/turnstile-sitekey.mjs';
+import { holidayBootScript, isHolidayActive } from '../data/holiday.mjs';
+import HolidayRibbon from '../components/HolidayRibbon.astro';
+import HolidayFooter from '../components/HolidayFooter.astro';
 
 interface Props {
   title: string; description: string; path: string; nav?: string; bodyClass?: string; product?: string;
@@ -35,6 +39,7 @@ interface Props {
 }
 const { title, description, path, nav = '', bodyClass = '', product, lcp, jsonld = [], ogImage, ogAlt, ogType = 'website' } = Astro.props;
 const turnstileKey = turnstileSiteKey();
+const holidayOn = isHolidayActive(new Date(), Astro.url.search);
 
 let preload: string | undefined;
 let preloadHref: string | undefined;
@@ -109,9 +114,10 @@ const store = {
 const ld = [organization, website, store, ...jsonld];
 ---
 <!doctype html>
-<html lang="en" data-demo={PRODUCTION ? undefined : true} data-podium-token={TAGS.podium} data-sms={SITE.sms}>
+<html lang="en" data-demo={PRODUCTION ? undefined : true} data-podium-token={TAGS.podium} data-sms={SITE.sms} data-holiday={holidayOn ? 'on' : undefined}>
 <head>
 <meta charset="utf-8" />
+<script is:inline set:html={holidayBootScript()} />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>{title}</title>
 <meta name="description" content={description} />
@@ -154,6 +160,7 @@ const ld = [organization, website, store, ...jsonld];
     <a class="announce__addr" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="announce"><span class="announce__addr-long">{SITE.street}, Landrum, SC</span><span class="announce__addr-short">Landrum, SC</span></a>
   </div>
 </aside>
+<HolidayRibbon />
 <header class="header">
   <div class="wrap header__inner">
     <a class="brand" href={withBase('/')} aria-label="Foothills Amish Furniture, home"><img src={logoInkW.src} width="132" height="41" alt="Foothills Amish Furniture" decoding="async" /></a>
@@ -209,6 +216,7 @@ const ld = [organization, website, store, ...jsonld];
 
 <footer class="footer on-dark">
   <div class="wrap">
+    <HolidayFooter />
     <div class="footer__top">
       <div class="footer__brand">
         <img src={logoPaperW.src} width="132" height="41" alt="Foothills Amish Furniture" loading="lazy" decoding="async" />

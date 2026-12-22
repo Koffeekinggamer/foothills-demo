@@ -19,6 +19,7 @@ import { COLLECTIONS, PRODUCTS } from '../data/catalog';
 import { featuredDiningTables } from '../data/featured-dining.mjs';
 import { productLd } from '../data/ld';
 import { onThisSite } from '../data/media';
+import HolidayHero from '../components/HolidayHero.astro';
 
 // "View furniture" link text is a live GTM trigger (regex .*(view furniture).*): keep it on these six tiles.
 const tiles = [
@@ -36,6 +37,7 @@ const itemList = { '@context': 'https://schema.org', '@type': 'ItemList', name: 
 ---
 <Base title="Foothills Amish Furniture in Landrum SC" description="Family-owned showroom at 106 E. Rutherford St, Landrum, SC. Solid hardwood, primarily Amish made in Ohio and Indiana. Open Monday through Saturday, 10 to 5." path="/" lcp={{ name: 'storefront', sizes: '(min-width:1024px) 56vw, 100vw' }} jsonld={[itemList]} bodyClass="page-home">
 <section class="wrap hero">
+  <HolidayHero />
   <div class="hero__copy">
     <span class="eyebrow eyebrow--rule">Landrum, South Carolina</span>
     <h1 class="display">Come see the wood before you buy it</h1>
