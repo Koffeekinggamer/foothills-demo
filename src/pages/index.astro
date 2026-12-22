@@ -20,6 +20,7 @@ import { featuredDiningTables } from '../data/featured-dining.mjs';
 import { productLd } from '../data/ld';
 import { onThisSite } from '../data/media';
 import HolidayHero from '../components/HolidayHero.astro';
+import HolidayHoursNotice from '../components/HolidayHoursNotice.astro';
 
 // "View furniture" link text is a live GTM trigger (regex .*(view furniture).*): keep it on these six tiles.
 const tiles = [
@@ -43,6 +44,7 @@ const itemList = { '@context': 'https://schema.org', '@type': 'ItemList', name: 
     <h1 class="display">Come see the wood before you buy it</h1>
     <p class="lede">We’re a family showroom on Rutherford Street. Our solid American hardwood furniture is built primarily by Amish workshops in Ohio and Indiana, alongside select American-made upholstery and home pieces.</p>
     <p class="hero__where">Open Monday through Saturday, 10 a.m. to 5 p.m. Closed Sunday.</p>
+    <HolidayHoursNotice class="hero__holiday-hours" />
     <p class="hero__order">No online cart. Call or send a message to order. We ship nationwide.</p>
     <div class="btn-row hero__actions">
       <a class="btn" href={withBase('/collections')} data-track="shop_click" data-cta-location="hero">See the furniture</a>

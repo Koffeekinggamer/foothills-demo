@@ -1,5 +1,7 @@
 ---
-// Server-rendered fallback; public/site.js rewrites it in America/New_York time on load.
+// Server-rendered from America/New_York; the hours clock script rewrites it on load.
+import { storeStatus } from '../data/store-hours.mjs';
 const { class: cls = '', long = false } = Astro.props as { class?: string; long?: boolean };
+const status = storeStatus(new Date());
 ---
-<span class={`status ${cls}`} data-open-status data-long={long ? '1' : undefined}><span class="status__dot" aria-hidden="true"></span><span class="status__text">Mon to Sat, 10 a.m. to 5 p.m.</span></span>
+<span class={`status ${cls}${status.open ? ' is-open' : ' is-closed'}`} data-open-status data-long={long ? '1' : undefined}><span class="status__dot" aria-hidden="true"></span><span class="status__text">{status.text}</span></span>

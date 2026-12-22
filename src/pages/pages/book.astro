@@ -14,6 +14,7 @@ import { BOOKING_CATEGORIES, bookingTitle } from '../../data/team';
 import Icon from '../../components/Icon.astro';
 import { CALENDAR_URLS, bookingTarget, BOOKING_PHONES } from '../../data/booking';
 import { breadcrumbLd, metaDescription, pageTitle } from '../../data/seo.mjs';
+import HolidayHoursNotice from '../../components/HolidayHoursNotice.astro';
 const bookable = BOOKING_CATEGORIES.flatMap((c) => c.people);
 const ld = { '@context': 'https://schema.org', '@type': 'WebPage', name: 'Book a showroom appointment', url: `${SITE.origin}/pages/book`,
   potentialAction: { '@type': 'ReserveAction', target: `${SITE.origin}/pages/book`, result: { '@type': 'Reservation', name: 'Furniture design consultation' } }, about: { '@id': `${SITE.origin}/#store` } };
@@ -26,6 +27,7 @@ const crumbs = breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Book a visit'
     <span class="eyebrow eyebrow--rule">Book a visit</span>
     <h1 id="book-h">Reserve time with a specialist</h1>
     <p class="book-hero__status"><OpenStatus long /><span>{BOOKING.hoursLabel}</span></p>
+    <HolidayHoursNotice />
   </div>
 </section>
 

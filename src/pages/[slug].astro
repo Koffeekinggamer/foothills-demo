@@ -8,6 +8,7 @@ import { townPageLd } from '../data/ld';
 import { breadcrumbLd, metaDescription, pageTitle } from '../data/seo.mjs';
 import { COPY, HUB, TOWNS, TOWN_BY_SLUG, orderParts } from '../data/towns';
 import { townPhotoClass } from '../data/town-photo-frame.mjs';
+import HolidayHoursNotice from '../components/HolidayHoursNotice.astro';
 
 export function getStaticPaths() {
   return TOWNS.map((town) => ({ params: { slug: town.slug } }));
@@ -71,7 +72,7 @@ const crumbsLd = breadcrumbLd([
           <dl>
             <div><dt>Showroom</dt><dd>{SITE.street}<br />{SITE.city}, {SITE.region} {SITE.zip}</dd></div>
             <div><dt>From {town.city}</dt><dd>{town.driveLabel}</dd></div>
-            <div><dt>Hours</dt><dd>{COPY.hours}</dd></div>
+            <div><dt>Hours</dt><dd>{COPY.hours}<HolidayHoursNotice /></dd></div>
             <div><dt>Custom orders</dt><dd>{COPY.lead}</dd></div>
             <div><dt>Phone</dt><dd><a class="link tnum" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="town_card">{SITE.telDisplay}</a></dd></div>
           </dl>
