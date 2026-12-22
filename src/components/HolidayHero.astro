@@ -1,0 +1,19 @@
+---
+import HolidaySprig from './HolidaySprig.astro';
+const flakes = [
+  [8, 0, 11, 3.2], [18, 1.4, 13, 2.4], [27, 0.6, 10, 3.4], [36, 2.1, 14, 2.6],
+  [45, 0.3, 12, 3.0], [54, 1.8, 11, 2.3], [63, 0.9, 15, 3.3], [72, 2.6, 12, 2.5],
+  [81, 0.2, 13, 3.1], [90, 1.1, 10, 2.7], [14, 3.2, 14, 2.2], [49, 2.8, 12, 2.4],
+  [68, 3.6, 11, 3.0], [86, 2.4, 13, 2.3],
+];
+---
+<div class="holiday-hero" data-holiday-root aria-hidden="true">
+  <HolidaySprig class="holiday-hero__bough holiday-hero__bough--tl" />
+  <HolidaySprig class="holiday-hero__bough holiday-hero__bough--tr" />
+  <HolidaySprig class="holiday-hero__bough holiday-hero__bough--br" />
+  <div class="holiday-snow">
+    {flakes.map(([x, delay, dur, size]) => (
+      <span style={`--x:${x}%;--delay:${delay}s;--dur:${dur}s;--size:${size}px`}></span>
+    ))}
+  </div>
+</div>

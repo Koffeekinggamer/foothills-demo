@@ -1,0 +1,113 @@
+/* Holiday accents. Visible only while html[data-holiday="on"] is set.
+   The boot script in Base.astro applies the same cutoff as src/data/holiday.mjs. */
+
+:root {
+  --c-holiday-gold: #C4A574;
+  --c-holiday-gold-soft: rgba(196, 165, 116, .55);
+  --c-holiday-evergreen: #2A3C2C;
+}
+
+[data-holiday-root] { display: none; }
+
+html[data-holiday="on"] .holiday-ribbon {
+  display: block;
+  background: var(--c-holiday-evergreen);
+  color: var(--c-paper);
+  border-bottom: 1px solid var(--c-holiday-gold-soft);
+}
+.holiday-ribbon__inner {
+  min-height: 2.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  padding-block: .4rem;
+  text-align: center;
+}
+.holiday-ribbon__text {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--fs-small);
+  letter-spacing: .04em;
+  line-height: 1.3;
+}
+.holiday-ribbon__sprig { width: 3.25rem; height: auto; color: var(--c-holiday-gold); flex: none; }
+.holiday-ribbon__sprig--flip { transform: scaleX(-1); }
+.holiday-ribbon__star { color: var(--c-holiday-gold); flex: none; }
+.holiday-ribbon__long { display: none; }
+.holiday-ribbon__short { display: inline; }
+@media (min-width: 640px) {
+  .holiday-ribbon__long { display: inline; }
+  .holiday-ribbon__short { display: none; }
+}
+@media (max-width: 479px) {
+  .holiday-ribbon__sprig { width: 2.4rem; }
+  .holiday-ribbon__inner { gap: var(--sp-2); }
+}
+
+html[data-holiday="on"] .page-home .hero { position: relative; }
+html[data-holiday="on"] .holiday-hero {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+.holiday-hero__bough {
+  position: absolute;
+  width: clamp(5rem, 10vw, 8rem);
+  height: auto;
+  color: var(--c-forest);
+  opacity: .78;
+}
+.holiday-hero__bough--tl { top: .2rem; left: 0; }
+.holiday-hero__bough--tr { top: 18%; right: .4rem; transform: scaleX(-1); color: #E4C99A; opacity: .92; filter: drop-shadow(0 0 1px rgba(31, 29, 26, .35)); }
+.holiday-hero__bough--br { right: .4rem; bottom: 2.6rem; transform: scaleX(-1) rotate(8deg); color: #E4C99A; opacity: .88; filter: drop-shadow(0 0 1px rgba(31, 29, 26, .35)); }
+@media (max-width: 1023px) {
+  .holiday-hero__bough--tl { top: 0; }
+  .holiday-hero__bough--tr { display: none; }
+  .holiday-hero__bough--br { bottom: 3.2rem; width: 4.5rem; }
+}
+
+.holiday-snow { position: absolute; inset: 0 0 auto 0; height: min(28rem, 70vh); overflow: hidden; }
+.holiday-snow span {
+  position: absolute;
+  top: -8%;
+  left: var(--x);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #F7F1E4, #C4A574 62%, transparent 76%);
+  box-shadow: 0 0 0 1px rgba(63, 86, 65, .12);
+  opacity: .55;
+  animation: holiday-drift var(--dur) linear infinite;
+  animation-delay: var(--delay);
+}
+@keyframes holiday-drift {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  12% { opacity: .55; }
+  100% { transform: translate3d(12px, 28rem, 0); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .holiday-snow { display: none; }
+  .holiday-snow span { animation: none; }
+}
+
+html[data-holiday="on"] .holiday-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  margin: 0 0 var(--sp-6);
+  color: var(--c-holiday-gold);
+  pointer-events: none;
+}
+.holiday-footer__sprig { width: 4.5rem; height: auto; opacity: .8; }
+.holiday-footer__sprig--flip { transform: scaleX(-1); }
+.holiday-footer__rule { display: block; width: min(6rem, 16vw); height: 1px; background: var(--c-holiday-gold-soft); }
+.holiday-footer__star { flex: none; opacity: .9; }
+@media (max-width: 479px) {
+  .holiday-footer__sprig { width: 3.25rem; }
+  .holiday-footer__rule { width: 2.5rem; }
+}

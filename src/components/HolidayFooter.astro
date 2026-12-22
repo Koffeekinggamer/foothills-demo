@@ -1,0 +1,12 @@
+---
+import HolidaySprig from './HolidaySprig.astro';
+---
+<div class="holiday-footer" data-holiday-root aria-hidden="true">
+  <HolidaySprig class="holiday-footer__sprig" />
+  <span class="holiday-footer__rule"></span>
+  <svg class="holiday-footer__star" viewBox="0 0 16 16" width="11" height="11" focusable="false">
+    <path fill="currentColor" d="M8 1.2l1.5 4.1 4.3.2-3.4 2.7 1.2 4.2L8 10.3 4.4 12.4l1.2-4.2L2.2 5.5l4.3-.2z"/>
+  </svg>
+  <span class="holiday-footer__rule"></span>
+  <HolidaySprig class="holiday-footer__sprig holiday-footer__sprig--flip" />
+</div>
