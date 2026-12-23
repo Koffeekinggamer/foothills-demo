@@ -167,7 +167,7 @@ html[data-holiday="on"] .holiday-lights {
   68% { opacity: .92; }
 }
 @media (min-width: 640px) {
-  .holiday-lights { height: 1.66rem; bottom: 1.15rem; }
+  .holiday-lights { height: 1.66rem; }
   .holiday-lights__set--narrow { display: none; }
   .holiday-lights__set--wide { display: block; }
   .holiday-lights__bulb { top: .54rem; width: .56rem; height: .88rem; margin-left: -.28rem; }
