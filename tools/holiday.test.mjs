@@ -116,7 +116,22 @@ test('holiday lights use luminous colors, a white-hot filament, a dark socket, a
   assert.match(css, /\.holiday-lights__bulb::after/);
   assert.match(css, /drop-shadow\(/);
   assert.match(css, /\.holiday-lights__bulb::before[\s\S]*background:\s*#1A1410/i);
-  assert.match(css, /@keyframes holiday-twinkle[\s\S]*brightness\(1\.[3-9]/);
+  assert.match(css, /\.holiday-lights__bulb\s*\{[^}]*brightness\(1\.[3-9]/);
+  assert.match(css, /@keyframes holiday-twinkle[\s\S]*opacity:\s*\.86/);
+  assert.match(css, /@keyframes holiday-twinkle[\s\S]*opacity:\s*1/);
   assert.match(css, /prefers-reduced-motion:\s*reduce[\s\S]*\.holiday-lights__bulb[\s\S]*opacity:\s*1/);
   assert.equal(/[—–]/.test(lights + css), false);
+});
+
+/**
+ * Seam: holiday.css, which places the strand on the greeting ribbon.
+ * Catches: lights hanging below the ribbon into the header, and a ribbon
+ * too short for the greeting to sit above the bulbs.
+ * Misses: exact glow pixels, which screenshots cover.
+ */
+test('holiday lights stay inside the ribbon and leave room under the greeting', () => {
+  const css = readFileSync(new URL('../src/styles/holiday.css', import.meta.url), 'utf8');
+  assert.equal(/bottom:\s*-/.test(css), false);
+  assert.match(css, /html\[data-holiday="on"\]\s*\.holiday-ribbon__inner\s*\{[^}]*padding-bottom:\s*3\.[5-9]\d*rem/);
+  assert.match(css, /html\[data-holiday="on"\]\s*\.holiday-lights\s*\{[^}]*bottom:\s*1\./);
 });
