@@ -36,7 +36,7 @@ const refreshedAlt = 'Solid-wood Amish bedroom set with weathered gray stain, wa
 
 type Shot = { kind: 'catalog' | 'asset' | 'refreshed'; name: string; alt: string; room: boolean };
 const gallery: Shot[] = productGallery(p, { refreshed, refreshedAlt });
-const thumbs = showGalleryThumbs(gallery);
+const showThumbs = showGalleryThumbs(gallery);
 const pool = home.handle ? itemsOf(home.handle).filter((b) => b.handle !== p.handle) : [];
 const related = pool.filter((b) => b.vendor === p.vendor).slice(0, 4);
 const more = room
@@ -94,18 +94,18 @@ const lcp = refreshed
   <div class="pdp">
     <div class="gallery">
       {gallery[0] && <div class:list={['gallery__main', { 'is-room': fillsFrame(gallery[0]), 'is-fit': gallery[0].kind === 'catalog' && framedCatalog }]}>
-        {gallery[0].kind === 'catalog' ? <CatalogImg file={p.image} alt={shownAlt(gallery[0].alt)} width={p.image_w} height={p.image_h} thumb={p.thumb} class={catalogCover ? 'is-lifestyle' : undefined} sizes={sizes} eager />
+        {gallery[0].kind === 'catalog' ? <CatalogImg file={gallery[0].name} alt={shownAlt(gallery[0].alt)} width={p.image_w} height={p.image_h} thumb={p.thumb} class={catalogCover ? 'is-lifestyle' : undefined} sizes={sizes} eager />
           : gallery[0].kind === 'refreshed' ? <img src={withBase('/images/refreshed-bedroom-set.jpg')} alt={shownAlt(gallery[0].alt)} width="1280" height="720" class="is-lifestyle" fetchpriority="high" decoding="async" />
           : <Img name={gallery[0].name} alt={shownAlt(gallery[0].alt)} sizes={sizes} eager />}
       </div>}
       {gallery.map((g, i) => <template id={`gallery-${i}`}>
-        {g.kind === 'catalog' ? <CatalogImg file={p.image} alt={shownAlt(g.alt)} width={p.image_w} height={p.image_h} thumb={p.thumb} class={catalogCover ? 'is-lifestyle' : undefined} sizes={sizes} />
+        {g.kind === 'catalog' ? <CatalogImg file={g.name} alt={shownAlt(g.alt)} width={g.name === p.image ? p.image_w : undefined} height={g.name === p.image ? p.image_h : undefined} thumb={g.name === p.image ? p.thumb : false} class={catalogCover ? 'is-lifestyle' : undefined} sizes={sizes} />
           : g.kind === 'refreshed' ? <img src={withBase('/images/refreshed-bedroom-set.jpg')} alt={shownAlt(g.alt)} width="1280" height="720" class="is-lifestyle" decoding="async" />
           : <Img name={g.name} alt={shownAlt(g.alt)} sizes={sizes} />}
       </template>)}
-      {thumbs && <ul class="gallery__thumbs" role="list">
+      {showThumbs && <ul class="gallery__thumbs" role="list">
         {gallery.map((g, i) => <li><button type="button" aria-label={`Show image ${i + 1}: ${g.room ? 'room photo' : 'product photo'}`} aria-current={i === 0 ? 'true' : undefined} data-room={fillsFrame(g) ? '' : undefined} class={fillsFrame(g) ? 'is-room' : undefined}>
-          {g.kind === 'catalog' ? <CatalogImg file={g.name} alt="" decorative="gallery-thumb" width={p.image_w} height={p.image_h} variant="thumb" thumb={p.thumb} sizes="120px" />
+          {g.kind === 'catalog' ? <CatalogImg file={g.name} alt="" decorative="gallery-thumb" width={g.name === p.image ? p.image_w : undefined} height={g.name === p.image ? p.image_h : undefined} variant="thumb" thumb={g.name === p.image ? p.thumb : false} sizes="120px" />
             : g.kind === 'refreshed' ? <img src={withBase('/images/refreshed-bedroom-set.jpg')} alt="" data-decorative="gallery-thumb" width="160" height="90" decoding="async" />
             : <Img name={g.name} alt="" decorative="gallery-thumb" sizes="120px" widths={[400]} />}
         </button></li>)}

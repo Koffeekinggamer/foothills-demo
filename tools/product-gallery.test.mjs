@@ -50,6 +50,14 @@ test('the built Boulder Creek page omits shared office room photos and the room-
   assert.equal(gallery.includes('<ul class="gallery__thumbs"'), false);
 });
 
+test('the product page renders each gallery shot from that shot, not only the primary photo', () => {
+  const src = readFileSync(new URL('../src/pages/products/[handle].astro', import.meta.url), 'utf8');
+  const gallery = src.slice(src.indexOf('<div class="gallery">'), src.indexOf('<div class="pdp__info">'));
+  assert.match(gallery, /gallery\[0\]\.kind === 'catalog' \? <CatalogImg file=\{gallery\[0\]\.name\}/);
+  assert.match(gallery, /g\.kind === 'catalog' \? <CatalogImg file=\{g\.name\}/);
+  assert.equal(gallery.includes('CatalogImg file={p.image}'), false);
+});
+
 test('each room category gallery keeps only that product photo', () => {
   const samples = [
     'boulder-creek-l-desk-with-hutch',
