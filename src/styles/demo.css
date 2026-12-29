@@ -22,8 +22,51 @@
 .announce__addr-long { display: none; }
 @media (min-width: 640px) { .announce__addr-long { display: inline; } .announce__addr-short { display: none; } }
 .announce__label-long { display: none; }
+.announce__label-long, .announce__label-short { white-space: nowrap; }
+.announce__promo { display: none; }
+html:not([data-promo]) .announce__promo--december,
+html[data-promo="december"] .announce__promo--december,
+html[data-promo="january"] .announce__promo--january,
+html[data-promo="ended"] .announce__promo--ended { display: inline-flex; }
+.promo-when { display: none; }
+html:not([data-promo]) .promo-when--december,
+html[data-promo="december"] .promo-when--december,
+html[data-promo="january"] .promo-when--january,
+html[data-promo="ended"] .promo-when--ended,
+html[data-promo="january"] .promo-when--ended-sale,
+html[data-promo="ended"] .promo-when--ended-sale { display: revert; }
+html:not([data-promo]) section.promo-when--december,
+html[data-promo="december"] section.promo-when--december,
+html[data-promo="january"] section.promo-when--january,
+html[data-promo="ended"] section.promo-when--ended,
+html[data-promo="january"] section.promo-when--ended-sale,
+html[data-promo="ended"] section.promo-when--ended-sale { display: block; }
+html[data-promo="january"] li.promo-when--january,
+html:not([data-promo]) li.promo-when--december,
+html[data-promo="december"] li.promo-when--december { display: list-item; }
+html[data-promo="january"] a.promo-when--january { display: inline-flex; }
+.sale-hero__fine { margin-top: var(--sp-3); color: var(--text-muted); font-size: var(--fs-small); }
 @media (max-width: 389px) { .announce__inner--status { column-gap: var(--sp-3); } }
+/* January short label is longer than the December short label. Tighten tracking
+   and gaps below 430px so the promo and Landrum address stay on one row. */
+@media (max-width: 429px) {
+  html[data-promo="january"] .announce strong { letter-spacing: 0; }
+  html[data-promo="january"] .announce__inner--status { column-gap: var(--sp-2); }
+  html[data-promo="january"] .announce__inner--status .announce__link,
+  html[data-promo="january"] .announce__addr { padding-inline: 0; }
+  html[data-promo="january"] .announce__label-short { font-size: .75rem; }
+}
 @media (min-width: 1280px) { .announce__label-long { display: inline; } .announce__label-short { display: none; } }
+@media (min-width: 1280px) {
+  html[data-promo="january"] .announce__promo--january .announce__label-long,
+  html[data-promo="ended"] .announce__promo--ended .announce__label-long,
+  html[data-promo="december"] .announce__promo--december .announce__label-long,
+  html:not([data-promo]) .announce__promo--december .announce__label-long { display: inline; }
+  html[data-promo="january"] .announce__promo--january .announce__label-short,
+  html[data-promo="ended"] .announce__promo--ended .announce__label-short,
+  html[data-promo="december"] .announce__promo--december .announce__label-short,
+  html:not([data-promo]) .announce__promo--december .announce__label-short { display: none; }
+}
 
 /* Hours table */
 .hours-table { border-collapse: collapse; width: 100%; max-width: 26rem; font-size: var(--fs-small); }

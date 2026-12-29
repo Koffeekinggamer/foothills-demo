@@ -1,0 +1,139 @@
+---
+import Base from '../../layouts/Base.astro';
+import Img from '../../components/Img.astro';
+import Icon from '../../components/Icon.astro';
+import { SITE } from '../../data/site';
+import { withBase } from '../../data/url';
+import { breadcrumbLd, metaDescription, pageTitle } from '../../data/seo.mjs';
+import HolidayHoursNotice from '../../components/HolidayHoursNotice.astro';
+import { JANUARY_COPY, JANUARY_ENDED_COPY, promoState } from '../../data/promo.mjs';
+import { PRODUCTION } from '../../data/tags';
+
+const rooms = [
+  ['Dining room', '/collections/amish-dining-room-furniture', 'dec-sale-dining', 'Walnut dining table set for dinner with upholstered chairs'],
+  ['Live edge sideboards', '/collections/credenzas', 'dec-sale-sideboard', 'Live edge walnut sideboard with a river inlay'],
+  ['Dressers', '/collections/dressers', 'dec-sale-dresser', 'Solid hardwood dresser with a live edge top'],
+  ['Bedroom', '/collections/amish-bedroom-furniture', 'dec-sale-bed', 'Solid wood bed in a furnished bedroom'],
+];
+const baked = promoState(new Date(), Astro.url.search);
+const ended = baked === 'ended';
+const copy = ended ? JANUARY_ENDED_COPY : JANUARY_COPY;
+const ld = ended
+  ? { '@context': 'https://schema.org', '@type': 'WebPage', name: JANUARY_ENDED_COPY.heading, url: `${SITE.origin}/pages/january-sale`, description: JANUARY_ENDED_COPY.description }
+  : {
+      '@context': 'https://schema.org', '@type': 'SaleEvent', name: JANUARY_COPY.eventName,
+      startDate: '2027-01-01', endDate: '2027-01-31',
+      eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', eventStatus: 'https://schema.org/EventScheduled',
+      location: { '@id': `${SITE.origin}/#store` }, organizer: { '@id': `${SITE.origin}/#store` },
+      description: JANUARY_COPY.eventDescription,
+    };
+const heroAlt = 'Walnut dining table with upholstered chairs and a sideboard in the Foothills Amish Furniture showroom';
+const crumbs = breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'January sale', path: '/pages/january-sale' }]);
+const robots = baked === 'december' || !PRODUCTION ? 'noindex,nofollow' : 'index,follow';
+---
+<Base title={pageTitle(copy.title)} description={metaDescription(copy.description)} path="/pages/january-sale" bodyClass="page-sale" robots={robots} lcp={{ name: 'dec-sale-hero', sizes: '(min-width:1024px) 560px, 100vw', widths: [400, 800, 1200] }} jsonld={[ld, crumbs]}>
+<section class="sale-hero promo-when promo-when--january">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href={withBase('/')}>Home</a></li><li aria-current="page">January sale</li></ol></nav>
+    <div class="sale-hero__inner">
+      <div>
+        <span class="eyebrow eyebrow--rule">{JANUARY_COPY.eyebrow}</span>
+        <h1 class="display">{JANUARY_COPY.heading}</h1>
+        <p class="sale-hero__when">{JANUARY_COPY.when}</p>
+        <p class="lede">{JANUARY_COPY.body}</p>
+        <p class="sale-hero__fine">{JANUARY_COPY.fine}</p>
+        <div class="btn-row">
+          <a class="btn" href={SITE.book} data-track="book_appointment_click" data-cta-location="sale_hero">Book an appointment</a>
+          <a class="btn btn--secondary" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="sale_hero">Call {SITE.telDisplay}</a>
+        </div>
+        <p class="sale-hero__hours">Open Monday through Saturday, 10 AM to 5 PM. Closed Sunday.</p>
+        <HolidayHoursNotice />
+      </div>
+      <div class="split__media sale-hero__media sale-hero__media--banner"><Img name="dec-sale-hero" alt={heroAlt} sizes="(min-width:1024px) 560px, 100vw" widths={[400, 800, 1200]} eager /></div>
+    </div>
+    <ul class="sale-facts" role="list">
+      {JANUARY_COPY.facts.map((f) => <li>{f}</li>)}
+    </ul>
+  </div>
+</section>
+
+<section class="sale-hero promo-when promo-when--ended">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href={withBase('/')}>Home</a></li><li aria-current="page">January sale</li></ol></nav>
+    <div class="sale-hero__inner">
+      <div>
+        <span class="eyebrow eyebrow--rule">{JANUARY_ENDED_COPY.eyebrow}</span>
+        <h1 class="display">{JANUARY_ENDED_COPY.heading}</h1>
+        <p class="sale-hero__when">{JANUARY_ENDED_COPY.when}</p>
+        <p class="lede">{JANUARY_ENDED_COPY.body}</p>
+        <div class="btn-row">
+          <a class="btn" href={SITE.book} data-track="book_appointment_click" data-cta-location="sale_hero">Book an appointment</a>
+          <a class="btn btn--secondary" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="sale_hero">Call {SITE.telDisplay}</a>
+        </div>
+        <p class="sale-hero__hours">Open Monday through Saturday, 10 AM to 5 PM. Closed Sunday.</p>
+        <HolidayHoursNotice />
+      </div>
+      <div class="split__media sale-hero__media sale-hero__media--banner"><Img name="dec-sale-hero" alt={heroAlt} sizes="(min-width:1024px) 560px, 100vw" widths={[400, 800, 1200]} eager /></div>
+    </div>
+  </div>
+</section>
+
+<section class="sale-hero promo-when promo-when--december">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href={withBase('/')}>Home</a></li><li aria-current="page">Sale</li></ol></nav>
+    <h1 class="display">This page is not available yet</h1>
+    <p class="lede">Visit our showroom in Landrum, SC or book a visit.</p>
+    <div class="btn-row">
+      <a class="btn" href={withBase('/pages/december-sale')}>See the current sale</a>
+      <a class="btn btn--secondary" href={SITE.book} data-track="book_appointment_click" data-cta-location="sale_hero">Book an appointment</a>
+    </div>
+  </div>
+</section>
+
+<section class="section promo-when promo-when--january promo-when--ended" aria-labelledby="showroom-h">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="eyebrow">In the showroom</span>
+      <h2 id="showroom-h">Furniture to see in person</h2>
+      <p class="lede">Come see the wood, the construction and the finishes up close.</p>
+    </div>
+    <ul class="tiles tiles--4 tiles--sale" role="list">
+      {rooms.map(([title, href, img, alt], i) => (
+        <li data-reveal style={`--i:${i}`}>
+          <a class="tile" href={withBase(href)}>
+            <div class="tile__media"><Img name={img} alt={alt} sizes="(min-width:1024px) 280px, (min-width:768px) 46vw, 100vw" widths={[400, 800]} /></div>
+            <h3 class="tile__title">{title}</h3>
+            <span class="tile__cta">Browse <span aria-hidden="true">→</span></span>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <p class="sale-all"><a class="btn" href={withBase('/collections')}>Browse all furniture</a></p>
+  </div>
+</section>
+
+<section class="section band promo-when promo-when--january promo-when--ended">
+  <div class="wrap">
+    <div class="visit">
+      <div data-reveal>
+        <span class="eyebrow eyebrow--rule">Visit us</span>
+        <h2>Foothills Amish Furniture</h2>
+        <dl class="visit__facts">
+          <div><dt>Address</dt><dd>{SITE.street}<br />{SITE.city}, {SITE.region} {SITE.zip}</dd></div>
+          <div><dt>Hours</dt><dd>Monday through Saturday, 10 AM to 5 PM. Closed Sunday.<HolidayHoursNotice /></dd></div>
+        </dl>
+        <div class="btn-row" style="margin-top:var(--sp-6)">
+          <a class="btn" href={SITE.book} data-track="book_appointment_click" data-cta-location="sale_visit">Book an appointment</a>
+          <a class="btn btn--secondary" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="sale_visit">Call {SITE.telDisplay}</a>
+          <a class="btn btn--secondary" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="sale_visit"><Icon name="pin" />Get directions</a>
+        </div>
+        <p class="sale-ship">Ships out of state. Call or send us a message to ask about delivery to your area. <a href={withBase('/pages/contact-us')}>Contact us</a>.</p>
+      </div>
+      <div class="map-facade" data-facade data-title="Map to Foothills Amish Furniture" data-src={SITE.mapEmbed} data-reveal>
+        <Img name="store-exterior" alt="The Foothills Amish Furniture hanging sign and awning on E. Rutherford Street in Landrum" sizes="(min-width:1024px) 640px, 100vw" />
+        <button class="btn btn--light btn--sm map-facade__btn" type="button" data-track="map_load" data-cta-location="sale_visit"><Icon name="pin" />Show map</button>
+      </div>
+    </div>
+  </div>
+</section>
+</Base>
