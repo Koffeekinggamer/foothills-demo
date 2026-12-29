@@ -6,6 +6,7 @@ import { SITE } from '../../data/site';
 import { withBase } from '../../data/url';
 import { breadcrumbLd, metaDescription, pageTitle } from '../../data/seo.mjs';
 import HolidayHoursNotice from '../../components/HolidayHoursNotice.astro';
+import { DECEMBER_ENDED_COPY } from '../../data/promo.mjs';
 
 const facts = ['20% off storewide', 'Landrum, SC', 'Monday through Saturday, 10 AM to 5 PM'];
 const rooms = [
@@ -25,7 +26,21 @@ const heroAlt = 'Walnut dining table with upholstered chairs and a sideboard in 
 const crumbs = breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'December sale', path: '/pages/december-sale' }]);
 ---
 <Base title={pageTitle('December sale: 20% off storewide')} description={metaDescription('Handcrafted furniture from Amish workshops in Ohio and Indiana, on sale at our Landrum, South Carolina showroom. 20% off storewide through December 31, 2026.')} path="/pages/december-sale" bodyClass="page-sale" lcp={{ name: 'dec-sale-hero', sizes: '(min-width:1024px) 560px, 100vw', widths: [400, 800, 1200] }} jsonld={[ld, crumbs]}>
-<section class="sale-hero">
+<section class="sale-hero promo-when promo-when--ended-sale">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href={withBase('/')}>Home</a></li><li aria-current="page">December sale</li></ol></nav>
+    <span class="eyebrow eyebrow--rule">{DECEMBER_ENDED_COPY.eyebrow}</span>
+    <h1 class="display">{DECEMBER_ENDED_COPY.heading}</h1>
+    <p class="lede">{DECEMBER_ENDED_COPY.body}</p>
+    <div class="btn-row">
+      <a class="btn promo-when promo-when--january" href={withBase('/pages/january-sale')}>{DECEMBER_ENDED_COPY.januaryLink}</a>
+      <a class="btn" href={SITE.book} data-track="book_appointment_click" data-cta-location="sale_hero">Book an appointment</a>
+      <a class="btn btn--secondary" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="sale_hero">Call {SITE.telDisplay}</a>
+    </div>
+  </div>
+</section>
+
+<section class="sale-hero promo-when promo-when--december">
   <div class="wrap">
     <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href={withBase('/')}>Home</a></li><li aria-current="page">December sale</li></ol></nav>
     <div class="sale-hero__inner">
@@ -49,7 +64,7 @@ const crumbs = breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'December sale
   </div>
 </section>
 
-<section class="section" aria-labelledby="showroom-h">
+<section class="section promo-when promo-when--december" aria-labelledby="showroom-h">
   <div class="wrap">
     <div class="section-head" data-reveal>
       <span class="eyebrow">In the showroom</span>
@@ -71,7 +86,7 @@ const crumbs = breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'December sale
   </div>
 </section>
 
-<section class="section band">
+<section class="section band promo-when promo-when--december">
   <div class="wrap">
     <div class="visit">
       <div data-reveal>

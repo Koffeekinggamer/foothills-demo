@@ -1,9 +1,5 @@
-// Announcement bar promo: the one place to change the sale label and link.
+// Announcement bar promo. Date windows live in src/data/promo.mjs.
 // `href` is a site path (the base path is added for you). Set `show: false` to hide the promo.
 // `label` shows on wide screens; `short` replaces it below 1280px so the bar never wraps awkwardly.
-export const ANNOUNCE = {
-  show: true,
-  label: 'December Sale: 20% off storewide. Through December 31.',
-  short: 'December Sale: 20% off',
-  href: '/pages/december-sale',
-};
+// December copy stays the default export so the December experience is unchanged through Dec 31.
+export { DECEMBER_ANNOUNCE as ANNOUNCE, announceFor, promoState } from './promo.mjs';

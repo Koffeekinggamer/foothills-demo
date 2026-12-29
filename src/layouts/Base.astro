@@ -13,7 +13,7 @@ import HolidayHoursNotice from '../components/HolidayHoursNotice.astro';
 import Social from '../components/Social.astro';
 import HeaderSearch from '../components/HeaderSearch.astro';
 import { withBase } from '../data/url';
-import { ANNOUNCE } from '../data/announce';
+import { PROMO_ANNOUNCE, promoBootScript, promoState } from '../data/promo.mjs';
 import { img } from '../data/img';
 import logoInk from '../assets/img/logo-ink.png';
 import logoPaper from '../assets/img/logo-paper.png';
@@ -38,10 +38,14 @@ interface Props {
   ogImage?: string;
   ogAlt?: string;
   ogType?: string;
+  robots?: string;
 }
-const { title, description, path, nav = '', bodyClass = '', product, lcp, jsonld = [], ogImage, ogAlt, ogType = 'website' } = Astro.props;
+const { title, description, path, nav = '', bodyClass = '', product, lcp, jsonld = [], ogImage, ogAlt, ogType = 'website', robots } = Astro.props;
 const turnstileKey = turnstileSiteKey();
 const holidayOn = isHolidayActive(new Date(), Astro.url.search);
+const promo = promoState(new Date(), Astro.url.search);
+const robotsContent = robots ?? (PRODUCTION ? 'index,follow' : 'noindex,nofollow');
+const promoBase = String(import.meta.env.BASE_URL ?? '/').replace(/\/$/, '');
 
 let preload: string | undefined;
 let preloadHref: string | undefined;
@@ -117,14 +121,15 @@ const store = {
 const ld = [organization, website, store, ...jsonld];
 ---
 <!doctype html>
-<html lang="en" data-demo={PRODUCTION ? undefined : true} data-podium-token={TAGS.podium} data-sms={SITE.sms} data-holiday={holidayOn ? 'on' : undefined}>
+<html lang="en" data-demo={PRODUCTION ? undefined : true} data-podium-token={TAGS.podium} data-sms={SITE.sms} data-holiday={holidayOn ? 'on' : undefined} data-promo={promo}>
 <head>
 <meta charset="utf-8" />
 <script is:inline set:html={holidayBootScript()} />
+<script is:inline set:html={promoBootScript(promoBase)} />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>{title}</title>
 <meta name="description" content={description} />
-<meta name="robots" content={PRODUCTION ? 'index,follow' : 'noindex,nofollow'} />
+<meta name="robots" content={robotsContent} />
 <link rel="canonical" href={canonical} />
 <meta property="og:site_name" content={SITE.name} />
 <meta property="og:url" content={canonical} />
@@ -159,7 +164,10 @@ const ld = [organization, website, store, ...jsonld];
 <aside class="announce" aria-label="Showroom">
   <div class="wrap announce__inner announce__inner--status">
     <OpenStatus />
-    {ANNOUNCE.show && <a class="announce__link" href={withBase(ANNOUNCE.href)} aria-current={path === ANNOUNCE.href ? 'page' : undefined}><strong><span class="announce__label-long">{ANNOUNCE.label}</span><span class="announce__label-short">{ANNOUNCE.short}</span></strong></a>}
+    {(['december', 'january', 'ended'] as const).map((state) => {
+      const item = PROMO_ANNOUNCE[state];
+      return item.show && <a class={`announce__link announce__promo announce__promo--${state}`} href={withBase(item.href)} aria-current={path === item.href ? 'page' : undefined}><strong><span class="announce__label-long">{item.label}</span><span class="announce__label-short">{item.short}</span></strong></a>;
+    })}
     <a class="announce__addr" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="announce"><span class="announce__addr-long">{SITE.street}, Landrum, SC</span><span class="announce__addr-short">Landrum, SC</span></a>
   </div>
 </aside>
