@@ -45,7 +45,7 @@ interface Props {
 const { title, description, path, nav = '', bodyClass = '', product, lcp, jsonld = [], ogImage, ogAlt, ogType = 'website', robots } = Astro.props;
 const turnstileKey = turnstileSiteKey();
 const holidayOn = isHolidayActive(new Date(), Astro.url.search);
-const promoOn = promoPhase(new Date(), Astro.url.search);
+const promoOn = promoPhase(new Date(), Astro.url.search, Astro.url.hostname);
 const siteRobots = PRODUCTION ? 'index,follow' : 'noindex,nofollow';
 const robotsContent = robots ?? siteRobots;
 

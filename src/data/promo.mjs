@@ -5,7 +5,8 @@
  *  From midnight Eastern on February 1, 2027 the banner falls back
  *  to a neutral showroom visit message.
  *  `?promo=december`, `?promo=january`, and `?promo=neutral` force a
- *  state for preview without waiting for the cutoff. */
+ *  state on local and preview hosts. The production domain ignores
+ *  that query so an expired sale cannot be brought back. */
 
 export const DECEMBER_ENDS_AT = '2027-01-01T00:00:00-05:00';
 export const JANUARY_ENDS_AT = '2027-02-01T00:00:00-05:00';
@@ -14,6 +15,7 @@ const DECEMBER_END_MS = Date.parse(DECEMBER_ENDS_AT);
 const JANUARY_END_MS = Date.parse(JANUARY_ENDS_AT);
 
 export const PROMO_PHASES = ['december', 'january', 'neutral'];
+export const PRODUCTION_HOSTS = ['foothillsamishfurniture.com', 'www.foothillsamishfurniture.com'];
 
 export const PROMOS = {
   december: {
@@ -54,7 +56,12 @@ const SALE_PATHS = {
   january: ['/pages/january-sale'],
 };
 
-export function promoQueryOverride(search = '') {
+export function isProductionHost(hostname = '') {
+  return PRODUCTION_HOSTS.includes(String(hostname || '').trim().toLowerCase());
+}
+
+export function promoQueryOverride(search = '', hostname = '') {
+  if (isProductionHost(hostname)) return null;
   const raw = String(search ?? '');
   const query = raw.startsWith('?') ? raw.slice(1) : raw;
   const value = new URLSearchParams(query).get('promo');
@@ -62,14 +69,16 @@ export function promoQueryOverride(search = '') {
   return null;
 }
 
-export function promoPhase(now = new Date(), search = '') {
-  const override = promoQueryOverride(search);
-  if (override) return override;
+export function scheduledPromoPhase(now = new Date()) {
   const t = now instanceof Date ? now.getTime() : Date.parse(now);
   if (!Number.isFinite(t)) return 'december';
   if (t < DECEMBER_END_MS) return 'december';
   if (t < JANUARY_END_MS) return 'january';
   return 'neutral';
+}
+
+export function promoPhase(now = new Date(), search = '', hostname = '') {
+  return promoQueryOverride(search, hostname) || scheduledPromoPhase(now);
 }
 
 export function stripSiteBase(pathname = '') {
@@ -80,9 +89,9 @@ export function stripSiteBase(pathname = '') {
   return path || '/';
 }
 
-export function saleRedirect(pathname, phase, search = '') {
+export function saleRedirect(pathname, phase, search = '', hostname = '') {
   const path = stripSiteBase(pathname).replace(/\.html$/, '').replace(/\/$/, '') || '/';
-  const override = promoQueryOverride(search);
+  const override = promoQueryOverride(search, hostname);
   if (SALE_PATHS.december.includes(path) && phase !== 'december') {
     return '/pages/january-sale';
   }
@@ -105,10 +114,11 @@ export function promoBootScript() {
   const payload = {
     decemberEnd: DECEMBER_ENDS_AT,
     januaryEnd: JANUARY_ENDS_AT,
-    januaryTitle: `${JANUARY_COPY.title} | Foothills`,
+    januaryTitle: 'January sale: buy more, save more | Foothills',
     januaryDescription: JANUARY_COPY.description,
-    endedTitle: `${JANUARY_ENDED_COPY.title} | Foothills Amish Furniture`,
+    endedTitle: 'January promotion ended | Foothills Amish Furniture',
     endedDescription: JANUARY_ENDED_COPY.description,
+    productionHosts: PRODUCTION_HOSTS,
   };
-  return `(function(){try{var C=${JSON.stringify(payload)};var q=null;try{q=new URLSearchParams(location.search).get("promo")}catch(e){}var phase=q==="december"||q==="january"||q==="neutral"?q:(Date.now()<Date.parse(C.decemberEnd)?"december":Date.now()<Date.parse(C.januaryEnd)?"january":"neutral");var html=document.documentElement;html.setAttribute("data-promo",phase);function base(){var p=location.pathname;return p==="/foothills-demo"||p.indexOf("/foothills-demo/")===0?"/foothills-demo":""}function bare(p){if(p==="/foothills-demo"||p.indexOf("/foothills-demo/")===0)p=p.slice("/foothills-demo".length)||"/";return p.replace(/\\.html$/,"").replace(/\\/$/,"")||"/"}var path=bare(location.pathname);var sale=path==="/pages/december-sale"||path==="/pages/21st-anniversary-sale"||path==="/pages/promotions";if(sale&&phase!=="december"){location.replace(base()+"/pages/january-sale"+location.search);return}if(path==="/pages/january-sale"&&phase==="december"&&q!=="january"){location.replace(base()+"/pages/december-sale"+location.search);return}function seo(){if(path!=="/pages/january-sale")return;var ended=phase==="neutral";document.title=ended?C.endedTitle:C.januaryTitle;var description=ended?C.endedDescription:C.januaryDescription;[["meta[name=\\"description\\"]","content",description],["meta[property=\\"og:description\\"]","content",description],["meta[name=\\"twitter:description\\"]","content",description],["meta[property=\\"og:title\\"]","content",document.title],["meta[name=\\"twitter:title\\"]","content",document.title]].forEach(function(row){var el=document.querySelector(row[0]);if(el)el.setAttribute(row[1],row[2])});var robots=document.querySelector('meta[name="robots"]');var site=html.getAttribute("data-robots");if(robots&&site)robots.setAttribute("content",phase==="december"?"noindex,nofollow":site);document.querySelectorAll('script[type="application/ld+json"][data-promo-show]').forEach(function(el){if(el.getAttribute("data-promo-show")!==phase)el.parentNode.removeChild(el)})}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",seo);else seo()}catch(e){}})();`;
+  return `(function(){try{var C=${JSON.stringify(payload)};var host=String(location.hostname||"").toLowerCase();var prod=C.productionHosts.indexOf(host)!==-1;var q=null;if(!prod){try{q=new URLSearchParams(location.search).get("promo")}catch(e){}}var phase=q==="december"||q==="january"||q==="neutral"?q:(Date.now()<Date.parse(C.decemberEnd)?"december":Date.now()<Date.parse(C.januaryEnd)?"january":"neutral");var html=document.documentElement;html.setAttribute("data-promo",phase);function base(){var p=location.pathname;return p==="/foothills-demo"||p.indexOf("/foothills-demo/")===0?"/foothills-demo":""}function bare(p){if(p==="/foothills-demo"||p.indexOf("/foothills-demo/")===0)p=p.slice("/foothills-demo".length)||"/";return p.replace(/\\.html$/,"").replace(/\\/$/,"")||"/"}var path=bare(location.pathname);var sale=path==="/pages/december-sale"||path==="/pages/21st-anniversary-sale"||path==="/pages/promotions";if(sale&&phase!=="december"){location.replace(base()+"/pages/january-sale"+location.search);return}if(path==="/pages/january-sale"&&phase==="december"&&q!=="january"){location.replace(base()+"/pages/december-sale"+location.search);return}function seo(){if(path!=="/pages/january-sale")return;var ended=phase==="neutral";document.title=ended?C.endedTitle:C.januaryTitle;var description=ended?C.endedDescription:C.januaryDescription;[["meta[name=\\"description\\"]","content",description],["meta[property=\\"og:description\\"]","content",description],["meta[name=\\"twitter:description\\"]","content",description],["meta[property=\\"og:title\\"]","content",document.title],["meta[name=\\"twitter:title\\"]","content",document.title]].forEach(function(row){var el=document.querySelector(row[0]);if(el)el.setAttribute(row[1],row[2])});var robots=document.querySelector('meta[name="robots"]');var site=html.getAttribute("data-robots");if(robots&&site)robots.setAttribute("content",phase==="december"?"noindex,nofollow":site);document.querySelectorAll('script[type="application/ld+json"][data-promo-show]').forEach(function(el){if(el.getAttribute("data-promo-show")!==phase)el.parentNode.removeChild(el)})}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",seo);else seo()}catch(e){}})();`;
 }

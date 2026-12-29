@@ -8,7 +8,7 @@ import { breadcrumbLd, metaDescription, pageTitle } from '../../data/seo.mjs';
 import HolidayHoursNotice from '../../components/HolidayHoursNotice.astro';
 import { JANUARY_COPY, JANUARY_ENDED_COPY, promoPhase } from '../../data/promo.mjs';
 
-const phase = promoPhase(new Date(), Astro.url.search);
+const phase = promoPhase(new Date(), Astro.url.search, Astro.url.hostname);
 const ended = phase === 'neutral';
 const facts = ['Buy more, save more', '30% to 50% off select pieces', 'Landrum, SC'];
 const rooms = [
