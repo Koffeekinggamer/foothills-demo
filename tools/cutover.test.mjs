@@ -189,18 +189,21 @@ test('redirect rules have no inline comment and stay within Cloudflare limits', 
 test('December sale stays through Dec 31 and no anniversary page remains', async () => {
   const routes = readFileSync(new URL('../src/data/routes.ts', import.meta.url), 'utf8');
   const announce = readFileSync(new URL('../src/data/announce.ts', import.meta.url), 'utf8');
+  const promo = readFileSync(new URL('../src/data/promo.mjs', import.meta.url), 'utf8');
   const pages = JSON.parse(readFileSync(new URL('../src/data/pages.json', import.meta.url), 'utf8'));
   const cutover = readFileSync(new URL('../CUTOVER.md', import.meta.url), 'utf8');
   assert.match(routes, /\['December sale', '\/pages\/december-sale'\]/);
   assert.equal(routes.includes('anniversary'), false);
   assert.match(announce, /show: true/);
-  assert.match(announce, /label: 'December Sale: 20% off storewide\. Through December 31\.'/) ;
-  assert.match(announce, /short: 'December Sale: 20% off'/);
-  assert.match(announce, /href: '\/pages\/december-sale'/);
+  assert.match(promo, /label: 'December Sale: 20% off storewide\. Through December 31\.'/) ;
+  assert.match(promo, /short: 'December Sale: 20% off'/);
+  assert.match(promo, /href: '\/pages\/december-sale'/);
+  assert.match(promo, /January: Buy more, save more/);
   assert.equal(typeof pages['december-sale'].title, 'string');
   assert.equal(existsSync(new URL('../src/pages/pages/december-sale.astro', import.meta.url)), true);
-  assert.match(cutover, /After Dec 31, 2026/);
-  assert.match(cutover, /301 `\/pages\/december-sale` to `\/`/);
+  assert.equal(existsSync(new URL('../src/pages/pages/january-sale.astro', import.meta.url)), true);
+  assert.match(cutover, /January 1, 2027/);
+  assert.match(cutover, /\/pages\/january-sale/);
   const hits = [];
   const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
   if (/21st Anniversary/i.test(readme)) hits.push('README.md');

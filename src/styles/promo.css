@@ -1,0 +1,41 @@
+/* Promotion windows. Visible state follows html[data-promo], which the
+   boot script in Base.astro sets from the same Eastern cutoffs as
+   src/data/promo.mjs. Inactive nodes stay in the December build so the
+   live site can switch at midnight without a redeploy. */
+
+[data-promo-show] { display: none !important; }
+
+html[data-promo="december"] a.announce__link[data-promo-show="december"],
+html[data-promo="january"] a.announce__link[data-promo-show="january"],
+html[data-promo="neutral"] a.announce__link[data-promo-show="neutral"] {
+  display: inline-flex !important;
+}
+
+html[data-promo="december"] div[data-promo-show="december"],
+html[data-promo="january"] div[data-promo-show="january"],
+html[data-promo="neutral"] div[data-promo-show="neutral"] {
+  display: block !important;
+}
+
+html[data-promo="january"] ul.sale-facts[data-promo-show="january"],
+html[data-promo="neutral"] ul.sale-facts[data-promo-show="neutral"] {
+  display: grid !important;
+}
+
+html[data-promo="january"] li[data-promo-show="january"],
+html[data-promo="neutral"] li[data-promo-show="january"],
+html[data-promo="december"] li[data-promo-show="december"] {
+  display: list-item !important;
+}
+
+.announce__link strong { white-space: nowrap; }
+
+/* January short label is longer than the December short label. Keep the
+   sale link and Landrum address on one row at phone widths without
+   changing the December bar. */
+@media (max-width: 429px) {
+  html[data-promo="january"] .announce__inner--status { column-gap: .75rem; }
+  html[data-promo="january"] .announce__inner--status .announce__link,
+  html[data-promo="january"] .announce__addr { padding-inline: 0; }
+  html[data-promo="january"] .announce__link strong { letter-spacing: .01em; }
+}

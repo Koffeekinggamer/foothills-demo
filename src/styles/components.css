@@ -512,6 +512,7 @@ iframe#podium-bubble,
 .sale-hero .lede { margin-top: var(--sp-4); }
 .sale-hero .btn-row { margin-top: var(--sp-6); }
 .sale-hero__hours { margin-top: var(--sp-4); color: var(--text-muted); font-size: var(--fs-small); }
+.sale-hero__fine { margin-top: var(--sp-3); color: var(--text-muted); font-size: var(--fs-small); }
 .sale-facts { display: grid; gap: var(--sp-4); list-style: none; padding: var(--sp-5) 0 0; margin: var(--sp-6) 0 var(--sp-8); border-top: 1px solid var(--c-ink); }
 @media (min-width: 768px) { .sale-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .sale-facts li + li { border-top: 1px solid var(--c-line); padding-top: var(--sp-4); }
