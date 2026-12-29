@@ -14,7 +14,9 @@ const crumbs = breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Sitemap', pat
   <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href={withBase('/')}>Home</a></li><li aria-current="page">Sitemap</li></ol></nav>
   <header class="page-hero page-hero--text"><span class="eyebrow eyebrow--rule">Sitemap</span><h1>Every page, in one place</h1></header>
   <div class="sitemap section" style="padding-top:0">
-    <section><h2>Main</h2><ul>{STATIC_PAGES.map(([t, p]) => <li><a href={withBase(p)}>{t}</a></li>)}</ul></section>
+    <section><h2>Main</h2><ul>{STATIC_PAGES.map(([t, p]) => p === '/pages/december-sale'
+      ? <><li data-promo-show="december"><a href={withBase(p)}>{t}</a></li><li data-promo-show="january"><a href={withBase('/pages/january-sale')}>January sale</a></li><li data-promo-show="neutral"><a href={withBase('/pages/january-sale')}>January sale</a></li></>
+      : <li><a href={withBase(p)}>{t}</a></li>)}</ul></section>
     {ROOMS.map((r) => <section><h2><a href={withBase(`/collections/${r.handle}`)}>{r.label}</a></h2><ul>{r.subs.map((s) => <li><a href={withBase(`/collections/${s.handle}`)}>{s.label}</a></li>)}</ul></section>)}
     <section><h2>More collections</h2><ul>{moreCollections.map((c) => <li><a href={withBase(`/collections/${c.handle}`)}>{c.title}</a></li>)}</ul></section>
     {groups.map(([g, list]) => <section><h2>{g}</h2><ul>{list.map(([t, p]) => <li><a href={withBase(p)}>{t}</a></li>)}</ul></section>)}

@@ -24,7 +24,8 @@ Requires Node `>=22.23.4`. Internal links go through `import.meta.env.BASE_URL` 
 | `/collections/<handle>` (51: 5 rooms, their sub collections, hardwood, Smith Brothers, Amish upholstery, and McKinley) | `src/pages/collections/[handle].astro` |
 | `/products/<handle>` (1,970 published products) | `src/pages/products/[handle].astro` (Product JSON-LD from `src/data/ld.ts`) |
 | `/pages/cabinetry-page` | `src/pages/pages/cabinetry-page.astro` (Landrum + Charleston, series, team) |
-| `/pages/december-sale` | `src/pages/pages/december-sale.astro` (20% off storewide through December 31, 2026; SaleEvent JSON-LD) |
+| `/pages/december-sale` | `src/pages/pages/december-sale.astro` (20% off storewide through December 31, 2026; SaleEvent JSON-LD). After midnight Eastern on January 1, 2027 this URL sends visitors to `/pages/january-sale`. |
+| `/pages/january-sale` | `src/pages/pages/january-sale.astro` (January promotion through January 31, 2027; noindex and unlisted before January 1; ended copy from February 1). Preview hosts can force a state with `?promo=january`. The production domain ignores that query. |
 | `/pages/<handle>` (story, why, services, craftsmanship, reviews, careers, customize, species, finishes, hardware, upholstery, poly colors, live edge, FAQ, shipping, financing, care, policies, privacy, terms, six Landrum pages) | `src/pages/pages/[handle].astro` driven by `src/data/pagecfg.ts` and `src/data/pages.json` |
 | `/areas-we-serve` and `/amish-furniture-[town]-[state]` | `src/pages/areas-we-serve.astro`, `src/pages/[slug].astro`, copy in `src/data/towns.ts`. Same `noindex` flag as every other page (`PUBLIC_SITE_MODE`). |
 | `/sitemap`, `/sitemap.xml` | `src/pages/sitemap.astro`, `src/pages/sitemap.xml.ts` (from `src/data/routes.ts`) |

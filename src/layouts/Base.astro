@@ -4,6 +4,7 @@ import '../styles/components.css';
 import '../styles/demo.css';
 import '../styles/responsive.css';
 import '../styles/holiday.css';
+import '../styles/promo.css';
 import { getImage } from 'astro:assets';
 import Icon from '../components/Icon.astro';
 import OpenStatus from '../components/OpenStatus.astro';
@@ -13,7 +14,8 @@ import HolidayHoursNotice from '../components/HolidayHoursNotice.astro';
 import Social from '../components/Social.astro';
 import HeaderSearch from '../components/HeaderSearch.astro';
 import { withBase } from '../data/url';
-import { ANNOUNCE } from '../data/announce';
+import { ANNOUNCE, PROMOS } from '../data/announce';
+import { promoBootScript, promoPhase } from '../data/promo.mjs';
 import { img } from '../data/img';
 import logoInk from '../assets/img/logo-ink.png';
 import logoPaper from '../assets/img/logo-paper.png';
@@ -38,10 +40,14 @@ interface Props {
   ogImage?: string;
   ogAlt?: string;
   ogType?: string;
+  robots?: string;
 }
-const { title, description, path, nav = '', bodyClass = '', product, lcp, jsonld = [], ogImage, ogAlt, ogType = 'website' } = Astro.props;
+const { title, description, path, nav = '', bodyClass = '', product, lcp, jsonld = [], ogImage, ogAlt, ogType = 'website', robots } = Astro.props;
 const turnstileKey = turnstileSiteKey();
 const holidayOn = isHolidayActive(new Date(), Astro.url.search);
+const promoOn = promoPhase(new Date(), Astro.url.search, Astro.url.hostname);
+const siteRobots = PRODUCTION ? 'index,follow' : 'noindex,nofollow';
+const robotsContent = robots ?? siteRobots;
 
 let preload: string | undefined;
 let preloadHref: string | undefined;
@@ -117,14 +123,15 @@ const store = {
 const ld = [organization, website, store, ...jsonld];
 ---
 <!doctype html>
-<html lang="en" data-demo={PRODUCTION ? undefined : true} data-podium-token={TAGS.podium} data-sms={SITE.sms} data-holiday={holidayOn ? 'on' : undefined}>
+<html lang="en" data-demo={PRODUCTION ? undefined : true} data-podium-token={TAGS.podium} data-sms={SITE.sms} data-holiday={holidayOn ? 'on' : undefined} data-promo={promoOn} data-robots={siteRobots}>
 <head>
 <meta charset="utf-8" />
 <script is:inline set:html={holidayBootScript()} />
+<script is:inline set:html={promoBootScript()} />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>{title}</title>
 <meta name="description" content={description} />
-<meta name="robots" content={PRODUCTION ? 'index,follow' : 'noindex,nofollow'} />
+<meta name="robots" content={robotsContent} />
 <link rel="canonical" href={canonical} />
 <meta property="og:site_name" content={SITE.name} />
 <meta property="og:url" content={canonical} />
@@ -159,7 +166,9 @@ const ld = [organization, website, store, ...jsonld];
 <aside class="announce" aria-label="Showroom">
   <div class="wrap announce__inner announce__inner--status">
     <OpenStatus />
-    {ANNOUNCE.show && <a class="announce__link" href={withBase(ANNOUNCE.href)} aria-current={path === ANNOUNCE.href ? 'page' : undefined}><strong><span class="announce__label-long">{ANNOUNCE.label}</span><span class="announce__label-short">{ANNOUNCE.short}</span></strong></a>}
+    {ANNOUNCE.show && (['december', 'january', 'neutral'] as const).map((phase) => (
+      <a class="announce__link" data-promo-show={phase} href={withBase(PROMOS[phase].href)} aria-current={path === PROMOS[phase].href ? 'page' : undefined}><strong><span class="announce__label-long">{PROMOS[phase].label}</span><span class="announce__label-short">{PROMOS[phase].short}</span></strong></a>
+    ))}
     <a class="announce__addr" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="announce"><span class="announce__addr-long">{SITE.street}, Landrum, SC</span><span class="announce__addr-short">Landrum, SC</span></a>
   </div>
 </aside>

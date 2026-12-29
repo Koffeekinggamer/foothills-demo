@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "include": [
+    "/api",
+    "/api/*",
+    "/pages/december-sale",
+    "/pages/december-sale/",
+    "/pages/january-sale",
+    "/pages/january-sale/",
+    "/pages/21st-anniversary-sale",
+    "/pages/21st-anniversary-sale/",
+    "/pages/promotions",
+    "/pages/promotions/",
+    "/sitemap.xml"
+  ],
+  "exclude": []
+}
