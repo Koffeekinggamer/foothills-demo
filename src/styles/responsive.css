@@ -120,5 +120,5 @@
   .crumbs ol { row-gap: var(--sp-4); }
 }
 @media (max-width: 767px) {
-  .book-hero__status, .partners p { font-size: var(--fs-body); }
+  .book-hero__status, .partners p, .partner-card__desc { font-size: var(--fs-body); }
 }

@@ -599,7 +599,51 @@ iframe#podium-bubble,
 .cta-band .lede { margin: var(--sp-4) auto 0; }
 .cta-band .btn-row { justify-content: center; margin-top: var(--sp-6); }
 
-/* ---- 23. Footer ------------------------------------------------------- */
+/* ---- 23. Partner Network --------------------------------------------- */
+.partner-network { background: var(--c-linen); border-top: 1px solid var(--c-line); }
+.partner-grid { display: grid; gap: var(--grid-gap); list-style: none; padding: 0; margin: 0; }
+.partner-grid > li { min-width: 0; }
+.partner-card {
+  display: grid; gap: var(--sp-5); height: 100%;
+  background: var(--c-paper); border: 1px solid var(--c-line); border-radius: var(--r-1);
+  padding: var(--sp-6); text-decoration: none; color: inherit;
+  transition: transform var(--dur-1) var(--ease-out);
+}
+.partner-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.partner-card__logo {
+  display: grid; place-items: center; min-height: 7.5rem;
+  padding: var(--sp-4) var(--sp-3); background: var(--c-white);
+}
+.partner-card__logo img { width: min(100%, 15rem); height: auto; object-fit: contain; }
+.partner-card__copy { display: grid; gap: var(--sp-3); align-content: start; min-width: 0; }
+.partner-card__meta { margin-bottom: 0; color: var(--text-muted); }
+.partner-card__name { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.partner-card__title {
+  font-family: var(--font-serif); font-weight: var(--fw-semibold); font-size: var(--fs-h3);
+  line-height: var(--lh-h3); letter-spacing: var(--ls-heading); color: var(--c-ink);
+}
+.partner-card__go {
+  flex: none; display: grid; place-items: center;
+  width: 2.75rem; height: 2.75rem; border-radius: 50%;
+  background: var(--accent); color: var(--on-accent); font-size: 1.125rem; line-height: 1;
+  transition: transform var(--dur-1) var(--ease-out);
+}
+.partner-card__desc { color: var(--text-muted); font-size: var(--fs-body); line-height: var(--lh-body); }
+@media (prefers-reduced-motion: no-preference) {
+  .partner-card:hover { transform: translateY(-2px); }
+  .partner-card:hover .partner-card__go { transform: translate(2px, -2px); }
+}
+@media (min-width: 768px) {
+  .partner-grid { grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
+  .partner-grid--solo { grid-template-columns: minmax(0, 46rem); }
+  .partner-grid--solo .partner-card {
+    grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);
+    align-items: center; gap: var(--sp-7); padding: var(--sp-7);
+  }
+  .partner-grid--solo .partner-card__logo { min-height: 9rem; }
+}
+
+/* ---- 24. Footer ------------------------------------------------------- */
 .footer { background: var(--c-ink); color: var(--c-paper); padding-block: var(--sp-8) var(--sp-6); font-size: var(--fs-small); }
 .footer a { color: var(--c-paper); text-decoration: none; }
 .footer a:hover { text-decoration: underline; text-underline-offset: .25em; }
@@ -647,7 +691,7 @@ footer.footer h2 {
 .visit__facts .social a { border-color: var(--c-line-strong); color: var(--c-ink); }
 .visit__facts .social a:hover { border-color: var(--c-ink); color: var(--c-ink); }
 
-/* ---- 24. Motion: reveal + scroll progress (JS adds .motion to <html>) -- */
+/* ---- 25. Motion: reveal + scroll progress (JS adds .motion to <html>) -- */
 .scroll-progress { position: fixed; inset: 0 0 auto 0; height: 2px; z-index: calc(var(--z-header) + 1); pointer-events: none; }
 .scroll-progress span { display: block; height: 100%; background: var(--accent); transform: scaleX(var(--p, 0)); transform-origin: left; }
 @media (prefers-reduced-motion: no-preference) {
@@ -659,7 +703,7 @@ footer.footer h2 {
 }
 @media (prefers-reduced-motion: reduce) { .scroll-progress { display: none; } }
 
-/* ---- 25. Mobile menu sheet -------------------------------------------- */
+/* ---- 26. Mobile menu sheet -------------------------------------------- */
 .sheet { position: fixed; inset: 0; z-index: var(--z-sheet); background: var(--c-paper); overflow-y: auto; padding: var(--sp-5) var(--gutter) calc(var(--actionbar-h) + var(--sp-6)); }
 .sheet[hidden] { display: none; }
 .sheet__nav a { display: flex; justify-content: space-between; align-items: center; min-height: 3.25rem; border-bottom: 1px solid var(--c-line); font-family: var(--font-serif); font-size: var(--fs-h4); text-decoration: none; color: var(--c-ink); }
