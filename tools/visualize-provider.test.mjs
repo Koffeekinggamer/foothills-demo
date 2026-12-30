@@ -1,0 +1,250 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  DEFAULT_OPENAI_MODEL,
+  DEFAULT_XAI_MODEL,
+  buildEditPayload,
+  editRoomImage,
+  finishPrompt,
+  resolveProvider,
+} from '../functions/_lib/visualize-provider.js';
+
+const JPEG_B64 = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
+const ROOM = `data:image/jpeg;base64,${JPEG_B64}`;
+const TABLE = 'data:image/webp;base64,UklGRiIAAABXRUJQVlA4TAYAAAAvAAAAAAfQ//73v/+BiOh/AAA=';
+
+test('the prompt places only the table and keeps catalog chairs out unless the note asks', () => {
+  const quiet = finishPrompt('Natural Walnut', 'Replace my current table, keep my chairs');
+  assert.match(quiet, /Natural Walnut/);
+  assert.match(quiet, /keep my chairs/);
+  assert.match(quiet, /ONLY the dining table/i);
+  assert.match(quiet, /Do not bring in extra chairs/i);
+  assert.match(quiet, /existing chairs/i);
+  assert.equal(/[\u2013\u2014]/.test(quiet), false);
+
+  const shown = finishPrompt("Keep table's shown wood & stain", '');
+  assert.match(shown, /Keep the wood species, grain, and stain finish shown on the table in the second image/);
+  assert.equal(/Finish the table in Keep table/.test(shown), false);
+
+  const asked = finishPrompt('Cherry', 'Please add the matching chairs from the catalog photo');
+  assert.match(asked, /asks for chairs/i);
+  assert.equal(/Do not bring in extra chairs/i.test(asked), false);
+
+  const refused = finishPrompt('Cherry', 'Do not add chairs');
+  assert.match(refused, /Do not bring in extra chairs/i);
+});
+
+test('the xAI payload puts the room in IMAGE_0 and the table in IMAGE_1', () => {
+  const prompt = finishPrompt('Natural Walnut', 'Replace my current table, keep my chairs', { provider: 'xai' });
+  assert.match(prompt, /<IMAGE_0>/);
+  assert.match(prompt, /<IMAGE_1>/);
+  const payload = buildEditPayload({
+    model: DEFAULT_XAI_MODEL,
+    prompt,
+    roomDataUrl: ROOM,
+    tableDataUrl: TABLE,
+  });
+  assert.equal(payload.model, 'grok-imagine-image-2.0');
+  assert.equal(payload.response_format, 'b64_json');
+  assert.equal(payload.resolution, '1k');
+  assert.equal(payload.images.length, 2);
+  assert.equal(payload.images[0].url, ROOM);
+  assert.equal(payload.images[1].url, TABLE);
+  assert.match(payload.prompt, /dining room shown in <IMAGE_0>/);
+  assert.match(payload.prompt, /dining table from <IMAGE_1>/);
+});
+
+test('OpenAI is the default when OPENAI_API_KEY is set, and xAI is the fallback', () => {
+  assert.equal(resolveProvider({ OPENAI_API_KEY: 'oa', XAI_API_KEY: 'xai' }), 'openai');
+  assert.equal(resolveProvider({ XAI_API_KEY: 'xai' }), 'xai');
+  assert.equal(resolveProvider({ OPENAI_API_KEY: 'oa', VISUALIZER_PROVIDER: 'xai', XAI_API_KEY: 'xai' }), 'xai');
+  assert.equal(resolveProvider({ XAI_API_KEY: 'xai', VISUALIZER_PROVIDER: 'openai', OPENAI_API_KEY: 'oa' }), 'openai');
+  assert.equal(resolveProvider({}), 'openai');
+});
+
+test('a missing image key returns 503 and never calls the image API', async () => {
+  let called = 0;
+  const result = await editRoomImage({}, {
+    roomDataUrl: ROOM,
+    tableDataUrl: TABLE,
+    finishLabel: 'Cherry',
+    fetchImpl: async () => {
+      called += 1;
+      return new Response('{}', { status: 200 });
+    },
+  });
+  assert.equal(called, 0);
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 503);
+  assert.equal(result.code, 'not_configured');
+  assert.match(result.error, /not available yet/);
+  assert.equal(/[\u2013\u2014]/.test(result.error), false);
+});
+
+test('editRoomImage posts OpenAI multipart image[] with the room first and the table second', async () => {
+  let posted = null;
+  const result = await editRoomImage({ OPENAI_API_KEY: 'test-openai' }, {
+    roomDataUrl: ROOM,
+    tableDataUrl: TABLE,
+    finishLabel: 'Brown Maple',
+    fetchImpl: async (url, init) => {
+      posted = { url: String(url), headers: init.headers, body: init.body };
+      return new Response(JSON.stringify({ data: [{ b64_json: 'abc123' }] }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    },
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.b64, 'abc123');
+  assert.equal(posted.url, 'https://api.openai.com/v1/images/edits');
+  assert.equal(posted.headers.Authorization, 'Bearer test-openai');
+  assert.equal(posted.headers['Content-Type'], undefined);
+  assert.equal(posted.body.get('model'), DEFAULT_OPENAI_MODEL);
+  assert.equal(DEFAULT_OPENAI_MODEL, 'gpt-image-2.6-sunburst');
+  assert.equal(posted.body.get('output_format'), 'jpeg');
+  assert.equal(posted.body.get('input_fidelity'), null);
+  assert.match(posted.body.get('prompt'), /first image/i);
+  assert.match(posted.body.get('prompt'), /second image/i);
+  assert.match(posted.body.get('prompt'), /Brown Maple/);
+  const images = posted.body.getAll('image[]');
+  assert.equal(images.length, 2);
+  assert.equal(images[0].name, 'room.jpg');
+  assert.match(images[1].name, /^table\./);
+  assert.equal(images[0].type, 'image/jpeg');
+});
+
+test('input_fidelity is high only for gpt-image-1 and gpt-image-1.5', async () => {
+  let form = null;
+  await editRoomImage({ OPENAI_API_KEY: 'test-openai', OPENAI_IMAGE_MODEL: 'gpt-image-1.5' }, {
+    roomDataUrl: ROOM,
+    tableDataUrl: TABLE,
+    finishLabel: 'Cherry',
+    fetchImpl: async (_url, init) => {
+      form = init.body;
+      return new Response(JSON.stringify({ data: [{ b64_json: 'abc123' }] }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    },
+  });
+  assert.equal(form.get('model'), 'gpt-image-1.5');
+  assert.equal(form.get('input_fidelity'), 'high');
+});
+
+test('input_fidelity is omitted when the OpenAI model is not gpt-image-1', async () => {
+  let form = null;
+  await editRoomImage({ OPENAI_API_KEY: 'test-openai', OPENAI_IMAGE_MODEL: 'dall-e-2' }, {
+    roomDataUrl: ROOM,
+    tableDataUrl: TABLE,
+    finishLabel: 'Cherry',
+    fetchImpl: async (_url, init) => {
+      form = init.body;
+      return new Response(JSON.stringify({ data: [{ b64_json: 'abc123' }] }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    },
+  });
+  assert.equal(form.get('model'), 'dall-e-2');
+  assert.equal(form.get('input_fidelity'), null);
+});
+
+test('xAI remains available when OPENAI_API_KEY is unset', async () => {
+  let posted = null;
+  const result = await editRoomImage({ XAI_API_KEY: 'test-xai' }, {
+    roomDataUrl: ROOM,
+    tableDataUrl: TABLE,
+    finishLabel: 'Brown Maple',
+    fetchImpl: async (url, init) => {
+      posted = { url: String(url), headers: init.headers, body: JSON.parse(init.body) };
+      return new Response(JSON.stringify({ data: [{ b64_json: 'abc123' }] }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    },
+  });
+  assert.equal(result.ok, true);
+  assert.equal(posted.url, 'https://api.x.ai/v1/images/edits');
+  assert.equal(posted.headers.Authorization, 'Bearer test-xai');
+  assert.equal(posted.body.images[0].url, ROOM);
+  assert.equal(posted.body.images[1].url, TABLE);
+  assert.equal(posted.body.model, 'grok-imagine-image-2.0');
+});
+
+test('a provider timeout maps to a friendly 504', async () => {
+  const result = await editRoomImage({ OPENAI_API_KEY: 'test-openai' }, {
+    roomDataUrl: ROOM,
+    tableDataUrl: TABLE,
+    finishLabel: 'Cherry',
+    timeoutMs: 20,
+    fetchImpl: (_url, init) => new Promise((_, reject) => {
+      init.signal.addEventListener('abort', () => {
+        const err = new Error('aborted');
+        err.name = 'AbortError';
+        reject(err);
+      });
+    }),
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 504);
+  assert.equal(result.code, 'timeout');
+});
+
+test('upstream failure logs a safe OpenAI error and maps model access', async () => {
+  const logs = [];
+  const original = console.error;
+  console.error = (...args) => { logs.push(args); };
+  try {
+    const fail = await editRoomImage({ OPENAI_API_KEY: 'secret-openai-key' }, {
+      roomDataUrl: ROOM,
+      tableDataUrl: TABLE,
+      finishLabel: 'Cherry',
+      fetchImpl: async () => new Response(JSON.stringify({
+        error: {
+          type: 'invalid_request_error',
+          code: 'organization_verification_required',
+          message: 'Your organization must be verified to use this model.',
+        },
+      }), { status: 403, headers: { 'content-type': 'application/json' } }),
+    });
+    assert.equal(fail.ok, false);
+    assert.equal(fail.status, 502);
+    assert.equal(fail.code, 'model_access');
+    assert.equal(fail.debug.provider, 'openai');
+    assert.equal(fail.debug.model, DEFAULT_OPENAI_MODEL);
+    assert.equal(fail.debug.upstreamStatus, 403);
+    assert.equal(fail.debug.upstreamCode, 'organization_verification_required');
+    assert.match(fail.debug.upstreamMessage, /verified/);
+    const dumped = JSON.stringify(logs);
+    assert.match(dumped, /\[visualize\]/);
+    assert.equal(dumped.includes('secret-openai-key'), false);
+    assert.equal(dumped.includes('Bearer'), false);
+  } finally {
+    console.error = original;
+  }
+});
+
+test('upstream failure and an empty image payload map to a friendly 502', async () => {
+  const fail = await editRoomImage({ OPENAI_API_KEY: 'test-openai' }, {
+    roomDataUrl: ROOM,
+    tableDataUrl: TABLE,
+    finishLabel: 'Cherry',
+    fetchImpl: async () => new Response('nope', { status: 500 }),
+  });
+  assert.equal(fail.ok, false);
+  assert.equal(fail.status, 502);
+
+  const empty = await editRoomImage({ OPENAI_API_KEY: 'test-openai' }, {
+    roomDataUrl: ROOM,
+    tableDataUrl: TABLE,
+    finishLabel: 'Cherry',
+    fetchImpl: async () => new Response(JSON.stringify({ data: [{}] }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    }),
+  });
+  assert.equal(empty.ok, false);
+  assert.equal(empty.status, 502);
+  assert.equal(empty.code, 'invalid_response');
+});

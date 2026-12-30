@@ -44,7 +44,7 @@ Set `PUBLIC_SITE_MODE=staging` until launch, then production. Do not set `PUBLIC
 - robots meta stays `noindex,nofollow`
 - `robots.txt` stays `Disallow: /`
 - does not load GTM, Launchpad, Meta, Nexstar, Omnisend, or the Google tag `AW-17105196132`
-- form posts stay relative (`/api/contact`, `/api/inquiry`, `/api/newsletter`, `/api/testimonial`), so the Pages Functions still run
+- form posts stay relative (`/api/contact`, `/api/inquiry`, `/api/newsletter`, `/api/testimonial`, `/api/visualize`, `/api/visualize-lead`), so the Pages Functions still run
 
 ## Forms (Cloudflare Pages Functions)
 
@@ -54,6 +54,8 @@ Set `PUBLIC_SITE_MODE=staging` until launch, then production. Do not set `PUBLIC
 | Product inquiry (every product page) | `POST /api/inquiry` |
 | Footer newsletter | `POST /api/newsletter` |
 | Review form | `POST /api/testimonial` |
+| Room visualizer preview | `POST /api/visualize` |
+| Room visualizer lead | `POST /api/visualize-lead` |
 
 Each form has a honeypot (`company_website`) and server-side checks. The browser shows a success or a “please call” message. It does not pretend a send worked.
 
@@ -61,13 +63,21 @@ Set these on the Cloudflare Pages project (runtime env, not `PUBLIC_` build vars
 
 | Variable | Required | Purpose |
 |---|---|---|
-| `RESEND_API_KEY` | Yes, for contact, inquiry, and reviews | Resend API key |
+| `RESEND_API_KEY` | Yes, for contact, inquiry, reviews, and room visualizer leads | Resend API key |
 | `LEAD_FROM_EMAIL` | Yes, with Resend | Verified from-address on the Foothills domain |
 | `LEAD_TO_EMAIL` | No | Inbox for leads. Defaults to `travis@foothillsamish.com` |
 | `OMNISEND_API_KEY` | Yes, for newsletter | Omnisend API key. Brand id is already `65283f058530cf73f8d2ec72` |
 | `TURNSTILE_SECRET_KEY` | No | Runtime secret. When set, a post without a valid Turnstile token is rejected before any email is sent. When unset, verification is skipped and the lead email still sends. |
+| `OPENAI_API_KEY` | Yes, for room previews | Primary image edit key for `/api/visualize`. Preview hosts without a configured image key return a 503 message. |
+| `OPENAI_IMAGE_MODEL` | No | Defaults to `gpt-image-2.6-sunburst`. `gpt-image-1` was shut down on October 23, 2026. |
+| `OPENAI_API_BASE` | No | Defaults to `https://api.openai.com`. |
+| `XAI_API_KEY` | No | Optional fallback when `OPENAI_API_KEY` is unset, or when `VISUALIZER_PROVIDER=xai`. |
+| `XAI_IMAGE_MODEL` | No | Defaults to `grok-imagine-image-2.0`. |
+| `XAI_API_BASE` | No | Defaults to `https://api.x.ai`. |
+| `VISUALIZER_PROVIDER` | No | `openai` or `xai`. Defaults to OpenAI when `OPENAI_API_KEY` is set. |
+| `VISUALIZER_KV` | No | Optional KV binding. Caps each IP at 5 renders per UTC day. When unbound, the cap is skipped. |
 
-`PUBLIC_TURNSTILE_SITE_KEY` is a build variable. Set it on production and preview. Create the widget in Managed mode. Each lead form (contact, product inquiry, footer signup, and reviews) renders that widget only when the sitekey is present at build time. A build without it leaves the forms as they are and does not show an empty widget.
+`PUBLIC_TURNSTILE_SITE_KEY` is a build variable. Set it on production and preview. Create the widget in Managed mode. Each lead form (contact, product inquiry, footer signup, reviews, and the room visualizer) renders that widget only when the sitekey is present at build time. A build without it leaves the forms as they are and does not show an empty widget.
 
 There is no SMS provider in this repo. A text to (864) 457-2400 is not sent. Leads are email only.
 

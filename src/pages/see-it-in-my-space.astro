@@ -1,0 +1,176 @@
+---
+import Base from '../layouts/Base.astro';
+import CatalogImg from '../components/CatalogImg.astro';
+import Honeypot from '../components/Honeypot.astro';
+import Turnstile from '../components/Turnstile.astro';
+import { withBase } from '../data/url';
+import { COLLECTIONS, PRODUCTS } from '../data/catalog';
+import { WOOD_FINISHES, visualizerPickerHandles } from '../data/visualizer.mjs';
+import { breadcrumbLd, pageTitle } from '../data/seo.mjs';
+
+const collectionHandles = COLLECTIONS['dining-tables'].products;
+const pickerHandles = visualizerPickerHandles(collectionHandles);
+const picker = pickerHandles.map((handle) => PRODUCTS[handle]).filter(Boolean);
+const catalog = collectionHandles.map((handle) => PRODUCTS[handle]).filter(Boolean).map((piece) => ({
+  handle: piece.handle,
+  title: piece.title,
+  image: piece.image,
+  width: piece.image_w || 960,
+  height: piece.image_h || 720,
+  href: withBase(`/products/${piece.handle}`),
+  alt: piece.alt || piece.title,
+  thumb: !!piece.thumb,
+}));
+const selected = picker[0];
+const crumbs = breadcrumbLd([
+  { name: 'Home', path: '/' },
+  { name: 'See It in My Space', path: '/see-it-in-my-space' },
+]);
+const description = 'Upload a dining room photo and preview a Foothills table in that space. Choose wood and stain, then ask for the full photo and a custom quote.';
+---
+<Base title={pageTitle('See It in My Space')} description={description} path="/see-it-in-my-space" nav="Dining" bodyClass="page-visualizer" jsonld={[crumbs]}>
+<div class="wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href={withBase('/')}>Home</a></li><li aria-current="page">See It in My Space</li></ol></nav>
+  <header class="page-hero page-hero--text">
+    <span class="eyebrow eyebrow--rule">Dining tables</span>
+    <h1>See it in my space</h1>
+    <p class="lede">Photograph your dining room, pick a Foothills table and finish, and preview the piece in your own space. The preview is a guide. Size, wood, and stain are confirmed with a specialist.</p>
+  </header>
+</div>
+
+<section class="section viz" data-visualizer data-base={withBase('/')} data-visualize={withBase('/api/visualize')} data-lead={withBase('/api/visualize-lead')} aria-labelledby="viz-h">
+  <div class="wrap">
+    <h2 id="viz-h" class="sr-only">Room visualizer</h2>
+    <ol class="viz-steps" role="list">
+      <li class="viz-step is-current" data-step="1">
+        <p class="viz-step__kicker"><span class="tnum">1</span> of 3</p>
+        <h2 class="h3">Add your room photo</h2>
+        <p class="muted">Use a clear photo of the dining area. Phone photos are fine. We shrink the image on your device before it is sent.</p>
+        <div class="dropzone viz-drop" data-viz-drop>
+          <input class="dropzone__input" id="viz-photo" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Room photo" aria-describedby="viz-photo-hint" />
+          <div class="dropzone__idle" data-viz-idle>
+            <span class="dropzone__title">Drop a room photo, or choose a file</span>
+            <span class="dropzone__size" id="viz-photo-hint">JPEG, PNG, or WebP. Phone photos are fine.</span>
+          </div>
+          <div class="viz-thumb" data-viz-thumb hidden>
+            <img data-viz-thumb-img alt="Your dining room photo" width="320" height="240" />
+            <button class="btn btn--secondary" type="button" data-viz-change>Change photo</button>
+          </div>
+        </div>
+        <div class="btn-row viz-photo-actions">
+          <button class="btn" type="button" data-viz-take>Take a photo</button>
+          <button class="btn btn--secondary" type="button" data-viz-upload>Upload a photo</button>
+        </div>
+        <input class="sr-only" id="viz-camera-capture" type="file" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true" />
+        <p class="viz-status" data-viz-camera-note role="status" aria-live="polite" hidden></p>
+        <p class="field__error" data-viz-photo-error hidden>Add a JPEG, PNG, or WebP photo of your room.</p>
+      </li>
+
+      <li class="viz-step" data-step="2">
+        <p class="viz-step__kicker"><span class="tnum">2</span> of 3</p>
+        <h2 class="h3">Choose your table and finish</h2>
+        <div class="viz-selected" data-viz-selected>
+          {selected && <CatalogImg file={selected.image} alt={selected.alt || selected.title} width={selected.image_w} height={selected.image_h} thumb={selected.thumb} sizes="160px" eager />}
+          <div>
+            <p class="viz-selected__title" data-viz-title>{selected?.title}</p>
+            <a class="textlink" data-viz-product-link href={selected ? withBase(`/products/${selected.handle}`) : withBase('/collections/dining-tables')}>View this table</a>
+          </div>
+        </div>
+        <p class="viz-picker__label" id="viz-picker-label">Featured dining tables</p>
+        <ul class="viz-picker" role="list" aria-labelledby="viz-picker-label">
+          {picker.map((piece) => (
+            <li>
+              <button class="viz-pick" type="button" data-handle={piece.handle} aria-pressed={piece.handle === selected?.handle ? 'true' : 'false'}>
+                <CatalogImg file={piece.image} alt={piece.alt || piece.title} width={piece.image_w} height={piece.image_h} variant="thumb" thumb={piece.thumb} sizes="120px" />
+                <span>{piece.title.replace(/^Amish\s+/i, '')}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <fieldset class="viz-finish">
+          <legend>Wood species and stain tone</legend>
+          <div class="viz-finish__grid" role="radiogroup" aria-label="Wood species and stain tone">
+            {WOOD_FINISHES.map((finish, i) => (
+              <label class="viz-pill">
+                <input type="radio" name="finish" value={finish.id} checked={i === 0} />
+                <span>{finish.label}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div class="field">
+          <label for="viz-note">Note <span class="opt">(optional)</span></label>
+          <textarea class="textarea" id="viz-note" name="note" maxlength="240" rows="3" placeholder="Replace my current table, keep my chairs"></textarea>
+        </div>
+        <Honeypot id="hp-visualizer-generate" />
+        <Turnstile action="room_visualizer" />
+        <div class="btn-row">
+          <button class="btn" type="button" data-viz-generate>Generate room preview</button>
+          <button class="btn btn--secondary" type="button" data-viz-cancel hidden>Cancel</button>
+        </div>
+        <p class="viz-status" data-viz-status role="status" aria-live="polite" hidden></p>
+        <div class="viz-progress" data-viz-progress hidden>
+          <span class="viz-progress__bar" aria-hidden="true"></span>
+        </div>
+      </li>
+
+      <li class="viz-step" data-step="3">
+        <p class="viz-step__kicker"><span class="tnum">3</span> of 3</p>
+        <h2 class="h3">Preview, then request the full photo</h2>
+        <div class="viz-preview" data-viz-preview hidden>
+          <div class="viz-compare" data-viz-compare>
+            <figure>
+              <img data-viz-before alt="Your dining room before the table preview" width="1280" height="960" />
+              <figcaption>Your room</figcaption>
+            </figure>
+            <figure>
+              <canvas data-viz-canvas width="1280" height="960" aria-label="Watermarked room preview with the selected dining table"></canvas>
+              <figcaption>Preview</figcaption>
+            </figure>
+          </div>
+          <div class="btn-row viz-compare__toggle">
+            <button class="btn btn--secondary" type="button" data-viz-toggle aria-pressed="false">Show before and after</button>
+          </div>
+          <p class="muted">The preview carries a Foothills watermark. Share your details to unlock the clean full resolution photo.</p>
+        </div>
+        <div class="form-card viz-lead" data-viz-lead hidden>
+          <h3 class="h4">Get the Full-Res Photo &amp; Custom Quote</h3>
+          <form class="form" id="visualize-lead" data-viz-lead-form novalidate>
+            <Honeypot id="hp-visualizer" />
+            <div class="field"><label for="viz-name">Name</label><input class="input" id="viz-name" name="name" autocomplete="name" required aria-describedby="viz-name-err" /><span class="field__error" id="viz-name-err" hidden>Add your name so we know who to reply to.</span></div>
+            <div class="field"><label for="viz-email">Email</label><input class="input" id="viz-email" name="email" type="email" autocomplete="email" required aria-describedby="viz-email-err" /><span class="field__error" id="viz-email-err" hidden>Enter a complete email address, like name@example.com.</span></div>
+            <div class="field"><label for="viz-phone">Phone <span class="opt">(optional)</span></label><input class="input" id="viz-phone" name="phone" type="tel" autocomplete="tel" /></div>
+            <label class="check"><input type="checkbox" name="omnisend" value="true" />Send me occasional Foothills showroom updates and seasonal sales</label>
+            <Turnstile action="room_visualizer_lead" />
+            <button class="btn btn--block" type="submit">Get the Full-Res Photo &amp; Custom Quote</button>
+            <p class="form__status" data-viz-lead-status role="status" tabindex="-1" hidden></p>
+          </form>
+        </div>
+        <div class="viz-unlock" data-viz-unlock hidden>
+          <img data-viz-clean alt="Full resolution room preview with the selected Foothills dining table" width="1280" height="960" />
+          <div class="btn-row">
+            <button class="btn" type="button" data-viz-download>Download full-res photo</button>
+            <a class="btn btn--secondary" href={withBase('/pages/book')} data-track="book_appointment_click" data-cta-location="visualizer">Book a showroom visit</a>
+          </div>
+        </div>
+      </li>
+    </ol>
+  </div>
+  <div class="viz-camera" data-viz-camera hidden role="dialog" aria-modal="true" aria-labelledby="viz-camera-title">
+    <div class="viz-camera__panel">
+      <h2 class="h3" id="viz-camera-title">Take a photo</h2>
+      <p class="muted">Use the rear camera if you can, then capture the dining area.</p>
+      <video class="viz-camera__video" data-viz-camera-video autoplay playsinline muted></video>
+      <img class="viz-camera__shot" data-viz-camera-shot alt="Captured dining room photo" width="1280" height="960" hidden />
+      <div class="btn-row">
+        <button class="btn" type="button" data-viz-camera-shutter>Capture</button>
+        <button class="btn btn--secondary" type="button" data-viz-camera-retake hidden>Retake</button>
+        <button class="btn" type="button" data-viz-camera-use hidden>Use photo</button>
+        <button class="btn btn--secondary" type="button" data-viz-camera-close>Close</button>
+      </div>
+    </div>
+  </div>
+  <script type="application/json" data-viz-catalog set:html={JSON.stringify(catalog).replace(/</g, '\\u003c')} />
+</section>
+<script is:inline src={withBase('/visualizer.js')} defer></script>
+</Base>

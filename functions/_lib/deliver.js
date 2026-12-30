@@ -23,9 +23,10 @@ export async function deliverLead(env, { subject, text, html, replyTo, attachmen
   return { ok: true };
 }
 
-export async function subscribeOmnisend(env, email) {
+export async function subscribeOmnisend(env, email, tags = ['website-signup']) {
   const key = String(env.OMNISEND_API_KEY || '').trim();
   if (!key) return { ok: false, code: 'not_configured' };
+  const tagList = Array.isArray(tags) && tags.length ? tags : ['website-signup'];
   const res = await fetch('https://api.omnisend.com/v3/contacts', {
     method: 'POST',
     headers: { 'X-API-KEY': key, 'Content-Type': 'application/json' },
@@ -35,7 +36,7 @@ export async function subscribeOmnisend(env, email) {
         id: email,
         channels: { email: { status: 'subscribed', statusDate: new Date().toISOString() } },
       }],
-      tags: ['website-signup'],
+      tags: tagList,
     }),
   });
   if (res.ok || res.status === 409) return { ok: true };

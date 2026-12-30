@@ -116,6 +116,7 @@ export const CUSTOMIZE_MENU: [string, string][] = [
   ['Fabrics & Leathers', '/pages/leather-fabric-upholstery-options'], ['Outdoor Colors & Fabrics', '/pages/poly-outdoor-furniture-colors'],
   ['Custom Amish Furniture', '/pages/custom-amish-furniture-landrum-sc'], ['American Made Solid Wood Furniture', '/pages/american-made-solid-wood-furniture-landrum-sc'],
   ['Solid Hardwood Furniture Guide', '/pages/solid-hardwood-furniture-guide-landrum-sc'],
+  ['See It in My Space', '/see-it-in-my-space'],
 ];
 export const ABOUT_MENU: [string, string][] = [
   ['About Us', '/pages/our-story'], ['Our Team', '/pages/our-team'], ['Our Difference', '/pages/why-foothills-amish-furniture'],
