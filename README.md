@@ -19,6 +19,7 @@ Requires Node `>=22.23.4`. Internal links go through `import.meta.env.BASE_URL` 
 | `/products/<handle>` (37 benches) | `src/pages/products/[handle].astro` ("Request info on this piece" leads to the short form `#contact_form`) |
 | `/pages/contact-us` | `src/pages/pages/contact-us.astro` (hours, today's status, map facade, Directions, form `#contact-us-page`) |
 | `/pages/book` | `src/pages/pages/book.astro` (two-step flow: Cabinetry or Furniture, then a person; each person has a click-to-load calendar facade) |
+| `/see-it-in-my-space` | `src/pages/see-it-in-my-space.astro` (dining table room visualizer: upload a room photo, pick a table and finish, preview, then request the full photo) |
 | `/pages/our-team` | `src/pages/pages/our-team.astro` (live roster from foothillsamishfurniture.com/pages/our-team) |
 | `/collections` | `src/pages/collections/index.astro` (rooms index) |
 | `/collections/<handle>` (51: 5 rooms, their sub collections, hardwood, Smith Brothers, Amish upholstery, and McKinley) | `src/pages/collections/[handle].astro` |

@@ -81,7 +81,7 @@ const itemList = { '@context': 'https://schema.org', '@type': 'ItemList', name: 
 
 <section class="section" aria-labelledby="feat-h">
   <div class="wrap">
-    <div class="section-head section-head--row" data-reveal><div><span class="eyebrow">Dining tables</span><h2 id="feat-h">Gather around the table</h2><p class="lede">Solid wood dining tables, built to order in the size and finish you need. These are on the floor in Landrum.</p></div><a class="textlink" href={withBase('/collections/dining-tables')}>All dining tables <span class="arrow" aria-hidden="true">→</span></a></div>
+    <div class="section-head section-head--row" data-reveal><div><span class="eyebrow">Dining tables</span><h2 id="feat-h">Gather around the table</h2><p class="lede">Solid wood dining tables, built to order in the size and finish you need. These are on the floor in Landrum.</p></div><div class="feat-links"><a class="textlink" href={withBase('/see-it-in-my-space')}>See it in my space <span class="arrow" aria-hidden="true">→</span></a><a class="textlink" href={withBase('/collections/dining-tables')}>All dining tables <span class="arrow" aria-hidden="true">→</span></a></div></div>
     <ul class="pgrid pgrid--4" role="list">{feat.map((p, i) => <li data-reveal style={`--i:${i}`}><ProductCard p={p} /></li>)}</ul>
   </div>
 </section>

@@ -68,7 +68,7 @@ const logoPaperW = await getImage({ src: logoPaper, width: 264, format: 'webp' }
 // Main menu: the live mega-menu groups and labels, same URL paths. Every link resolves to a demo page.
 type MenuLink = [string, string];
 type Menu = { label: string; href: string; links: MenuLink[]; all?: MenuLink; img?: [string, string] };
-const EXTRA: Record<string, MenuLink[]> = { 'amish-dining-room-furniture': [['Live Edge Furniture', '/pages/live-edge-furniture'], ['Rustic Wood Furniture', '/pages/rustic-wood-furniture-landrum-sc']] };
+const EXTRA: Record<string, MenuLink[]> = { 'amish-dining-room-furniture': [['Live Edge Furniture', '/pages/live-edge-furniture'], ['Rustic Wood Furniture', '/pages/rustic-wood-furniture-landrum-sc'], ['See It in My Space', '/see-it-in-my-space']] };
 const MENUS: Menu[] = [
   { label: 'Custom Cabinetry', href: '/pages/cabinetry-page', links: [] },
   ...ROOMS.map((r) => ({ label: r.label, href: `/collections/${r.handle}`, links: [...r.subs.map((c) => [c.label, `/collections/${c.handle}`] as MenuLink), ...(EXTRA[r.handle] ?? [])],
@@ -82,7 +82,7 @@ const current = NAV_ALIAS[nav] ?? nav;
 const menuImgs = await Promise.all(MENUS.map(async (m) => m.img ? (await getImage({ src: img(m.img[0]), width: 480, format: 'webp' })).src : null));
 const FOOT: [string, MenuLink[]][] = [
   ['Shop', [...ROOMS.map((r) => [r.label, `/collections/${r.handle}`] as MenuLink), ['Hardwood', '/collections/amish-hardwood-furniture'], ['Smith Brothers', '/collections/smith-brothers-upholstery'], ['Amish upholstery', '/collections/amish-upholstery'], ['McKinley', '/collections/mckinley-upholstery'], ['Live edge', '/pages/live-edge-furniture'], ['Custom cabinetry', '/pages/cabinetry-page']]],
-  ['Customize', [['Customization options', '/pages/customize'], ['Wood species', '/pages/wood-species-guide'], ['Wood finishes', '/pages/wood-finishes'], ['Hardware', '/pages/hardware'], ['Fabrics & leathers', '/pages/leather-fabric-upholstery-options'], ['Outdoor colors', '/pages/poly-outdoor-furniture-colors']]],
+  ['Customize', [['Customization options', '/pages/customize'], ['See It in My Space', '/see-it-in-my-space'], ['Wood species', '/pages/wood-species-guide'], ['Wood finishes', '/pages/wood-finishes'], ['Hardware', '/pages/hardware'], ['Fabrics & leathers', '/pages/leather-fabric-upholstery-options'], ['Outdoor colors', '/pages/poly-outdoor-furniture-colors']]],
   ['About', [['Our story', '/pages/our-story'], ['Our team', '/pages/our-team'], ['Our difference', '/pages/why-foothills-amish-furniture'], ['Our services', '/pages/our-services'], ['Craftsmanship', '/pages/craftsmanship'], ['Reviews', '/pages/reviews-testimonials'], ['Careers', '/pages/careers']]],
   ['Help', [['Contact & visit', '/pages/contact-us'], ['Book an appointment', '/pages/book'], ['Search', '/search'], ['FAQ', '/pages/faq'], ['Shipping & delivery', '/pages/shipping-delivery'], ['Payments & financing', '/pages/payments-financing'], ['Furniture care', '/pages/furniture-care'], ['Store policies', '/pages/our-policies']]],
   ['Nearby', [['Areas we serve', '/areas-we-serve'], ['Landrum showroom', '/pages/amish-furniture-showroom-landrum-sc'], ['Greenville, SC', '/amish-furniture-greenville-sc'], ['Spartanburg, SC', '/amish-furniture-spartanburg-sc'], ['Asheville, NC', '/amish-furniture-asheville-nc'], ['Handcrafted furniture', '/pages/handcrafted-furniture-in-landrum-sc'], ['American made furniture', '/pages/american-made-solid-wood-furniture-landrum-sc'], ['Solid hardwood guide', '/pages/solid-hardwood-furniture-guide-landrum-sc']]],

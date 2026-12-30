@@ -28,6 +28,7 @@ const { p } = Astro.props as { p: Piece };
 const home = homeOf(p);
 const room = home.parent ? COLLECTIONS[home.parent] : null;
 const isBench = home.handle === 'dining-benches';
+const isDiningTable = COLLECTIONS['dining-tables']?.products.includes(p.handle);
 const material = ['Poly lumber', 'Upholstered', 'Mattress'].includes(p.wood);
 const amish = pieceClaimsAmish(p);
 const JUNK = /^(call or visit|sku\b|standard features:?$|the following options|options\/features|features:?$|visit our|for more details)/i;
@@ -117,6 +118,7 @@ const lcp = refreshed
       <p class="pdp__maker">By {p.vendor}{p.collection ? ` · ${p.collection}` : ''}</p>
       <div class="pdp__ctas">
         <a class="btn btn--block pdp__request" href="#request" data-request-info data-track="request_info_click" data-cta-location="pdp">Request info on this piece</a>
+        {isDiningTable && <a class="btn btn--secondary btn--block pdp__space" href={withBase(`/see-it-in-my-space?product=${p.handle}`)} data-track="see_it_in_my_space_click" data-cta-location="pdp">See It in My Space</a>}
         <a class="btn btn--secondary btn--block pdp__book" href={SITE.book} data-track="book_appointment_click" data-cta-location="pdp">Book a visit</a>
         <a class="btn btn--secondary btn--block pdp__call" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="pdp">Call {SITE.telDisplay}</a>
         <div class="pdp__alt">

@@ -219,6 +219,7 @@ export function llmsTxt() {
 - [Wood species](${o}/pages/wood-species-guide)
 - [Finishes](${o}/pages/wood-finishes)
 - [Shop by room](${o}/collections)
+- [See It in My Space](${o}/see-it-in-my-space)
 - [Search](${o}/search)
 
 ## Social
