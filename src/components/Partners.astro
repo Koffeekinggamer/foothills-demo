@@ -16,9 +16,9 @@ const cards = await Promise.all(PARTNERS.map(async (partner) => {
   const src = logoFor(partner.logo);
   const widths = [240, 480].filter((w) => w <= src.width);
   if (!widths.length) widths.push(src.width);
-  const webp = await getImage({ src, widths, format: 'webp' });
+  const webp = await getImage({ src, widths, format: 'webp', quality: 65 });
   const fallbackW = Math.min(480, src.width);
-  const fallback = await getImage({ src, width: fallbackW, format: 'webp' });
+  const fallback = await getImage({ src, width: fallbackW, format: 'webp', quality: 65 });
   const height = Math.round(DISPLAY_W * (src.height / src.width));
   return { partner, webp, fallback, height };
 }));
