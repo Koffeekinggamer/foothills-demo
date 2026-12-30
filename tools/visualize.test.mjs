@@ -61,6 +61,8 @@ async function postVisualize(fields, env, { ip = '203.0.113.9', siteverify, open
       assert.match(form.get('prompt'), /second image/i);
       assert.match(form.get('prompt'), /ONLY the dining table/i);
       assert.match(form.get('prompt'), /open trestle/i);
+      assert.match(form.get('prompt'), /black metal\/steel panels/i);
+      assert.equal(/no solid infill panels/i.test(form.get('prompt')), false);
       if (openaiError) {
         return new Response(JSON.stringify(openaiError.body), {
           status: openaiError.status,

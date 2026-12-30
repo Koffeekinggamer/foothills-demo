@@ -37,17 +37,21 @@ test('the prompt places only the table and keeps catalog chairs out unless the n
   assert.match(refused, /Do not bring in extra chairs/i);
 });
 
-test('the prompt strips catalog studio backdrop from open trestles and keeps authentic joinery', () => {
+test('the prompt preserves real base panels and through-beam depth while stripping only studio backdrop', () => {
   const prompt = finishPrompt('Natural Walnut', 'Replace my current table, keep my chairs');
-  assert.match(prompt, /studio backdrop/i);
+  assert.match(prompt, /every real structural feature/i);
+  assert.match(prompt, /black metal\/steel panels/i);
+  assert.match(prompt, /when present in the catalog photo/i);
+  assert.match(prompt, /3D front-to-back depth/i);
+  assert.match(prompt, /through-beam/i);
+  assert.match(prompt, /mortise-and-tenon/i);
+  assert.match(prompt, /outer-face protrusion/i);
+  assert.match(prompt, /never flip, double, or float the end block on the inner face/i);
+  assert.match(prompt, /white or studio backdrop/i);
+  assert.match(prompt, /genuinely open negative space/i);
   assert.match(prompt, /open trestle/i);
-  assert.match(prompt, /between table legs/i);
   assert.match(prompt, /floor, rug, baseboard/i);
-  assert.match(prompt, /unobstructed/i);
-  assert.match(prompt, /authentic joinery/i);
-  assert.match(prompt, /no solid infill panels/i);
-  assert.match(prompt, /no dark backdrop rectangles/i);
-  assert.match(prompt, /no detached or floating wooden blocks/i);
+  assert.equal(/no solid infill panels/i.test(prompt), false);
   assert.match(prompt, /ONLY the dining table/i);
   assert.match(prompt, /Do not bring in extra chairs/i);
   assert.match(prompt, /Finish the table in Natural Walnut/);
@@ -55,7 +59,7 @@ test('the prompt strips catalog studio backdrop from open trestles and keeps aut
 
   const shown = finishPrompt("Keep table's shown wood & stain", '');
   assert.match(shown, /Keep the wood species, grain, and stain finish shown on the table in the second image/);
-  assert.match(shown, /open trestle/i);
+  assert.match(shown, /black metal\/steel panels/i);
   assert.equal(/Finish the table in Keep table/.test(shown), false);
 });
 
