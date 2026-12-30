@@ -1,0 +1,57 @@
+---
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import { PARTNERS } from '../data/partners';
+
+const logos = import.meta.glob<{ default: ImageMetadata }>('../assets/img/partners/*.{png,jpg,jpeg,webp}', { eager: true });
+
+function logoFor(file: string): ImageMetadata {
+  const key = Object.keys(logos).find((k) => k.endsWith('/' + file));
+  if (!key) throw new Error('Missing partner logo ' + file);
+  return logos[key].default;
+}
+
+const DISPLAY_W = 240;
+const cards = await Promise.all(PARTNERS.map(async (partner) => {
+  const src = logoFor(partner.logo);
+  const widths = [240, 480].filter((w) => w <= src.width);
+  if (!widths.length) widths.push(src.width);
+  const webp = await getImage({ src, widths, format: 'webp', quality: 65 });
+  const fallbackW = Math.min(480, src.width);
+  const fallback = await getImage({ src, width: fallbackW, format: 'webp', quality: 65 });
+  const height = Math.round(DISPLAY_W * (src.height / src.width));
+  return { partner, webp, fallback, height };
+}));
+const solo = PARTNERS.length === 1;
+---
+<section class:list={['section', 'band', 'partner-network', solo && 'partner-network--solo']} id="partners" aria-labelledby="partners-h">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="eyebrow">Our partner network</span>
+      <h2 id="partners-h">Companies we are proud to work with</h2>
+      <p class="lede">Local trades and businesses across the Foothills we trust to take care of homeowners with the same craftsmanship we expect in our showroom.</p>
+    </div>
+    <ul class:list={['partner-grid', solo && 'partner-grid--solo']} role="list">
+      {cards.map(({ partner, webp, fallback, height }, i) => (
+        <li data-reveal style={`--i:${i}`}>
+          <a class="partner-card" href={partner.href} target="_blank" rel="noopener noreferrer">
+            <span class="partner-card__logo">
+              <picture>
+                <source type="image/webp" srcset={webp.srcSet.attribute} sizes="(min-width:768px) 240px, 200px" />
+                <img src={fallback.src} alt={partner.logoAlt} width={DISPLAY_W} height={height} loading="lazy" decoding="async" />
+              </picture>
+            </span>
+            <span class="partner-card__copy">
+              <span class="eyebrow partner-card__meta">{partner.category} / {partner.location}</span>
+              <span class="partner-card__name">
+                <h3 class="partner-card__title">{partner.name}</h3>
+                <span class="partner-card__go" aria-hidden="true">↗</span>
+              </span>
+              <span class="partner-card__desc">{partner.description}</span>
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
