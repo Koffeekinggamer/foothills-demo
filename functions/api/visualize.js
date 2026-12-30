@@ -20,6 +20,22 @@ const LIMIT_ERROR = "You have reached today's preview limit. Please try again to
 const TABLE_ERROR = 'Choose a dining table from the Foothills collection.';
 const FINISH_ERROR = 'Choose a wood species and stain tone.';
 const IMAGE_FETCH_ERROR = 'We could not load that table photo. Please try another table, or call (864) 457-2400.';
+const PREVIEW_MODELS = ['gpt-image-2.6-sunburst', 'gpt-image-1.5'];
+const PREVIEW_QUALITIES = ['high', 'medium', 'auto'];
+
+function isProduction(env) {
+  return String(env?.PUBLIC_SITE_MODE || '').trim().toLowerCase() === 'production';
+}
+
+function previewOverrides(env, body) {
+  if (isProduction(env)) return {};
+  const model = String(body?.previewModel || '').trim();
+  const quality = String(body?.previewQuality || '').trim();
+  const overrides = {};
+  if (PREVIEW_MODELS.includes(model)) overrides.model = model;
+  if (PREVIEW_QUALITIES.includes(quality)) overrides.quality = quality;
+  return overrides;
+}
 
 async function readJson(request) {
   const length = Number(request.headers.get('content-length') || 0);
@@ -97,27 +113,39 @@ export async function handleVisualize(context) {
   const tableImage = await fetchTableImage(request, env, table);
   if (tableImage.error) return json({ ok: false, error: tableImage.error }, 502);
 
+  const preview = previewOverrides(env, body);
+  const started = Date.now();
   const rendered = await editRoomImage(env, {
     roomDataUrl: dataUrl(room.type, room.bytes),
     tableDataUrl: toDataUrl(tableImage.type, tableImage.bytes),
     finishLabel: finish,
     note: noted.note,
+    model: preview.model,
+    quality: preview.quality,
   });
+  const durationMs = Date.now() - started;
   if (!rendered.ok) {
     const payload = { ok: false, error: rendered.error, code: rendered.code };
-    const production = String(env?.PUBLIC_SITE_MODE || '').trim().toLowerCase() === 'production';
-    if (!production && rendered.debug) payload.debug = rendered.debug;
+    if (!isProduction(env) && rendered.debug) payload.debug = rendered.debug;
     return json(payload, rendered.status);
   }
 
-  return json({
+  const payload = {
     ok: true,
     handle,
     title: table.title,
     finish,
     mime: rendered.mime,
     image: rendered.b64,
-  }, 200);
+  };
+  if (!isProduction(env)) {
+    payload.debug = {
+      model: rendered.model,
+      quality: rendered.quality,
+      durationMs,
+    };
+  }
+  return json(payload, 200);
 }
 
 export function onRequest(context) {

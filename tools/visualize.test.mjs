@@ -50,13 +50,20 @@ async function postVisualize(fields, env, { ip = '203.0.113.9', siteverify, open
     }
     if (href === 'https://api.openai.com/v1/images/edits') {
       const form = init.body;
-      assert.equal(form.get('model'), 'gpt-image-2.6-sunburst');
+      calls.push({
+        model: form.get('model'),
+        quality: form.get('quality'),
+        inputFidelity: form.get('input_fidelity'),
+      });
       assert.equal(form.get('output_format'), 'jpeg');
-      assert.equal(form.get('input_fidelity'), null);
       assert.equal(form.getAll('image[]').length, 2);
       assert.match(form.get('prompt'), /first image/i);
       assert.match(form.get('prompt'), /second image/i);
       assert.match(form.get('prompt'), /ONLY the dining table/i);
+      assert.match(form.get('prompt'), /open trestle/i);
+      assert.match(form.get('prompt'), /black metal\/steel panels/i);
+      assert.match(form.get('prompt'), /zero warping, bending, or sagging/i);
+      assert.equal(/no solid infill panels/i.test(form.get('prompt')), false);
       if (openaiError) {
         return new Response(JSON.stringify(openaiError.body), {
           status: openaiError.status,
@@ -118,7 +125,7 @@ test('Turnstile is enforced when the secret is set', async () => {
 });
 
 test('a valid request returns a rendered JPEG', async () => {
-  const { status, payload } = await postVisualize(body({ 'cf-turnstile-response': 'ok' }), {
+  const { status, payload, calls } = await postVisualize(body({ 'cf-turnstile-response': 'ok' }), {
     ...ENV,
     TURNSTILE_SECRET_KEY: 'secret',
   });
@@ -127,6 +134,10 @@ test('a valid request returns a rendered JPEG', async () => {
   assert.equal(payload.handle, HANDLE);
   assert.equal(payload.mime, 'image/jpeg');
   assert.equal(payload.image, JPEG_B64);
+  const posted = calls.find((call) => call && call.model);
+  assert.equal(posted.model, 'gpt-image-2.6-sunburst');
+  assert.equal(posted.quality, 'high');
+  assert.equal(posted.inputFidelity, null);
 });
 
 test('a filled honeypot is rejected before the image API', async () => {
@@ -210,6 +221,43 @@ test('preview responses include safe OpenAI debug, and production does not', asy
   assert.equal(production.status, 502);
   assert.equal(production.payload.debug, undefined);
   assert.equal(JSON.stringify(production.payload).includes('model_not_found'), false);
+});
+
+test('previewModel and previewQuality work off production and are ignored in production', async () => {
+  const preview = await postVisualize(body({
+    previewModel: 'gpt-image-1.5',
+    previewQuality: 'medium',
+  }), { ...ENV, PUBLIC_SITE_MODE: 'staging' });
+  assert.equal(preview.status, 200);
+  assert.equal(preview.payload.ok, true);
+  const previewPosted = preview.calls.find((call) => call && call.model);
+  assert.equal(previewPosted.model, 'gpt-image-1.5');
+  assert.equal(previewPosted.quality, 'medium');
+  assert.equal(previewPosted.inputFidelity, 'high');
+  assert.equal(preview.payload.debug.model, 'gpt-image-1.5');
+  assert.equal(preview.payload.debug.quality, 'medium');
+  assert.equal(typeof preview.payload.debug.durationMs, 'number');
+  assert.equal(preview.payload.debug.durationMs >= 0, true);
+
+  const rejected = await postVisualize(body({
+    previewModel: 'dall-e-2',
+    previewQuality: 'low',
+  }), { ...ENV, PUBLIC_SITE_MODE: 'staging' });
+  assert.equal(rejected.status, 200);
+  const rejectedPosted = rejected.calls.find((call) => call && call.model);
+  assert.equal(rejectedPosted.model, 'gpt-image-2.6-sunburst');
+  assert.equal(rejectedPosted.quality, 'high');
+
+  const production = await postVisualize(body({
+    previewModel: 'gpt-image-1.5',
+    previewQuality: 'medium',
+  }), { ...ENV, PUBLIC_SITE_MODE: 'production' });
+  assert.equal(production.status, 200);
+  const productionPosted = production.calls.find((call) => call && call.model);
+  assert.equal(productionPosted.model, 'gpt-image-2.6-sunburst');
+  assert.equal(productionPosted.quality, 'high');
+  assert.equal(productionPosted.inputFidelity, null);
+  assert.equal(production.payload.debug, undefined);
 });
 
 test('xAI is used only when OpenAI is not configured', async () => {

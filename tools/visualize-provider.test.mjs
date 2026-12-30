@@ -2,8 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   DEFAULT_OPENAI_MODEL,
+  DEFAULT_OPENAI_QUALITY,
   DEFAULT_XAI_MODEL,
+  PROVIDER_TIMEOUT_MS,
   buildEditPayload,
+  buildOpenAIForm,
   editRoomImage,
   finishPrompt,
   resolveProvider,
@@ -32,6 +35,36 @@ test('the prompt places only the table and keeps catalog chairs out unless the n
 
   const refused = finishPrompt('Cherry', 'Do not add chairs');
   assert.match(refused, /Do not bring in extra chairs/i);
+});
+
+test('the prompt preserves real base panels and through-beam depth while stripping only studio backdrop', () => {
+  const prompt = finishPrompt('Natural Walnut', 'Replace my current table, keep my chairs');
+  assert.match(prompt, /every real structural feature/i);
+  assert.match(prompt, /black metal\/steel panels/i);
+  assert.match(prompt, /when present in the catalog photo/i);
+  assert.match(prompt, /3D front-to-back depth/i);
+  assert.match(prompt, /through-beam/i);
+  assert.match(prompt, /mortise-and-tenon/i);
+  assert.match(prompt, /outer-face protrusion/i);
+  assert.match(prompt, /never flip, double, or float the end block on the inner face/i);
+  assert.match(prompt, /straight, rigid, true-perspective/i);
+  assert.match(prompt, /stretcher\/beam, apron, and leg geometry/i);
+  assert.match(prompt, /aligned axes/i);
+  assert.match(prompt, /zero warping, bending, or sagging/i);
+  assert.match(prompt, /white or studio backdrop/i);
+  assert.match(prompt, /genuinely open negative space/i);
+  assert.match(prompt, /open trestle/i);
+  assert.match(prompt, /floor, rug, baseboard/i);
+  assert.equal(/no solid infill panels/i.test(prompt), false);
+  assert.match(prompt, /ONLY the dining table/i);
+  assert.match(prompt, /Do not bring in extra chairs/i);
+  assert.match(prompt, /Finish the table in Natural Walnut/);
+  assert.equal(/[\u2013\u2014]/.test(prompt), false);
+
+  const shown = finishPrompt("Keep table's shown wood & stain", '');
+  assert.match(shown, /Keep the wood species, grain, and stain finish shown on the table in the second image/);
+  assert.match(shown, /black metal\/steel panels/i);
+  assert.equal(/Finish the table in Keep table/.test(shown), false);
 });
 
 test('the xAI payload puts the room in IMAGE_0 and the table in IMAGE_1', () => {
@@ -103,6 +136,7 @@ test('editRoomImage posts OpenAI multipart image[] with the room first and the t
   assert.equal(posted.body.get('model'), DEFAULT_OPENAI_MODEL);
   assert.equal(DEFAULT_OPENAI_MODEL, 'gpt-image-2.6-sunburst');
   assert.equal(posted.body.get('output_format'), 'jpeg');
+  assert.equal(posted.body.get('quality'), 'high');
   assert.equal(posted.body.get('input_fidelity'), null);
   assert.match(posted.body.get('prompt'), /first image/i);
   assert.match(posted.body.get('prompt'), /second image/i);
@@ -130,6 +164,55 @@ test('input_fidelity is high only for gpt-image-1 and gpt-image-1.5', async () =
   });
   assert.equal(form.get('model'), 'gpt-image-1.5');
   assert.equal(form.get('input_fidelity'), 'high');
+});
+
+test('buildOpenAIForm sends quality high, fidelity on gpt-image-1.5, and omits fidelity on sunburst', () => {
+  assert.equal(DEFAULT_OPENAI_QUALITY, 'high');
+  assert.equal(PROVIDER_TIMEOUT_MS, 55_000);
+
+  const sunburst = buildOpenAIForm({
+    model: 'gpt-image-2.6-sunburst',
+    prompt: 'Place the table.',
+    roomDataUrl: ROOM,
+    tableDataUrl: TABLE,
+  });
+  assert.equal(sunburst.get('quality'), 'high');
+  assert.equal(sunburst.get('input_fidelity'), null);
+
+  const image15 = buildOpenAIForm({
+    model: 'gpt-image-1.5',
+    prompt: 'Place the table.',
+    roomDataUrl: ROOM,
+    tableDataUrl: TABLE,
+  });
+  assert.equal(image15.get('quality'), 'high');
+  assert.equal(image15.get('input_fidelity'), 'high');
+
+  const image25 = buildOpenAIForm({
+    model: 'gpt-image-2.5-preview',
+    prompt: 'Place the table.',
+    roomDataUrl: ROOM,
+    tableDataUrl: TABLE,
+  });
+  assert.equal(image25.get('input_fidelity'), null);
+
+  const qualityOverride = buildOpenAIForm({
+    model: 'gpt-image-2.6-sunburst',
+    prompt: 'Place the table.',
+    roomDataUrl: ROOM,
+    tableDataUrl: TABLE,
+    env: { OPENAI_IMAGE_QUALITY: 'medium' },
+  });
+  assert.equal(qualityOverride.get('quality'), 'medium');
+
+  const fidelityOverride = buildOpenAIForm({
+    model: 'gpt-image-2.6-sunburst',
+    prompt: 'Place the table.',
+    roomDataUrl: ROOM,
+    tableDataUrl: TABLE,
+    env: { OPENAI_INPUT_FIDELITY: 'high' },
+  });
+  assert.equal(fidelityOverride.get('input_fidelity'), 'high');
 });
 
 test('input_fidelity is omitted when the OpenAI model is not gpt-image-1', async () => {
