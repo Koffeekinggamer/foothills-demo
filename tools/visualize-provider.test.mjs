@@ -47,6 +47,10 @@ test('the prompt preserves real base panels and through-beam depth while strippi
   assert.match(prompt, /mortise-and-tenon/i);
   assert.match(prompt, /outer-face protrusion/i);
   assert.match(prompt, /never flip, double, or float the end block on the inner face/i);
+  assert.match(prompt, /straight, rigid, true-perspective/i);
+  assert.match(prompt, /stretcher\/beam, apron, and leg geometry/i);
+  assert.match(prompt, /aligned axes/i);
+  assert.match(prompt, /zero warping, bending, or sagging/i);
   assert.match(prompt, /white or studio backdrop/i);
   assert.match(prompt, /genuinely open negative space/i);
   assert.match(prompt, /open trestle/i);

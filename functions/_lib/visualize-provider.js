@@ -43,6 +43,7 @@ export function finishPrompt(finishLabel, note, options = {}) {
     ];
   lines.push(`Preserve every real structural feature of the catalog table's base from the catalog photo in ${catalogPhoto}, including solid wood or black metal/steel panels when present in the catalog photo.`);
   lines.push('Keep exact 3D front-to-back depth and authentic through-beam / mortise-and-tenon joinery: when a stretcher beam passes through a leg frame or panel and protrudes on the outer face, keep that exact outer-face protrusion and never flip, double, or float the end block on the inner face.');
+  lines.push(`Keep straight, rigid, true-perspective stretcher/beam, apron, and leg geometry matching the catalog photo in ${catalogPhoto}, with aligned axes and zero warping, bending, or sagging.`);
   lines.push(`Strip only the catalog photo's white or studio backdrop from genuinely open negative space in ${catalogPhoto}, especially inside every open space, cutout, open trestle frame, between table legs, and around pedestals and stretchers, so the customer's actual floor, rug, baseboard, and room show through naturally.`);
   if (finish === KEEP_SHOWN_FINISH || finish === 'the wood and stain shown') {
     lines.push(provider === 'xai'
