@@ -2,8 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   DEFAULT_OPENAI_MODEL,
+  DEFAULT_OPENAI_QUALITY,
   DEFAULT_XAI_MODEL,
+  PROVIDER_TIMEOUT_MS,
   buildEditPayload,
+  buildOpenAIForm,
   editRoomImage,
   finishPrompt,
   resolveProvider,
@@ -32,6 +35,28 @@ test('the prompt places only the table and keeps catalog chairs out unless the n
 
   const refused = finishPrompt('Cherry', 'Do not add chairs');
   assert.match(refused, /Do not bring in extra chairs/i);
+});
+
+test('the prompt strips catalog studio backdrop from open trestles and keeps authentic joinery', () => {
+  const prompt = finishPrompt('Natural Walnut', 'Replace my current table, keep my chairs');
+  assert.match(prompt, /studio backdrop/i);
+  assert.match(prompt, /open trestle/i);
+  assert.match(prompt, /between table legs/i);
+  assert.match(prompt, /floor, rug, baseboard/i);
+  assert.match(prompt, /unobstructed/i);
+  assert.match(prompt, /authentic joinery/i);
+  assert.match(prompt, /no solid infill panels/i);
+  assert.match(prompt, /no dark backdrop rectangles/i);
+  assert.match(prompt, /no detached or floating wooden blocks/i);
+  assert.match(prompt, /ONLY the dining table/i);
+  assert.match(prompt, /Do not bring in extra chairs/i);
+  assert.match(prompt, /Finish the table in Natural Walnut/);
+  assert.equal(/[\u2013\u2014]/.test(prompt), false);
+
+  const shown = finishPrompt("Keep table's shown wood & stain", '');
+  assert.match(shown, /Keep the wood species, grain, and stain finish shown on the table in the second image/);
+  assert.match(shown, /open trestle/i);
+  assert.equal(/Finish the table in Keep table/.test(shown), false);
 });
 
 test('the xAI payload puts the room in IMAGE_0 and the table in IMAGE_1', () => {
@@ -103,6 +128,7 @@ test('editRoomImage posts OpenAI multipart image[] with the room first and the t
   assert.equal(posted.body.get('model'), DEFAULT_OPENAI_MODEL);
   assert.equal(DEFAULT_OPENAI_MODEL, 'gpt-image-2.6-sunburst');
   assert.equal(posted.body.get('output_format'), 'jpeg');
+  assert.equal(posted.body.get('quality'), 'high');
   assert.equal(posted.body.get('input_fidelity'), null);
   assert.match(posted.body.get('prompt'), /first image/i);
   assert.match(posted.body.get('prompt'), /second image/i);
@@ -130,6 +156,55 @@ test('input_fidelity is high only for gpt-image-1 and gpt-image-1.5', async () =
   });
   assert.equal(form.get('model'), 'gpt-image-1.5');
   assert.equal(form.get('input_fidelity'), 'high');
+});
+
+test('buildOpenAIForm sends quality high, fidelity on gpt-image-1.5, and omits fidelity on sunburst', () => {
+  assert.equal(DEFAULT_OPENAI_QUALITY, 'high');
+  assert.equal(PROVIDER_TIMEOUT_MS, 55_000);
+
+  const sunburst = buildOpenAIForm({
+    model: 'gpt-image-2.6-sunburst',
+    prompt: 'Place the table.',
+    roomDataUrl: ROOM,
+    tableDataUrl: TABLE,
+  });
+  assert.equal(sunburst.get('quality'), 'high');
+  assert.equal(sunburst.get('input_fidelity'), null);
+
+  const image15 = buildOpenAIForm({
+    model: 'gpt-image-1.5',
+    prompt: 'Place the table.',
+    roomDataUrl: ROOM,
+    tableDataUrl: TABLE,
+  });
+  assert.equal(image15.get('quality'), 'high');
+  assert.equal(image15.get('input_fidelity'), 'high');
+
+  const image25 = buildOpenAIForm({
+    model: 'gpt-image-2.5-preview',
+    prompt: 'Place the table.',
+    roomDataUrl: ROOM,
+    tableDataUrl: TABLE,
+  });
+  assert.equal(image25.get('input_fidelity'), null);
+
+  const qualityOverride = buildOpenAIForm({
+    model: 'gpt-image-2.6-sunburst',
+    prompt: 'Place the table.',
+    roomDataUrl: ROOM,
+    tableDataUrl: TABLE,
+    env: { OPENAI_IMAGE_QUALITY: 'medium' },
+  });
+  assert.equal(qualityOverride.get('quality'), 'medium');
+
+  const fidelityOverride = buildOpenAIForm({
+    model: 'gpt-image-2.6-sunburst',
+    prompt: 'Place the table.',
+    roomDataUrl: ROOM,
+    tableDataUrl: TABLE,
+    env: { OPENAI_INPUT_FIDELITY: 'high' },
+  });
+  assert.equal(fidelityOverride.get('input_fidelity'), 'high');
 });
 
 test('input_fidelity is omitted when the OpenAI model is not gpt-image-1', async () => {

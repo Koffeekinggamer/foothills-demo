@@ -2,10 +2,11 @@
 
 export const DEFAULT_OPENAI_BASE = 'https://api.openai.com';
 export const DEFAULT_OPENAI_MODEL = 'gpt-image-2.6-sunburst';
+export const DEFAULT_OPENAI_QUALITY = 'high';
 export const KEEP_SHOWN_FINISH = "Keep table's shown wood & stain";
 export const DEFAULT_XAI_BASE = 'https://api.x.ai';
 export const DEFAULT_XAI_MODEL = 'grok-imagine-image-2.0';
-export const PROVIDER_TIMEOUT_MS = 45_000;
+export const PROVIDER_TIMEOUT_MS = 55_000;
 
 const MISSING_KEY = 'Room previews are not available yet. Please call (864) 457-2400.';
 const UPSTREAM = 'We could not generate that preview. Please try again, or call (864) 457-2400.';
@@ -29,6 +30,7 @@ export function finishPrompt(finishLabel, note, options = {}) {
   const finish = String(finishLabel || '').trim() || 'the wood and stain shown';
   const extra = String(note || '').trim();
   const provider = options.provider === 'xai' ? 'xai' : 'openai';
+  const catalogPhoto = provider === 'xai' ? '<IMAGE_1>' : 'the second image';
   const lines = provider === 'xai'
     ? [
       'Place the solid hardwood dining table from <IMAGE_1> into the dining room shown in <IMAGE_0>.',
@@ -39,6 +41,8 @@ export function finishPrompt(finishLabel, note, options = {}) {
       'Place the solid hardwood dining table from the second image into the dining room shown in the first image.',
       'Keep the exact table shape, legs or base, and proportions from the second image.',
     ];
+  lines.push(`Completely remove and strip all studio backdrop, shadows, and background color from the catalog photo in ${catalogPhoto}, especially inside every open space, cutout, open trestle frame, between table legs, and around pedestals and stretchers, so the customer's actual floor, rug, baseboard, and background room show cleanly and unobstructed through every opening.`);
+  lines.push(`Preserve the exact solid-hardwood structural geometry and authentic joinery of the table base, trestle end frames, legs, pedestals, and stretchers from the catalog photo in ${catalogPhoto}, with no solid infill panels, no dark backdrop rectangles trapped inside open frames, and no detached or floating wooden blocks.`);
   if (finish === KEEP_SHOWN_FINISH || finish === 'the wood and stain shown') {
     lines.push(provider === 'xai'
       ? 'Keep the wood species, grain, and stain finish shown on the table in <IMAGE_1>.'
@@ -123,7 +127,21 @@ function wantsInputFidelity(model) {
   return model === 'gpt-image-1' || model === 'gpt-image-1.5';
 }
 
-export function buildOpenAIForm({ model, prompt, roomDataUrl, tableDataUrl }) {
+function resolveOpenAIQuality(quality, env) {
+  const requested = String(quality || '').trim();
+  if (requested) return requested;
+  const fromEnv = String(env?.OPENAI_IMAGE_QUALITY || '').trim();
+  return fromEnv || DEFAULT_OPENAI_QUALITY;
+}
+
+function resolveInputFidelity(model, env) {
+  const override = String(env?.OPENAI_INPUT_FIDELITY || '').trim();
+  if (override) return override;
+  if (wantsInputFidelity(String(model || ''))) return 'high';
+  return '';
+}
+
+export function buildOpenAIForm({ model, prompt, roomDataUrl, tableDataUrl, quality, env } = {}) {
   const room = blobFromDataUrl(roomDataUrl);
   const table = blobFromDataUrl(tableDataUrl);
   if (!room || !table) return null;
@@ -133,7 +151,9 @@ export function buildOpenAIForm({ model, prompt, roomDataUrl, tableDataUrl }) {
   form.append('image[]', table.blob, `table.${extFor(table.mime)}`);
   form.append('prompt', prompt);
   form.append('output_format', 'jpeg');
-  if (wantsInputFidelity(String(model || ''))) form.append('input_fidelity', 'high');
+  form.append('quality', resolveOpenAIQuality(quality, env));
+  const fidelity = resolveInputFidelity(model, env);
+  if (fidelity) form.append('input_fidelity', fidelity);
   return form;
 }
 
@@ -211,13 +231,16 @@ export async function editRoomImage(env, input) {
     const key = String(env?.OPENAI_API_KEY || '').trim();
     if (!key) return { ok: false, status: 503, code: 'not_configured', error: MISSING_KEY };
     const base = String(env.OPENAI_API_BASE || DEFAULT_OPENAI_BASE).replace(/\/+$/, '');
-    const model = String(env.OPENAI_IMAGE_MODEL || DEFAULT_OPENAI_MODEL).trim() || DEFAULT_OPENAI_MODEL;
+    const model = String(input.model || env.OPENAI_IMAGE_MODEL || DEFAULT_OPENAI_MODEL).trim() || DEFAULT_OPENAI_MODEL;
+    const quality = resolveOpenAIQuality(input.quality, env);
     const prompt = finishPrompt(input.finishLabel, input.note, { provider: 'openai' });
     const form = buildOpenAIForm({
       model,
       prompt,
       roomDataUrl: input.roomDataUrl,
       tableDataUrl: input.tableDataUrl,
+      quality,
+      env,
     });
     if (!form) return { ok: false, status: 502, code: 'invalid_response', error: UPSTREAM };
     const result = await postEdit(fetchImpl, `${base}/v1/images/edits`, {
@@ -225,13 +248,14 @@ export async function editRoomImage(env, input) {
       headers: { Authorization: `Bearer ${key}` },
       body: form,
     }, timeoutMs, { provider: 'openai', model });
-    return result.ok ? { ...result, prompt } : result;
+    return result.ok ? { ...result, prompt, model, quality } : result;
   }
 
   const key = String(env?.XAI_API_KEY || '').trim();
   if (!key) return { ok: false, status: 503, code: 'not_configured', error: MISSING_KEY };
   const base = String(env.XAI_API_BASE || DEFAULT_XAI_BASE).replace(/\/+$/, '');
   const model = String(env.XAI_IMAGE_MODEL || DEFAULT_XAI_MODEL).trim() || DEFAULT_XAI_MODEL;
+  const quality = resolveOpenAIQuality(input.quality, env);
   const prompt = finishPrompt(input.finishLabel, input.note, { provider: 'xai' });
   const payload = buildEditPayload({
     model,
@@ -247,5 +271,5 @@ export async function editRoomImage(env, input) {
     },
     body: JSON.stringify(payload),
   }, timeoutMs, { provider: 'xai', model });
-  return result.ok ? { ...result, prompt, payload } : result;
+  return result.ok ? { ...result, prompt, payload, model, quality } : result;
 }
