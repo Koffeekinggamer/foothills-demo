@@ -539,6 +539,12 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
 .viz-step__kicker { font-size: var(--fs-xs); letter-spacing: var(--ls-eyebrow); text-transform: uppercase; color: var(--text-muted); margin-bottom: var(--sp-3); }
 .viz-step .h3 { margin-bottom: var(--sp-3); }
 .viz-drop { margin-top: var(--sp-5); min-height: 12rem; }
+.viz-photo-actions { margin-top: var(--sp-4); }
+.viz-camera { position: fixed; inset: 0; z-index: var(--z-sheet); display: grid; place-items: center; padding: var(--sp-4); background: var(--c-scrim); }
+.viz-camera[hidden] { display: none; }
+.viz-camera__panel { width: min(100%, 36rem); background: var(--c-paper); border: 1px solid var(--c-line); padding: var(--sp-5); }
+.viz-camera__video, .viz-camera__shot { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; background: var(--c-linen); margin: var(--sp-4) 0; }
+.viz-camera__shot[hidden], .viz-camera__video[hidden] { display: none; }
 .viz-thumb { display: grid; gap: var(--sp-4); justify-items: start; width: 100%; }
 .viz-thumb[hidden] { display: none; }
 .viz-thumb img { width: min(100%, 28rem); height: auto; aspect-ratio: 4 / 3; object-fit: cover; background: var(--c-linen); border: 1px solid var(--c-line); }

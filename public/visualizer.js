@@ -18,6 +18,19 @@
   var abort = null;
 
   var fileInput = root.querySelector("#viz-photo");
+  var cameraFile = root.querySelector("#viz-camera-capture");
+  var takeBtn = root.querySelector("[data-viz-take]");
+  var uploadBtn = root.querySelector("[data-viz-upload]");
+  var cameraNote = root.querySelector("[data-viz-camera-note]");
+  var cameraModal = root.querySelector("[data-viz-camera]");
+  var cameraVideo = root.querySelector("[data-viz-camera-video]");
+  var cameraShot = root.querySelector("[data-viz-camera-shot]");
+  var cameraShutter = root.querySelector("[data-viz-camera-shutter]");
+  var cameraRetake = root.querySelector("[data-viz-camera-retake]");
+  var cameraUse = root.querySelector("[data-viz-camera-use]");
+  var cameraClose = root.querySelector("[data-viz-camera-close]");
+  var cameraStream = null;
+  var cameraBlob = null;
   var drop = root.querySelector("[data-viz-drop]");
   var idle = root.querySelector("[data-viz-idle]");
   var thumb = root.querySelector("[data-viz-thumb]");
@@ -116,7 +129,7 @@
   function compress(file) {
     return new Promise(function (resolve, reject) {
       var type = String(file.type || "").toLowerCase();
-      if (["image/jpeg", "image/png", "image/webp"].indexOf(type) === -1) {
+      if (type && type.indexOf("image/") !== 0) {
         reject(new Error("type"));
         return;
       }
@@ -202,11 +215,161 @@
     }
   }
 
+  function setCameraNote(msg) {
+    if (!cameraNote) return;
+    cameraNote.hidden = !msg;
+    cameraNote.textContent = msg || "";
+  }
+
+  function prefersNativeCapture() {
+    try {
+      if (window.matchMedia("(pointer: coarse)").matches) return true;
+    } catch (e) {}
+    var ua = navigator.userAgent || "";
+    return (navigator.maxTouchPoints || 0) > 0 && /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+  }
+
+  function stopCameraStream() {
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(function (track) { track.stop(); });
+      cameraStream = null;
+    }
+    if (cameraVideo) cameraVideo.srcObject = null;
+  }
+
+  function closeCameraModal() {
+    stopCameraStream();
+    cameraBlob = null;
+    if (cameraShot) {
+      cameraShot.hidden = true;
+      cameraShot.removeAttribute("src");
+    }
+    if (cameraVideo) cameraVideo.hidden = false;
+    if (cameraShutter) cameraShutter.hidden = false;
+    if (cameraRetake) cameraRetake.hidden = true;
+    if (cameraUse) cameraUse.hidden = true;
+    if (cameraModal) cameraModal.hidden = true;
+    if (takeBtn) takeBtn.focus();
+  }
+
+  function showCapturedShot(dataUrl) {
+    if (cameraVideo) cameraVideo.hidden = true;
+    if (cameraShot) {
+      cameraShot.src = dataUrl;
+      cameraShot.hidden = false;
+    }
+    if (cameraShutter) cameraShutter.hidden = true;
+    if (cameraRetake) cameraRetake.hidden = false;
+    if (cameraUse) cameraUse.hidden = false;
+  }
+
+  async function openDesktopCamera() {
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
+      setCameraNote("The camera is not available in this browser. Choose a photo from your files instead.");
+      if (fileInput) fileInput.click();
+      return;
+    }
+    try {
+      cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      if (cameraVideo) {
+        cameraVideo.srcObject = cameraStream;
+        cameraVideo.hidden = false;
+      }
+      if (cameraShot) cameraShot.hidden = true;
+      if (cameraShutter) cameraShutter.hidden = false;
+      if (cameraRetake) cameraRetake.hidden = true;
+      if (cameraUse) cameraUse.hidden = true;
+      if (cameraModal) cameraModal.hidden = false;
+      if (cameraShutter) cameraShutter.focus();
+    } catch (err) {
+      stopCameraStream();
+      setCameraNote("The camera could not start. Choose a photo from your files instead.");
+      if (fileInput) fileInput.click();
+    }
+  }
+
   if (fileInput) {
     fileInput.addEventListener("change", function () {
       if (fileInput.files && fileInput.files[0]) takeFile(fileInput.files[0]);
     });
   }
+  if (cameraFile) {
+    cameraFile.addEventListener("change", function () {
+      if (cameraFile.files && cameraFile.files[0]) takeFile(cameraFile.files[0]);
+    });
+  }
+  if (uploadBtn && fileInput) {
+    uploadBtn.addEventListener("click", function () { fileInput.click(); });
+  }
+  if (takeBtn) {
+    takeBtn.addEventListener("click", function () {
+      setCameraNote("");
+      if (prefersNativeCapture() && cameraFile) cameraFile.click();
+      else openDesktopCamera();
+    });
+  }
+  if (cameraShutter) {
+    cameraShutter.addEventListener("click", function () {
+      if (!cameraVideo || !cameraVideo.videoWidth) return;
+      var shot = document.createElement("canvas");
+      shot.width = cameraVideo.videoWidth;
+      shot.height = cameraVideo.videoHeight;
+      shot.getContext("2d").drawImage(cameraVideo, 0, 0);
+      shot.toBlob(function (blob) {
+        if (!blob) return;
+        cameraBlob = blob;
+        showCapturedShot(URL.createObjectURL(blob));
+      }, "image/jpeg", 0.92);
+    });
+  }
+  if (cameraRetake) {
+    cameraRetake.addEventListener("click", function () {
+      cameraBlob = null;
+      if (cameraShot) {
+        cameraShot.hidden = true;
+        cameraShot.removeAttribute("src");
+      }
+      if (cameraVideo) cameraVideo.hidden = false;
+      if (cameraShutter) cameraShutter.hidden = false;
+      cameraRetake.hidden = true;
+      if (cameraUse) cameraUse.hidden = true;
+      if (cameraShutter) cameraShutter.focus();
+    });
+  }
+  if (cameraUse) {
+    cameraUse.addEventListener("click", function () {
+      var blob = cameraBlob;
+      closeCameraModal();
+      if (blob) takeFile(blob);
+    });
+  }
+  if (cameraClose) cameraClose.addEventListener("click", closeCameraModal);
+  if (cameraModal) {
+    cameraModal.addEventListener("click", function (e) {
+      if (e.target === cameraModal) closeCameraModal();
+    });
+  }
+  document.addEventListener("keydown", function (e) {
+    if (!cameraModal || cameraModal.hidden) return;
+    if (e.key === "Escape") {
+      closeCameraModal();
+      return;
+    }
+    if (e.key !== "Tab") return;
+    var focusable = Array.prototype.slice.call(cameraModal.querySelectorAll("button")).filter(function (btn) {
+      return !btn.hidden;
+    });
+    if (!focusable.length) return;
+    var first = focusable[0];
+    var last = focusable[focusable.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  });
   if (drop) {
     ["dragenter", "dragover"].forEach(function (name) {
       drop.addEventListener(name, function (e) { e.preventDefault(); drop.classList.add("is-drag"); });

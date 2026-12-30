@@ -68,9 +68,13 @@ Set these on the Cloudflare Pages project (runtime env, not `PUBLIC_` build vars
 | `LEAD_TO_EMAIL` | No | Inbox for leads. Defaults to `travis@foothillsamish.com` |
 | `OMNISEND_API_KEY` | Yes, for newsletter | Omnisend API key. Brand id is already `65283f058530cf73f8d2ec72` |
 | `TURNSTILE_SECRET_KEY` | No | Runtime secret. When set, a post without a valid Turnstile token is rejected before any email is sent. When unset, verification is skipped and the lead email still sends. |
-| `XAI_API_KEY` | Yes, for room previews | xAI image edit key for `/api/visualize`. Preview hosts without it return a 503 message. |
+| `OPENAI_API_KEY` | Yes, for room previews | Primary image edit key for `/api/visualize`. Preview hosts without a configured image key return a 503 message. |
+| `OPENAI_IMAGE_MODEL` | No | Defaults to `gpt-image-1`. |
+| `OPENAI_API_BASE` | No | Defaults to `https://api.openai.com`. |
+| `XAI_API_KEY` | No | Optional fallback when `OPENAI_API_KEY` is unset, or when `VISUALIZER_PROVIDER=xai`. |
 | `XAI_IMAGE_MODEL` | No | Defaults to `grok-imagine-image-2.0`. |
 | `XAI_API_BASE` | No | Defaults to `https://api.x.ai`. |
+| `VISUALIZER_PROVIDER` | No | `openai` or `xai`. Defaults to OpenAI when `OPENAI_API_KEY` is set. |
 | `VISUALIZER_KV` | No | Optional KV binding. Caps each IP at 5 renders per UTC day. When unbound, the cap is skipped. |
 
 `PUBLIC_TURNSTILE_SITE_KEY` is a build variable. Set it on production and preview. Create the widget in Managed mode. Each lead form (contact, product inquiry, footer signup, reviews, and the room visualizer) renders that widget only when the sitekey is present at build time. A build without it leaves the forms as they are and does not show an empty widget.

@@ -47,6 +47,11 @@ test('source pages link See It in My Space from home, nav, and dining table prod
   assert.match(base, /\/see-it-in-my-space/);
   assert.match(customize, /See It in My Space/);
   assert.match(page, /Add your room photo/);
+  assert.match(page, /Take a photo/);
+  assert.match(page, /Upload a photo/);
+  assert.match(page, /capture="environment"/);
+  assert.match(page, /role="dialog"/);
+  assert.match(page, /aria-modal="true"/);
   assert.match(page, /Generate room preview/);
   const finishes = read('src/data/visualizer.mjs');
   assert.match(finishes, /Natural Walnut/);
@@ -64,7 +69,14 @@ test('built visualizer and dining table pages keep the entry points, with no das
   const home = readFileSync(distFile('index.html'), 'utf8');
   assert.match(viz, /See it in my space/i);
   assert.match(viz, /Generate room preview/);
+  assert.match(viz, /Take a photo/);
+  assert.match(viz, /Upload a photo/);
   assert.match(viz, /accept="image\/jpeg,image\/png,image\/webp"/);
+  assert.match(viz, /accept="image\/\*"/);
+  assert.match(viz, /capture="environment"/);
+  assert.match(viz, /role="dialog"/);
+  assert.match(viz, /aria-modal="true"/);
+  assert.match(viz, /data-viz-camera/);
   assert.match(viz, /data-viz-catalog/);
   assert.match(viz, new RegExp(OTHER));
   assert.match(pdp, /See It in My Space/);
@@ -88,6 +100,31 @@ test('Playwright: product query, overflow, and nav stay intact at 360, 390, 1280
       await page.goto(`${server.origin}/see-it-in-my-space?product=${OTHER}`, { waitUntil: 'load' });
       const title = await page.locator('[data-viz-title]').textContent();
       assert.match(title || '', /Xavier/i);
+      assert.equal(await page.getByRole('button', { name: 'Take a photo' }).count(), 1);
+      assert.equal(await page.getByRole('button', { name: 'Upload a photo' }).count(), 1);
+      const takeBox = await page.getByRole('button', { name: 'Take a photo' }).boundingBox();
+      const uploadBox = await page.getByRole('button', { name: 'Upload a photo' }).boundingBox();
+      assert.ok(takeBox && takeBox.height >= 44, `Take a photo height at ${width}`);
+      assert.ok(uploadBox && uploadBox.height >= 44, `Upload a photo height at ${width}`);
+      const dialog = page.locator('[data-viz-camera]');
+      assert.equal(await dialog.getAttribute('role'), 'dialog');
+      assert.equal(await dialog.getAttribute('aria-modal'), 'true');
+      assert.equal(await dialog.isHidden(), true);
+      if (width === 1280) {
+        await page.getByRole('button', { name: 'Take a photo' }).click();
+        await Promise.race([
+          dialog.waitFor({ state: 'visible', timeout: 4000 }).catch(() => null),
+          page.locator('[data-viz-camera-note]').waitFor({ state: 'visible', timeout: 4000 }).catch(() => null),
+        ]);
+        const opened = await dialog.isVisible();
+        const note = await page.locator('[data-viz-camera-note]').textContent();
+        assert.ok(opened || /camera/i.test(note || ''), 'desktop Take a photo opens the camera or falls back');
+        if (opened) {
+          assert.equal(await page.getByRole('button', { name: 'Capture' }).count(), 1);
+          await page.keyboard.press('Escape');
+          assert.equal(await dialog.isHidden(), true);
+        }
+      }
       const selectedSrc = await page.locator('[data-viz-selected] img').evaluate((img) => `${img.getAttribute('src') || ''} ${img.getAttribute('srcset') || ''}`);
       assert.match(selectedSrc, /xavier-trestle-table/);
       assert.equal(selectedSrc.includes('almanzo-amish-extendable-top-reclaimed-wood-dining-table'), false);

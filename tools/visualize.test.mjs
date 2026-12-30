@@ -44,6 +44,19 @@ async function postVisualize(fields, env, { ip = '203.0.113.9', siteverify } = {
         headers: { 'content-type': 'image/webp' },
       });
     }
+    if (href === 'https://api.openai.com/v1/images/edits') {
+      const form = init.body;
+      assert.equal(form.get('model'), 'gpt-image-1');
+      assert.equal(form.get('output_format'), 'jpeg');
+      assert.equal(form.getAll('image[]').length, 2);
+      assert.match(form.get('prompt'), /first image/i);
+      assert.match(form.get('prompt'), /second image/i);
+      assert.match(form.get('prompt'), /ONLY the dining table/i);
+      return new Response(JSON.stringify({ data: [{ b64_json: JPEG_B64 }] }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
     if (href === 'https://api.x.ai/v1/images/edits') {
       const payload = JSON.parse(init.body);
       assert.equal(payload.images.length, 2);
@@ -77,13 +90,13 @@ async function postVisualize(fields, env, { ip = '203.0.113.9', siteverify } = {
   }
 }
 
-const ENV = { XAI_API_KEY: 'test-xai' };
+const ENV = { OPENAI_API_KEY: 'test-openai' };
 
 test('Turnstile is enforced when the secret is set', async () => {
   const missing = await postVisualize(body(), { ...ENV, TURNSTILE_SECRET_KEY: 'secret' });
   assert.equal(missing.status, 400);
   assert.equal(missing.payload.error, VERIFY_ERROR);
-  assert.equal(missing.calls.includes('https://api.x.ai/v1/images/edits'), false);
+  assert.equal(missing.calls.includes('https://api.openai.com/v1/images/edits'), false);
 
   const rejected = await postVisualize(body({ 'cf-turnstile-response': 'bad' }), {
     ...ENV,
@@ -108,7 +121,7 @@ test('a valid request returns a rendered JPEG', async () => {
 test('a filled honeypot is rejected before the image API', async () => {
   const trapped = await postVisualize(body({ company_website: 'https://spam.example' }), ENV);
   assert.equal(trapped.status, 400);
-  assert.equal(trapped.calls.includes('https://api.x.ai/v1/images/edits'), false);
+  assert.equal(trapped.calls.includes('https://api.openai.com/v1/images/edits'), false);
 });
 
 test('GIF photos, oversized photos, unknown handles, and free URLs are rejected', async () => {
@@ -162,9 +175,17 @@ test('an unbound VISUALIZER_KV skips the daily cap', async () => {
   }
 });
 
-test('a missing XAI_API_KEY returns 503 after validation', async () => {
+test('a missing image API key returns 503 after validation', async () => {
   const { status, payload } = await postVisualize(body(), {});
   assert.equal(status, 503);
   assert.equal(payload.ok, false);
   assert.match(payload.error, /not available yet/);
+});
+
+test('xAI is used only when OpenAI is not configured', async () => {
+  const { status, payload, calls } = await postVisualize(body(), { XAI_API_KEY: 'test-xai' });
+  assert.equal(status, 200);
+  assert.equal(payload.ok, true);
+  assert.equal(calls.includes('https://api.x.ai/v1/images/edits'), true);
+  assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
 });

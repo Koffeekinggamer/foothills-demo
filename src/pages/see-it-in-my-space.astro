@@ -49,14 +49,20 @@ const description = 'Upload a dining room photo and preview a Foothills table in
         <div class="dropzone viz-drop" data-viz-drop>
           <input class="dropzone__input" id="viz-photo" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Room photo" aria-describedby="viz-photo-hint" />
           <div class="dropzone__idle" data-viz-idle>
-            <span class="dropzone__title">Drop a room photo, or tap to upload</span>
-            <span class="dropzone__size" id="viz-photo-hint">JPEG, PNG, or WebP. On a phone you can take a new photo.</span>
+            <span class="dropzone__title">Drop a room photo, or choose a file</span>
+            <span class="dropzone__size" id="viz-photo-hint">JPEG, PNG, or WebP. Phone photos are fine.</span>
           </div>
           <div class="viz-thumb" data-viz-thumb hidden>
             <img data-viz-thumb-img alt="Your dining room photo" width="320" height="240" />
             <button class="btn btn--secondary" type="button" data-viz-change>Change photo</button>
           </div>
         </div>
+        <div class="btn-row viz-photo-actions">
+          <button class="btn" type="button" data-viz-take>Take a photo</button>
+          <button class="btn btn--secondary" type="button" data-viz-upload>Upload a photo</button>
+        </div>
+        <input class="sr-only" id="viz-camera-capture" type="file" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true" />
+        <p class="viz-status" data-viz-camera-note role="status" aria-live="polite" hidden></p>
         <p class="field__error" data-viz-photo-error hidden>Add a JPEG, PNG, or WebP photo of your room.</p>
       </li>
 
@@ -149,6 +155,20 @@ const description = 'Upload a dining room photo and preview a Foothills table in
         </div>
       </li>
     </ol>
+  </div>
+  <div class="viz-camera" data-viz-camera hidden role="dialog" aria-modal="true" aria-labelledby="viz-camera-title">
+    <div class="viz-camera__panel">
+      <h2 class="h3" id="viz-camera-title">Take a photo</h2>
+      <p class="muted">Use the rear camera if you can, then capture the dining area.</p>
+      <video class="viz-camera__video" data-viz-camera-video autoplay playsinline muted></video>
+      <img class="viz-camera__shot" data-viz-camera-shot alt="Captured dining room photo" width="1280" height="960" hidden />
+      <div class="btn-row">
+        <button class="btn" type="button" data-viz-camera-shutter>Capture</button>
+        <button class="btn btn--secondary" type="button" data-viz-camera-retake hidden>Retake</button>
+        <button class="btn" type="button" data-viz-camera-use hidden>Use photo</button>
+        <button class="btn btn--secondary" type="button" data-viz-camera-close>Close</button>
+      </div>
+    </div>
   </div>
   <script type="application/json" data-viz-catalog set:html={JSON.stringify(catalog).replace(/</g, '\\u003c')} />
 </section>
