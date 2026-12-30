@@ -547,7 +547,7 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
 .viz-camera__shot[hidden], .viz-camera__video[hidden] { display: none; }
 .viz-thumb { display: grid; gap: var(--sp-4); justify-items: start; width: 100%; }
 .viz-thumb[hidden] { display: none; }
-.viz-thumb img { width: min(100%, 28rem); height: auto; aspect-ratio: 4 / 3; object-fit: cover; background: var(--c-linen); border: 1px solid var(--c-line); }
+.viz-thumb img { width: 100%; height: auto; max-height: 22rem; object-fit: contain; background: var(--c-linen); border: 1px solid var(--c-line); }
 .viz-selected { display: flex; gap: var(--sp-4); align-items: center; margin: var(--sp-5) 0; padding: var(--sp-3); background: var(--c-linen); }
 .viz-selected img { width: 7.5rem; height: 5.5rem; object-fit: contain; background: var(--c-paper); flex: none; }
 .viz-selected__title { font-family: var(--font-serif); font-size: var(--fs-h4); margin-bottom: var(--sp-2); }
@@ -586,6 +586,16 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
 .viz-unlock[hidden], .viz-preview[hidden], .viz-lead[hidden] { display: none; }
 .viz-unlock img { width: 100%; height: auto; border: 1px solid var(--c-line); background: var(--c-linen); }
 .feat-links { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); align-items: center; }
+@media (max-width: 767px) {
+  .viz-step { padding: var(--sp-4); }
+  .viz-selected { flex-direction: column; align-items: stretch; }
+  .viz-selected img { width: 100%; height: auto; max-height: 10rem; }
+  .viz-selected__title { line-height: 1.3; }
+  .viz-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
+  .viz-pick { flex: none; min-width: 0; }
+  .viz-pick img { height: auto; aspect-ratio: 4 / 3; object-fit: contain; }
+  .viz-pick span { font-size: var(--fs-small); line-height: 1.35; }
+}
 @media (min-width: 1024px) {
   .viz-picker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; }
   .viz-pick { flex: none; }

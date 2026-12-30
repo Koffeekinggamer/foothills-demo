@@ -50,11 +50,13 @@ async function fetchTableImage(request, env, table) {
   const url = new URL(path, origin);
   if (url.origin !== origin) return { error: IMAGE_FETCH_ERROR };
   try {
+    const accept = { Accept: 'image/webp,image/jpeg,image/png' };
     const assetRes = env?.ASSETS && typeof env.ASSETS.fetch === 'function'
-      ? await env.ASSETS.fetch(new Request(url))
-      : await fetch(url, { redirect: 'manual' });
+      ? await env.ASSETS.fetch(new Request(url, { headers: accept }))
+      : await fetch(url, { redirect: 'manual', headers: accept });
     if (!assetRes.ok) return { error: IMAGE_FETCH_ERROR };
-    const type = String(assetRes.headers.get('content-type') || 'image/webp').split(';')[0].trim() || 'image/webp';
+    const type = String(assetRes.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    if (type !== 'image/jpeg' && type !== 'image/png' && type !== 'image/webp') return { error: IMAGE_FETCH_ERROR };
     const bytes = new Uint8Array(await assetRes.arrayBuffer());
     if (!bytes.length || bytes.length > 4 * 1024 * 1024) return { error: IMAGE_FETCH_ERROR };
     return { type, bytes };
@@ -101,7 +103,12 @@ export async function handleVisualize(context) {
     finishLabel: finish,
     note: noted.note,
   });
-  if (!rendered.ok) return json({ ok: false, error: rendered.error, code: rendered.code }, rendered.status);
+  if (!rendered.ok) {
+    const payload = { ok: false, error: rendered.error, code: rendered.code };
+    const production = String(env?.PUBLIC_SITE_MODE || '').trim().toLowerCase() === 'production';
+    if (!production && rendered.debug) payload.debug = rendered.debug;
+    return json(payload, rendered.status);
+  }
 
   return json({
     ok: true,

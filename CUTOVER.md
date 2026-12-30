@@ -69,7 +69,7 @@ Set these on the Cloudflare Pages project (runtime env, not `PUBLIC_` build vars
 | `OMNISEND_API_KEY` | Yes, for newsletter | Omnisend API key. Brand id is already `65283f058530cf73f8d2ec72` |
 | `TURNSTILE_SECRET_KEY` | No | Runtime secret. When set, a post without a valid Turnstile token is rejected before any email is sent. When unset, verification is skipped and the lead email still sends. |
 | `OPENAI_API_KEY` | Yes, for room previews | Primary image edit key for `/api/visualize`. Preview hosts without a configured image key return a 503 message. |
-| `OPENAI_IMAGE_MODEL` | No | Defaults to `gpt-image-1`. |
+| `OPENAI_IMAGE_MODEL` | No | Defaults to `gpt-image-2.6-sunburst`. `gpt-image-1` was shut down on October 23, 2026. |
 | `OPENAI_API_BASE` | No | Defaults to `https://api.openai.com`. |
 | `XAI_API_KEY` | No | Optional fallback when `OPENAI_API_KEY` is unset, or when `VISUALIZER_PROVIDER=xai`. |
 | `XAI_IMAGE_MODEL` | No | Defaults to `grok-imagine-image-2.0`. |

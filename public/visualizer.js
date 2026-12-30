@@ -75,7 +75,7 @@
 
   function currentFinish() {
     var picked = root.querySelector('input[name="finish"]:checked');
-    return picked ? picked.value : "natural-walnut";
+    return picked ? picked.value : "as-shown";
   }
 
   function turnstileToken(scope) {
@@ -208,6 +208,8 @@
       thumb.hidden = false;
       idle.hidden = true;
       drop.classList.add("has-file");
+      setCameraNote("");
+      showPhotoError("");
       setStep(2);
     } catch (err) {
       photo = null;

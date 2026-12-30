@@ -1,6 +1,7 @@
 import { DINING_TABLE_HANDLES } from './featured-dining.mjs';
 
 export const WOOD_FINISHES = [
+  { id: 'as-shown', label: "Keep table's shown wood & stain" },
   { id: 'natural-walnut', label: 'Natural Walnut' },
   { id: 'quarter-sawn-white-oak', label: 'Quarter-Sawn White Oak' },
   { id: 'brown-maple', label: 'Brown Maple' },

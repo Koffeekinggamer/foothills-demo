@@ -1,7 +1,8 @@
 /** Swappable image edit adapter. OpenAI is the default. xAI is the fallback. */
 
 export const DEFAULT_OPENAI_BASE = 'https://api.openai.com';
-export const DEFAULT_OPENAI_MODEL = 'gpt-image-1';
+export const DEFAULT_OPENAI_MODEL = 'gpt-image-2.6-sunburst';
+export const KEEP_SHOWN_FINISH = "Keep table's shown wood & stain";
 export const DEFAULT_XAI_BASE = 'https://api.x.ai';
 export const DEFAULT_XAI_MODEL = 'grok-imagine-image-2.0';
 export const PROVIDER_TIMEOUT_MS = 45_000;
@@ -38,7 +39,13 @@ export function finishPrompt(finishLabel, note, options = {}) {
       'Place the solid hardwood dining table from the second image into the dining room shown in the first image.',
       'Keep the exact table shape, legs or base, and proportions from the second image.',
     ];
-  lines.push(`Finish the table in ${finish}.`);
+  if (finish === KEEP_SHOWN_FINISH || finish === 'the wood and stain shown') {
+    lines.push(provider === 'xai'
+      ? 'Keep the wood species, grain, and stain finish shown on the table in <IMAGE_1>.'
+      : 'Keep the wood species, grain, and stain finish shown on the table in the second image.');
+  } else {
+    lines.push(`Finish the table in ${finish}.`);
+  }
   lines.push('Match the room lighting, shadows, and floor perspective.');
   lines.push(chairInstruction(extra));
   lines.push('Keep the rest of the room as it is. Do not add extra tables.');
@@ -106,26 +113,27 @@ function extFor(mime) {
   return 'jpg';
 }
 
-function blobFromDataUrl(dataUrl, filename) {
+function blobFromDataUrl(dataUrl) {
   const parsed = parseDataUrl(dataUrl);
   if (!parsed) return null;
-  return new File([parsed.bytes], filename, { type: parsed.mime });
+  return { blob: new Blob([parsed.bytes], { type: parsed.mime }), mime: parsed.mime };
+}
+
+function wantsInputFidelity(model) {
+  return model === 'gpt-image-1' || model === 'gpt-image-1.5';
 }
 
 export function buildOpenAIForm({ model, prompt, roomDataUrl, tableDataUrl }) {
-  const room = blobFromDataUrl(roomDataUrl, 'room.jpg');
-  const tableParsed = parseDataUrl(tableDataUrl);
-  const table = tableParsed
-    ? new File([tableParsed.bytes], `table.${extFor(tableParsed.mime)}`, { type: tableParsed.mime })
-    : null;
+  const room = blobFromDataUrl(roomDataUrl);
+  const table = blobFromDataUrl(tableDataUrl);
   if (!room || !table) return null;
   const form = new FormData();
   form.append('model', model);
-  form.append('image[]', room, 'room.jpg');
-  form.append('image[]', table, table.name);
+  form.append('image[]', room.blob, 'room.jpg');
+  form.append('image[]', table.blob, `table.${extFor(table.mime)}`);
   form.append('prompt', prompt);
   form.append('output_format', 'jpeg');
-  if (String(model || '').startsWith('gpt-image-1')) form.append('input_fidelity', 'high');
+  if (wantsInputFidelity(String(model || ''))) form.append('input_fidelity', 'high');
   return form;
 }
 
@@ -136,12 +144,51 @@ function readB64(payload) {
   return '';
 }
 
-async function postEdit(fetchImpl, url, init, timeoutMs) {
+function clipDebug(value, max = 240) {
+  return String(value || '').replace(/\s+/g, ' ').trim().slice(0, max);
+}
+
+function mapUpstreamCode(status, upstreamCode, upstreamType) {
+  const blob = `${upstreamCode} ${upstreamType}`.toLowerCase();
+  if (status === 403 || /verif|access|permission|organization/.test(blob)) return 'model_access';
+  if (status === 400 || /invalid/.test(blob)) return 'invalid_param';
+  if (status === 429 || /quota|rate_limit/.test(blob)) return 'quota';
+  return 'upstream';
+}
+
+async function readUpstreamError(res) {
+  let payload = null;
+  try { payload = await res.json(); } catch { payload = null; }
+  const err = payload?.error && typeof payload.error === 'object' ? payload.error : {};
+  return {
+    upstreamStatus: res.status,
+    upstreamType: clipDebug(err.type),
+    upstreamCode: clipDebug(err.code),
+    upstreamMessage: clipDebug(err.message || payload?.message || ''),
+  };
+}
+
+async function postEdit(fetchImpl, url, init, timeoutMs, meta) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetchImpl(url, { ...init, signal: controller.signal });
-    if (!res.ok) return { ok: false, status: 502, code: 'upstream', error: UPSTREAM };
+    if (!res.ok) {
+      const upstream = await readUpstreamError(res);
+      const debug = {
+        provider: meta.provider,
+        model: meta.model,
+        ...upstream,
+      };
+      console.error('[visualize]', debug);
+      return {
+        ok: false,
+        status: 502,
+        code: mapUpstreamCode(upstream.upstreamStatus, upstream.upstreamCode, upstream.upstreamType),
+        error: UPSTREAM,
+        debug,
+      };
+    }
     let data;
     try { data = await res.json(); } catch { return { ok: false, status: 502, code: 'invalid_response', error: UPSTREAM }; }
     const b64 = readB64(data);
@@ -177,7 +224,7 @@ export async function editRoomImage(env, input) {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}` },
       body: form,
-    }, timeoutMs);
+    }, timeoutMs, { provider: 'openai', model });
     return result.ok ? { ...result, prompt } : result;
   }
 
@@ -199,6 +246,6 @@ export async function editRoomImage(env, input) {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(payload),
-  }, timeoutMs);
+  }, timeoutMs, { provider: 'xai', model });
   return result.ok ? { ...result, prompt, payload } : result;
 }

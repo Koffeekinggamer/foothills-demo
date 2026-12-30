@@ -54,7 +54,14 @@ test('source pages link See It in My Space from home, nav, and dining table prod
   assert.match(page, /aria-modal="true"/);
   assert.match(page, /Generate room preview/);
   const finishes = read('src/data/visualizer.mjs');
+  assert.match(finishes, /Keep table's shown wood & stain/);
   assert.match(finishes, /Natural Walnut/);
+  const headers = read('public/_headers');
+  assert.match(headers, /camera=\(self\)/);
+  assert.equal(headers.includes('interest-cohort'), false);
+  assert.equal(headers.includes('camera=()'), false);
+  const client = read('public/visualizer.js');
+  assert.match(client, /setCameraNote\(""\)/);
   assert.match(finishes, /Quarter-Sawn White Oak/);
   assert.match(finishes, /Painted \/ Two-Tone/);
   assert.equal(DASH.test(page + home + pdp + finishes), false);
@@ -69,6 +76,7 @@ test('built visualizer and dining table pages keep the entry points, with no das
   const home = readFileSync(distFile('index.html'), 'utf8');
   assert.match(viz, /See it in my space/i);
   assert.match(viz, /Generate room preview/);
+  assert.match(viz, /Keep table(?:'|&#39;)s shown wood &amp; stain|Keep table's shown wood &amp; stain/);
   assert.match(viz, /Take a photo/);
   assert.match(viz, /Upload a photo/);
   assert.match(viz, /accept="image\/jpeg,image\/png,image\/webp"/);
@@ -128,6 +136,24 @@ test('Playwright: product query, overflow, and nav stay intact at 360, 390, 1280
       const selectedSrc = await page.locator('[data-viz-selected] img').evaluate((img) => `${img.getAttribute('src') || ''} ${img.getAttribute('srcset') || ''}`);
       assert.match(selectedSrc, /xavier-trestle-table/);
       assert.equal(selectedSrc.includes('almanzo-amish-extendable-top-reclaimed-wood-dining-table'), false);
+      if (width === 390) {
+        const cardWidths = await page.locator('.viz-pick').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
+        assert.ok(cardWidths.length >= 8, 'featured picker cards');
+        assert.ok(cardWidths.every((cardWidth) => cardWidth >= 130), `390px picker cards too narrow: ${cardWidths.join(',')}`);
+        const titleWidth = await page.locator('[data-viz-title]').evaluate((el) => el.getBoundingClientRect().width);
+        assert.ok(titleWidth >= 240, `390px selected title width ${titleWidth}`);
+        const checked = await page.locator('input[name="finish"]:checked').getAttribute('value');
+        assert.equal(checked, 'as-shown');
+        await page.evaluate(() => {
+          const note = document.querySelector('[data-viz-camera-note]');
+          note.hidden = false;
+          note.textContent = 'The camera could not start. Choose a photo from your files instead.';
+        });
+        const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
+        await page.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+        await page.locator('[data-viz-thumb]').waitFor({ state: 'visible' });
+        assert.equal(await page.locator('[data-viz-camera-note]').isHidden(), true);
+      }
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       assert.ok(overflow <= 1, `visualizer overflow ${overflow} at ${width}`);
       const navWrap = await page.evaluate(() => {

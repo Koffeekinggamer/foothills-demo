@@ -22,6 +22,10 @@ test('the prompt places only the table and keeps catalog chairs out unless the n
   assert.match(quiet, /existing chairs/i);
   assert.equal(/[\u2013\u2014]/.test(quiet), false);
 
+  const shown = finishPrompt("Keep table's shown wood & stain", '');
+  assert.match(shown, /Keep the wood species, grain, and stain finish shown on the table in the second image/);
+  assert.equal(/Finish the table in Keep table/.test(shown), false);
+
   const asked = finishPrompt('Cherry', 'Please add the matching chairs from the catalog photo');
   assert.match(asked, /asks for chairs/i);
   assert.equal(/Do not bring in extra chairs/i.test(asked), false);
@@ -97,8 +101,9 @@ test('editRoomImage posts OpenAI multipart image[] with the room first and the t
   assert.equal(posted.headers.Authorization, 'Bearer test-openai');
   assert.equal(posted.headers['Content-Type'], undefined);
   assert.equal(posted.body.get('model'), DEFAULT_OPENAI_MODEL);
+  assert.equal(DEFAULT_OPENAI_MODEL, 'gpt-image-2.6-sunburst');
   assert.equal(posted.body.get('output_format'), 'jpeg');
-  assert.equal(posted.body.get('input_fidelity'), 'high');
+  assert.equal(posted.body.get('input_fidelity'), null);
   assert.match(posted.body.get('prompt'), /first image/i);
   assert.match(posted.body.get('prompt'), /second image/i);
   assert.match(posted.body.get('prompt'), /Brown Maple/);
@@ -107,6 +112,24 @@ test('editRoomImage posts OpenAI multipart image[] with the room first and the t
   assert.equal(images[0].name, 'room.jpg');
   assert.match(images[1].name, /^table\./);
   assert.equal(images[0].type, 'image/jpeg');
+});
+
+test('input_fidelity is high only for gpt-image-1 and gpt-image-1.5', async () => {
+  let form = null;
+  await editRoomImage({ OPENAI_API_KEY: 'test-openai', OPENAI_IMAGE_MODEL: 'gpt-image-1.5' }, {
+    roomDataUrl: ROOM,
+    tableDataUrl: TABLE,
+    finishLabel: 'Cherry',
+    fetchImpl: async (_url, init) => {
+      form = init.body;
+      return new Response(JSON.stringify({ data: [{ b64_json: 'abc123' }] }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    },
+  });
+  assert.equal(form.get('model'), 'gpt-image-1.5');
+  assert.equal(form.get('input_fidelity'), 'high');
 });
 
 test('input_fidelity is omitted when the OpenAI model is not gpt-image-1', async () => {
@@ -166,6 +189,40 @@ test('a provider timeout maps to a friendly 504', async () => {
   assert.equal(result.ok, false);
   assert.equal(result.status, 504);
   assert.equal(result.code, 'timeout');
+});
+
+test('upstream failure logs a safe OpenAI error and maps model access', async () => {
+  const logs = [];
+  const original = console.error;
+  console.error = (...args) => { logs.push(args); };
+  try {
+    const fail = await editRoomImage({ OPENAI_API_KEY: 'secret-openai-key' }, {
+      roomDataUrl: ROOM,
+      tableDataUrl: TABLE,
+      finishLabel: 'Cherry',
+      fetchImpl: async () => new Response(JSON.stringify({
+        error: {
+          type: 'invalid_request_error',
+          code: 'organization_verification_required',
+          message: 'Your organization must be verified to use this model.',
+        },
+      }), { status: 403, headers: { 'content-type': 'application/json' } }),
+    });
+    assert.equal(fail.ok, false);
+    assert.equal(fail.status, 502);
+    assert.equal(fail.code, 'model_access');
+    assert.equal(fail.debug.provider, 'openai');
+    assert.equal(fail.debug.model, DEFAULT_OPENAI_MODEL);
+    assert.equal(fail.debug.upstreamStatus, 403);
+    assert.equal(fail.debug.upstreamCode, 'organization_verification_required');
+    assert.match(fail.debug.upstreamMessage, /verified/);
+    const dumped = JSON.stringify(logs);
+    assert.match(dumped, /\[visualize\]/);
+    assert.equal(dumped.includes('secret-openai-key'), false);
+    assert.equal(dumped.includes('Bearer'), false);
+  } finally {
+    console.error = original;
+  }
 });
 
 test('upstream failure and an empty image payload map to a friendly 502', async () => {

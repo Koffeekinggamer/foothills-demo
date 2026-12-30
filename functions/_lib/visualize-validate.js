@@ -6,6 +6,7 @@ export const MAX_NOTE = 240;
 export const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 export const WOOD_FINISHES = {
+  'as-shown': "Keep table's shown wood & stain",
   'natural-walnut': 'Natural Walnut',
   'quarter-sawn-white-oak': 'Quarter-Sawn White Oak',
   'brown-maple': 'Brown Maple',

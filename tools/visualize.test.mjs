@@ -18,7 +18,7 @@ function memoryKv() {
 function body(extra = {}) {
   return {
     handle: HANDLE,
-    finish: 'natural-walnut',
+    finish: 'as-shown',
     image: `data:image/jpeg;base64,${JPEG_B64}`,
     imageType: 'image/jpeg',
     note: 'Replace my current table, keep my chairs',
@@ -26,7 +26,7 @@ function body(extra = {}) {
   };
 }
 
-async function postVisualize(fields, env, { ip = '203.0.113.9', siteverify } = {}) {
+async function postVisualize(fields, env, { ip = '203.0.113.9', siteverify, openaiError } = {}) {
   const calls = [];
   const original = globalThis.fetch;
   globalThis.fetch = async (target, init) => {
@@ -39,6 +39,10 @@ async function postVisualize(fields, env, { ip = '203.0.113.9', siteverify } = {
       });
     }
     if (href.endsWith('/catalog/arts-crafts-pub-table.webp')) {
+      const accept = String(init?.headers?.Accept || init?.headers?.accept || '');
+      assert.match(accept, /image\/webp/);
+      assert.match(accept, /image\/jpeg/);
+      assert.match(accept, /image\/png/);
       return new Response(Uint8Array.from([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]), {
         status: 200,
         headers: { 'content-type': 'image/webp' },
@@ -46,12 +50,19 @@ async function postVisualize(fields, env, { ip = '203.0.113.9', siteverify } = {
     }
     if (href === 'https://api.openai.com/v1/images/edits') {
       const form = init.body;
-      assert.equal(form.get('model'), 'gpt-image-1');
+      assert.equal(form.get('model'), 'gpt-image-2.6-sunburst');
       assert.equal(form.get('output_format'), 'jpeg');
+      assert.equal(form.get('input_fidelity'), null);
       assert.equal(form.getAll('image[]').length, 2);
       assert.match(form.get('prompt'), /first image/i);
       assert.match(form.get('prompt'), /second image/i);
       assert.match(form.get('prompt'), /ONLY the dining table/i);
+      if (openaiError) {
+        return new Response(JSON.stringify(openaiError.body), {
+          status: openaiError.status,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
       return new Response(JSON.stringify({ data: [{ b64_json: JPEG_B64 }] }), {
         status: 200,
         headers: { 'content-type': 'application/json' },
@@ -180,6 +191,25 @@ test('a missing image API key returns 503 after validation', async () => {
   assert.equal(status, 503);
   assert.equal(payload.ok, false);
   assert.match(payload.error, /not available yet/);
+});
+
+test('preview responses include safe OpenAI debug, and production does not', async () => {
+  const openaiError = {
+    status: 403,
+    body: { error: { type: 'invalid_request_error', code: 'model_not_found', message: 'The model gpt-image-1 does not exist' } },
+  };
+  const preview = await postVisualize(body({ finish: 'as-shown' }), { ...ENV, PUBLIC_SITE_MODE: 'staging' }, { openaiError });
+  assert.equal(preview.status, 502);
+  assert.equal(preview.payload.code, 'model_access');
+  assert.equal(preview.payload.debug.provider, 'openai');
+  assert.equal(preview.payload.debug.upstreamStatus, 403);
+  assert.equal(preview.payload.debug.upstreamCode, 'model_not_found');
+  assert.equal(JSON.stringify(preview.payload).includes('test-openai'), false);
+
+  const production = await postVisualize(body({ finish: 'as-shown' }), { ...ENV, PUBLIC_SITE_MODE: 'production' }, { openaiError });
+  assert.equal(production.status, 502);
+  assert.equal(production.payload.debug, undefined);
+  assert.equal(JSON.stringify(production.payload).includes('model_not_found'), false);
 });
 
 test('xAI is used only when OpenAI is not configured', async () => {
