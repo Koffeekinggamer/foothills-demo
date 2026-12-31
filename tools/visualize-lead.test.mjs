@@ -116,7 +116,7 @@ test('a blocked shopper copy still returns ok with emailedShopper false', async 
 });
 
 test('the lead form rejects a species that table is not offered in', async () => {
-  const { status, payload, emails } = await postLead(leadBody({ finish: 'hickory' }), ENV);
+  const { status, payload, emails } = await postLead(leadBody({ finish: 'spalted-maple' }), ENV);
   assert.equal(status, 400);
   assert.match(payload.error, /offered for that table/i);
   assert.equal(emails.length, 0);
