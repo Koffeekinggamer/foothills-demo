@@ -795,10 +795,14 @@ export function bootVisualizer() {
   }
 
   function scrollPreviewIntoView() {
-    const target = (previewWrap && !previewWrap.hidden) ? previewWrap : renderEl;
-    if (!target || typeof target.scrollIntoView !== 'function') return;
+    const generate = root.querySelector('[data-step="generate"]');
+    const heading = generate && generate.querySelector('h2');
+    const frame = previewWrap && !previewWrap.hidden
+      ? (heading || previewWrap.querySelector('[data-viz-slider]') || previewWrap)
+      : renderEl;
+    if (!frame || typeof frame.scrollIntoView !== 'function') return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    target.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+    frame.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
   }
 
   function setBusy(busy) {
@@ -820,7 +824,7 @@ export function bootVisualizer() {
 
   function stopProgressClock() {
     if (progressTimer) {
-      window.clearInterval(progressTimer);
+      window.clearTimeout(progressTimer);
       progressTimer = 0;
     }
   }
@@ -829,28 +833,24 @@ export function bootVisualizer() {
     stopProgressClock();
     renderStarted = Date.now();
     let lastStage = '';
-    let lastAnnounced = -1;
     const tick = function () {
       const elapsed = Date.now() - renderStarted;
       const seconds = Math.floor(elapsed / 1000);
       const copy = progressCopy(elapsed);
       const stage = copy.split('. This preview')[0];
-      const stageChanged = stage !== lastStage;
-      if (stageChanged) {
+      if (stage !== lastStage) {
         lastStage = stage;
         if (renderCopy) renderCopy.textContent = stage;
         if (rerenderCopy) rerenderCopy.textContent = stage;
       }
-      if (seconds === 0 || stageChanged || seconds - lastAnnounced >= 10) {
-        lastAnnounced = seconds;
-        setStatus(copy);
-      }
+      setStatus(copy);
       const elapsedCopy = seconds + ' seconds elapsed';
       if (elapsedEl) elapsedEl.textContent = elapsedCopy;
       if (rerenderElapsed) rerenderElapsed.textContent = elapsedCopy;
+      const wait = 1000 - (elapsed % 1000);
+      progressTimer = window.setTimeout(tick, wait > 0 ? wait : 1000);
     };
     tick();
-    progressTimer = window.setInterval(tick, 1000);
   }
 
   async function runGenerate(finishOverride) {
@@ -1193,7 +1193,6 @@ export function bootVisualizer() {
       renderRetryWoods(offeredFinishes());
       updateSummary();
       remountTurnstile(generateWidget());
-      scrollPreviewIntoView();
       runGenerate(id);
     });
   }
