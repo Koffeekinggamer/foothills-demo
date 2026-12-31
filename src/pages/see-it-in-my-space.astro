@@ -87,8 +87,8 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
         <div class="dropzone viz-drop" data-viz-drop>
           <input class="dropzone__input" id="viz-photo" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Room photo" aria-describedby="viz-photo-hint viz-photo-error" />
           <div class="dropzone__idle" data-viz-idle>
-            <span class="dropzone__title">Drop a room photo here</span>
-            <span class="dropzone__size" id="viz-photo-hint">JPEG, PNG, or WebP</span>
+            <span class="dropzone__title">Or choose a photo</span>
+            <span class="dropzone__size" id="viz-photo-hint">JPEG, PNG, or WebP. You can also drop a file here.</span>
           </div>
           <div class="viz-thumb" data-viz-thumb hidden>
             <img data-viz-thumb-img alt="Your dining room photo" width="320" height="240" decoding="async" />
@@ -113,36 +113,43 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
             <a class="textlink" data-viz-product-link href={selected ? withBase(`/products/${selected.handle}`) : withBase('/collections/dining-tables')}>View this table</a>
           </div>
         </div>
-        <div class="field viz-search">
-          <label for="viz-table-search">Search dining tables</label>
-          <input class="input" id="viz-table-search" type="search" data-viz-search autocomplete="off" placeholder="Name, trestle, round, pub" />
+        <div class="viz-toolbar">
+          <div class="field viz-search">
+            <label class="sr-only" for="viz-table-search">Search dining tables</label>
+            <input class="input" id="viz-table-search" type="search" data-viz-search autocomplete="off" placeholder="Search tables" />
+          </div>
+          <div class="viz-filters" data-viz-filters>
+            {shapeOpts.length > 1 && (
+              <div class="chips viz-filters__row" role="group" aria-label="Table shape">
+                <button class="chip" type="button" data-viz-filter="shape" data-value="" aria-pressed="true">All shapes</button>
+                {shapeOpts.map((shape) => (
+                  <button class="chip" type="button" data-viz-filter="shape" data-value={shape} aria-pressed="false">{shape === 'round' ? 'Round' : 'Rectangular'}</button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
-        <div class="viz-filters" data-viz-filters>
-          {shapeOpts.length > 1 && (
-            <div class="chips viz-filters__row" role="group" aria-label="Table shape">
-              <button class="chip" type="button" data-viz-filter="shape" data-value="" aria-pressed="true">All shapes</button>
-              {shapeOpts.map((shape) => (
-                <button class="chip" type="button" data-viz-filter="shape" data-value={shape} aria-pressed="false">{shape === 'round' ? 'Round' : 'Rectangular'}</button>
-              ))}
-            </div>
-          )}
-          {baseOpts.length > 0 && (
-            <div class="chips viz-filters__row" role="group" aria-label="Base type">
-              <button class="chip" type="button" data-viz-filter="base" data-value="" aria-pressed="true">All bases</button>
-              {baseOpts.map((base) => (
-                <button class="chip" type="button" data-viz-filter="base" data-value={base} aria-pressed="false">{BASE_LABEL[base] || base}</button>
-              ))}
-            </div>
-          )}
-          {styleOpts.length > 0 && (
-            <div class="chips viz-filters__row" role="group" aria-label="Table style">
-              <button class="chip" type="button" data-viz-filter="style" data-value="" aria-pressed="true">All styles</button>
-              {styleOpts.map((style) => (
-                <button class="chip" type="button" data-viz-filter="style" data-value={style} aria-pressed="false">{STYLE_LABEL[style] || style}</button>
-              ))}
-            </div>
-          )}
-        </div>
+        {(baseOpts.length > 0 || styleOpts.length > 0) && (
+          <details class="viz-more-filters">
+            <summary>More filters</summary>
+            {baseOpts.length > 0 && (
+              <div class="chips viz-filters__row" role="group" aria-label="Base type">
+                <button class="chip" type="button" data-viz-filter="base" data-value="" aria-pressed="true">All bases</button>
+                {baseOpts.map((base) => (
+                  <button class="chip" type="button" data-viz-filter="base" data-value={base} aria-pressed="false">{BASE_LABEL[base] || base}</button>
+                ))}
+              </div>
+            )}
+            {styleOpts.length > 0 && (
+              <div class="chips viz-filters__row" role="group" aria-label="Table style">
+                <button class="chip" type="button" data-viz-filter="style" data-value="" aria-pressed="true">All styles</button>
+                {styleOpts.map((style) => (
+                  <button class="chip" type="button" data-viz-filter="style" data-value={style} aria-pressed="false">{STYLE_LABEL[style] || style}</button>
+                ))}
+              </div>
+            )}
+          </details>
+        )}
         <p class="viz-picker__label" id="viz-picker-label" aria-live="polite"><span data-viz-count>{picker.length}</span> dining tables</p>
         <ul class="viz-picker" role="list" aria-labelledby="viz-picker-label">
           {catalog.map((piece) => (
@@ -166,18 +173,26 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
         <p class="viz-step__kicker"><span class="tnum">3</span> of 4</p>
         <h2 class="h3">Choose wood and stain</h2>
         <p class="muted">Keep the wood shown on this table, or pick a species offered for it.</p>
+        <div class="viz-wood">
+        <div class="viz-selected viz-selected--wood" data-viz-wood-selected>
+          {selected && <CatalogImg file={selected.image} alt={selected.alt || selected.title} width={selected.image_w} height={selected.image_h} variant={selectedCard?.card ? 'card' : (selected.thumb ? 'thumb' : 'full')} thumb={selected.thumb} card={selectedCard?.card} sizes="160px" />}
+          <div>
+            <p class="viz-selected__title" data-viz-wood-title>{selected?.title}</p>
+            <p class="muted">Selected table</p>
+          </div>
+        </div>
         <fieldset class="viz-finish">
-          <legend>Wood species and stain tone</legend>
+          <legend class="sr-only">Wood species and stain tone</legend>
           <div class="viz-finish__grid" role="radiogroup" aria-label="Wood species and stain tone">
             {WOOD_FINISHES.map((finish) => {
               const swatch = swatchPath(finish.id);
               return (
-                <label class="viz-swatch" data-finish-id={finish.id} hidden={!selectedFinishes.has(finish.id)}>
+                <label class="viz-swatch" data-finish-id={finish.id} aria-label={finish.label} hidden={!selectedFinishes.has(finish.id)}>
                   <input type="radio" name="finish" value={finish.id} checked={finish.id === 'as-shown'} />
                   {swatch
                     ? <img src={withBase(`/${swatch}`)} alt={`${finish.label} wood swatch`} width="256" height="256" loading="lazy" decoding="async" />
                     : <img data-viz-keep-swatch src={selectedCard?.card || selectedCard?.thumb ? withBase(`/${String(selectedCard.image || '').replace(/\.webp$/i, '')}${selectedCard?.card ? '-320' : '-480'}.webp`) : withBase(`/${selectedCard?.image || ''}`)} alt="Shown wood and stain on this table" width="44" height="44" decoding="async" />}
-                  <span>{finish.label}</span>
+                  <span>{finish.id === 'as-shown' ? 'As shown' : finish.label}</span>
                 </label>
               );
             })}
@@ -185,14 +200,16 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
         </fieldset>
         <div class="btn-row viz-step-actions">
           <button class="btn btn--secondary" type="button" data-viz-back="table">Back to table</button>
-          <button class="btn" type="button" data-viz-next="generate">Continue to generate</button>
+          <button class="btn" type="button" data-viz-next="generate">Continue to preview</button>
+        </div>
         </div>
       </li>
 
       <li class="viz-step" data-step="generate" hidden>
         <p class="viz-step__kicker"><span class="tnum">4</span> of 4</p>
         <h2 class="h3">Your room preview</h2>
-        <p class="muted">This usually takes 35 to 40 seconds. You can keep scrolling while it renders.</p>
+        <p class="muted">This usually takes 35 to 40 seconds.</p>
+        <div class="viz-generate">
         <div class="viz-preview-slot" data-viz-preview-slot>
         <div class="viz-preview-wait" data-viz-preview-wait>
           <img data-viz-room-still src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="Your dining room photo" width="1280" height="960" decoding="async" hidden />
@@ -202,41 +219,43 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
           <div class="viz-render__frame">
             <img data-viz-render-photo src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="Your dining room, rendering a table preview" width="1280" height="960" decoding="async" />
             <span class="viz-render__shimmer" aria-hidden="true"></span>
+            <div class="viz-render__caption">
+              <p class="viz-render__copy" data-viz-render-copy>Preparing your photo and table.</p>
+              <p class="viz-elapsed tnum" data-viz-elapsed hidden></p>
+            </div>
           </div>
-          <p class="viz-render__copy" data-viz-render-copy>Preparing your room.</p>
         </div>
         <div class="viz-preview" data-viz-preview hidden>
-          <div class="viz-slider" data-viz-slider>
-            <img data-viz-before alt="Your dining room before the table preview" width="1280" height="960" decoding="async" />
-            <div class="viz-slider__after" data-viz-after>
-              <canvas data-viz-canvas width="1280" height="960" aria-label="Watermarked room preview with the selected dining table"></canvas>
+          <div class="viz-preview__stage">
+            <div class="viz-slider" data-viz-slider>
+              <img data-viz-before alt="Your dining room before the table preview" width="1280" height="960" decoding="async" />
+              <div class="viz-slider__after" data-viz-after>
+                <canvas data-viz-canvas width="1280" height="960" aria-label="Watermarked room preview with the selected dining table"></canvas>
+              </div>
+              <span class="viz-slider__handle" aria-hidden="true"></span>
+              <label class="sr-only" for="viz-compare">Compare your room and the preview</label>
+              <input id="viz-compare" class="viz-slider__range" data-viz-compare type="range" min="0" max="100" value="50" />
             </div>
-            <label class="sr-only" for="viz-compare">Compare your room and the preview</label>
-            <input id="viz-compare" class="viz-slider__range" data-viz-compare type="range" min="0" max="100" value="50" />
+            <div class="viz-compare__bar">
+              <p class="viz-compare__hint">Drag to compare</p>
+              <button class="viz-compare__btn" type="button" data-viz-toggle aria-pressed="false">Show original only</button>
+            </div>
+            <p class="muted viz-watermark-note">This preview includes a Foothills watermark. Share your details for the clean photo.</p>
           </div>
-          <div class="btn-row viz-compare__toggle">
-            <button class="btn btn--secondary" type="button" data-viz-toggle aria-pressed="false">Show before only</button>
-          </div>
-          <p class="muted viz-watermark-note">This preview has a Foothills watermark. Share your details for the clean full resolution photo.</p>
-          <div class="viz-retry-wood">
-            <p class="viz-picker__label" id="viz-retry-wood-label">Try another wood</p>
-            <div class="viz-finish__grid" role="group" aria-labelledby="viz-retry-wood-label" data-viz-retry-woods></div>
-          </div>
-          <div class="viz-next-actions">
-            <a class="btn" href={withBase('/pages/book')} data-track="book_appointment_click" data-cta-location="visualizer">Book a visit</a>
-            <a class="btn btn--secondary" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="visualizer">Call</a>
-            <a class="btn btn--secondary" href={SITE.sms} data-podium data-track="text_us_click" data-cta-location="visualizer">Text us</a>
+          <div class="viz-preview__aside">
+            <div class="viz-retry-wood">
+              <p class="viz-picker__label" id="viz-retry-wood-label">Try another wood</p>
+              <div class="viz-finish__grid" role="group" aria-labelledby="viz-retry-wood-label" data-viz-retry-woods></div>
+            </div>
+            <div class="viz-next-actions">
+              <a class="btn" href={withBase('/pages/book')} data-track="book_appointment_click" data-cta-location="visualizer">Book a visit</a>
+              <a class="btn btn--secondary" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="visualizer">Call</a>
+              <a class="btn btn--secondary" href={SITE.sms} data-podium data-track="text_us_click" data-cta-location="visualizer">Text us</a>
+            </div>
           </div>
         </div>
         </div>
-        <div class="viz-summary" data-viz-summary>
-          <p><span class="muted">Table</span> <span data-viz-summary-table>{selected?.title}</span></p>
-          <p><span class="muted">Wood</span> <span data-viz-summary-wood>Keep table's shown wood &amp; stain</span></p>
-        </div>
-        <div class="field">
-          <label for="viz-note">Note <span class="opt">(optional)</span></label>
-          <textarea class="textarea" id="viz-note" name="note" maxlength="240" rows="3" placeholder="Replace my current table, keep my chairs"></textarea>
-        </div>
+        <div class="viz-generate__side">
         <Honeypot id="hp-visualizer-generate" />
         <Turnstile action="room_visualizer" />
         <div class="btn-row viz-step-actions">
@@ -245,11 +264,23 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
           <button class="btn btn--secondary" type="button" data-viz-cancel hidden>Cancel</button>
           <button class="btn" type="button" data-viz-retry hidden>Try again</button>
         </div>
+        <div class="viz-summary" data-viz-summary>
+          <p><span class="muted">Table</span> <span data-viz-summary-table>{selected?.title}</span></p>
+          <p><span class="muted">Wood</span> <span data-viz-summary-wood>As shown</span></p>
+        </div>
+        <details class="viz-note">
+          <summary>Add a note<span class="opt"> (optional)</span></summary>
+          <div class="field">
+            <label class="sr-only" for="viz-note">Note for the preview</label>
+            <textarea class="textarea" id="viz-note" name="note" maxlength="240" rows="3" placeholder="Replace my current table, keep my chairs"></textarea>
+          </div>
+        </details>
         <p class="viz-status" data-viz-status role="status" aria-live="polite" hidden></p>
         <div class="viz-progress" data-viz-progress hidden>
           <span class="viz-progress__bar" aria-hidden="true"></span>
         </div>
-        <p class="viz-elapsed tnum" data-viz-elapsed hidden></p>
+        </div>
+        </div>
 
         <div class="form-card viz-lead" data-viz-lead hidden>
           <h3 class="h4">Get the full resolution photo</h3>

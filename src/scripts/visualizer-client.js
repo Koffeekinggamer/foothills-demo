@@ -77,6 +77,8 @@ export function bootVisualizer() {
   const titleEl = root.querySelector('[data-viz-title]');
   const linkEl = root.querySelector('[data-viz-product-link]');
   const selectedImg = root.querySelector('[data-viz-selected] img');
+  const woodSelectedImg = root.querySelector('[data-viz-wood-selected] img');
+  const woodTitleEl = root.querySelector('[data-viz-wood-title]');
   const noteEl = root.querySelector('#viz-note');
   const generateBtn = root.querySelector('[data-viz-generate]');
   const cancelBtn = root.querySelector('[data-viz-cancel]');
@@ -108,6 +110,7 @@ export function bootVisualizer() {
   const countEl = root.querySelector('[data-viz-count]');
   const emptyEl = root.querySelector('[data-viz-empty]');
   const dockBtn = root.querySelector('[data-viz-dock-primary]');
+  const dock = root.querySelector('[data-viz-dock]');
   const summaryTable = root.querySelector('[data-viz-summary-table]');
   const summaryWood = root.querySelector('[data-viz-summary-wood]');
   const retryWoods = root.querySelector('[data-viz-retry-woods]');
@@ -252,7 +255,8 @@ export function bootVisualizer() {
         btn.appendChild(keep);
       }
       const label = document.createElement('span');
-      label.textContent = FINISH_LABEL[id] || id;
+      label.textContent = id === 'as-shown' ? 'As shown' : (FINISH_LABEL[id] || id);
+      btn.setAttribute('aria-label', FINISH_LABEL[id] || id);
       btn.appendChild(label);
       retryWoods.appendChild(btn);
     });
@@ -260,7 +264,10 @@ export function bootVisualizer() {
 
   function updateSummary() {
     if (summaryTable && selected) summaryTable.textContent = selected.title;
-    if (summaryWood) summaryWood.textContent = FINISH_LABEL[currentFinish()] || FINISH_LABEL['as-shown'];
+    if (summaryWood) {
+      const finishId = currentFinish();
+      summaryWood.textContent = finishId === 'as-shown' ? 'As shown' : (FINISH_LABEL[finishId] || 'As shown');
+    }
   }
 
   function selectTable(handle) {
@@ -278,6 +285,13 @@ export function bootVisualizer() {
       selectedImg.removeAttribute('srcset');
       selectedImg.removeAttribute('sizes');
     }
+    if (woodSelectedImg) {
+      woodSelectedImg.src = sized;
+      woodSelectedImg.alt = row.alt || row.title;
+      woodSelectedImg.removeAttribute('srcset');
+      woodSelectedImg.removeAttribute('sizes');
+    }
+    if (woodTitleEl) woodTitleEl.textContent = row.title;
     if (keepSwatch) keepSwatch.src = sized;
     root.querySelectorAll('[data-handle]').forEach(function (btn) {
       if (btn.classList.contains('viz-pick') || btn.hasAttribute('data-handle')) {
@@ -354,7 +368,7 @@ export function bootVisualizer() {
     if (flow.rendering) return 'Cancel';
     if (flow.step === 'photo') return 'Continue to table';
     if (flow.step === 'table') return 'Continue to wood';
-    if (flow.step === 'wood') return 'Continue to generate';
+    if (flow.step === 'wood') return 'Continue to preview';
     if (flow.error && flow.error.retry) return 'Try again';
     if (flow.hasPreview) return 'Get the full photo';
     return 'Generate room preview';
@@ -371,6 +385,12 @@ export function bootVisualizer() {
     else dockBtn.disabled = !canAdvance(flow);
     const next = root.querySelector('[data-viz-next="table"]');
     if (next) next.disabled = !flow.photoReady;
+    if (dock) {
+      const submit = leadCard && !leadCard.hidden ? leadCard.querySelector('[type="submit"]') : null;
+      const box = submit ? submit.getBoundingClientRect() : null;
+      const leadOnScreen = !!(box && box.height > 0 && box.top < window.innerHeight - 12 && box.bottom > 72);
+      dock.hidden = !!(leadOnScreen && flow.hasPreview && !flow.rendering);
+    }
   }
 
   function canvasToBlob(canvasEl, type, quality) {
@@ -1037,6 +1057,8 @@ export function bootVisualizer() {
   if (selected) selectTable(selected.handle);
   applyFilters();
   syncStepUi(false);
+  window.addEventListener('scroll', updateDock, { passive: true });
+  window.addEventListener('resize', updateDock);
 
   if (cancelBtn) {
     cancelBtn.addEventListener('click', function () {
@@ -1055,7 +1077,7 @@ export function bootVisualizer() {
       const next = mode === 'split' ? 'before' : mode === 'before' ? 'after' : 'split';
       slider.setAttribute('data-mode', next);
       toggleBtn.setAttribute('aria-pressed', next === 'split' ? 'false' : 'true');
-      toggleBtn.textContent = next === 'split' ? 'Show before only' : next === 'before' ? 'Show preview only' : 'Show comparison slider';
+      toggleBtn.textContent = next === 'split' ? 'Show original only' : next === 'before' ? 'Show preview only' : 'Show comparison slider';
       if (next === 'before') setCompare(100);
       else if (next === 'after') setCompare(0);
       else setCompare(50);

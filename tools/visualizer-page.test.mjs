@@ -158,6 +158,12 @@ test('Playwright: product query, overflow, and nav stay intact at 360, 390, 1280
       }
       await page.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
       await page.locator('[data-viz-thumb]').waitFor({ state: 'visible' });
+      if (width >= 1280) {
+        await page.evaluate(() => window.scrollTo(0, 0));
+        const continueBox = await page.getByRole('button', { name: 'Continue to table' }).boundingBox();
+        const viewport = page.viewportSize();
+        assert.ok(continueBox && viewport && continueBox.y + continueBox.height <= viewport.height + 1, `desktop Continue stays in the first screen at ${width}`);
+      }
       await page.getByRole('button', { name: 'Continue to table' }).first().click();
       const selectedSrc = await page.locator('[data-viz-selected] img').evaluate((img) => `${img.getAttribute('src') || ''} ${img.getAttribute('srcset') || ''}`);
       assert.match(selectedSrc, /xavier-trestle-table/);
@@ -178,6 +184,9 @@ test('Playwright: product query, overflow, and nav stay intact at 360, 390, 1280
         assert.ok(cardWidths.every((cardWidth) => cardWidth >= 130), `390px picker cards too narrow: ${cardWidths.join(',')}`);
         const titleWidth = await page.locator('[data-viz-title]').evaluate((el) => el.getBoundingClientRect().width);
         assert.ok(titleWidth >= 240, `390px selected title width ${titleWidth}`);
+        await page.locator('[data-step="table"] h2').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+        const firstCard = await page.locator('.viz-pick').first().boundingBox();
+        assert.ok(firstCard && firstCard.y >= 0 && firstCard.y < 844, `390px table cards start in the first screen, y=${firstCard && firstCard.y}`);
         await page.getByRole('button', { name: 'Continue to wood' }).first().click();
         const checked = await page.locator('input[name="finish"]:checked').getAttribute('value');
         assert.equal(checked, 'as-shown');
@@ -208,6 +217,62 @@ test('Playwright: product query, overflow, and nav stay intact at 360, 390, 1280
       assert.ok(pdpOverflow <= 1, `pdp overflow ${pdpOverflow} at ${width}`);
       await page.close();
     }
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
+test('loading and result keep one primary action and the preview controls reachable', {
+  skip: !distFile('see-it-in-my-space.html') && 'run npm run build first',
+}, async () => {
+  const { chromium } = await import('playwright-core');
+  const server = await startStatic();
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  try {
+    const mobile = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await mobile.goto(`${server.origin}/see-it-in-my-space?product=${OTHER}&mockLoading=1`, { waitUntil: 'load' });
+    await mobile.locator('[data-viz-render]').waitFor({ state: 'visible' });
+    const visibleCancels = await mobile.getByRole('button', { name: 'Cancel' }).evaluateAll((els) => els.filter((el) => {
+      const box = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      return box.width > 0 && box.height > 0 && style.visibility !== 'hidden' && style.display !== 'none';
+    }).length);
+    assert.equal(visibleCancels, 1, 'mobile loading shows one Cancel action');
+    const statusBox = await mobile.locator('[data-viz-status]').boundingBox();
+    assert.ok(!statusBox || statusBox.height <= 2, 'mobile loading does not repeat the status sentence');
+    await mobile.close();
+
+    const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await desktop.goto(`${server.origin}/see-it-in-my-space?product=${OTHER}&mockLoading=1`, { waitUntil: 'load' });
+    await desktop.locator('[data-viz-render]').waitFor({ state: 'visible' });
+    await desktop.locator('[data-step="generate"] h2').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    const loadingCopy = await desktop.locator('[data-viz-render-copy]').boundingBox();
+    assert.ok(loadingCopy && loadingCopy.y + loadingCopy.height <= 900, 'desktop loading message stays in the first screen');
+    await desktop.close();
+
+    const result = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await result.goto(`${server.origin}/see-it-in-my-space?product=${OTHER}&mockResult=1`, { waitUntil: 'load' });
+    await result.locator('[data-viz-preview]').waitFor({ state: 'visible' });
+    await result.locator('[data-step="generate"] h2').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    const slider = await result.locator('[data-viz-slider]').boundingBox();
+    assert.ok(slider && slider.y + Math.min(slider.height, 48) <= 900, 'desktop result keeps the compare control on the first screen');
+    await result.close();
+
+    const lead = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await lead.goto(`${server.origin}/see-it-in-my-space?product=${OTHER}&mockResult=1`, { waitUntil: 'load' });
+    await lead.locator('[data-viz-lead]').waitFor({ state: 'visible' });
+    const nameField = await lead.locator('#viz-name').boundingBox();
+    assert.ok(nameField && nameField.height > 20, 'lead name field stays visible on the result step');
+    await lead.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const submit = await lead.getByRole('button', { name: 'Send my photo and quote' }).boundingBox();
+    const dockHidden = await lead.locator('[data-viz-dock]').isHidden();
+    const dock = await lead.locator('[data-viz-dock]').boundingBox();
+    const actionBar = await lead.locator('.actionbar').boundingBox();
+    assert.ok(submit && submit.height > 20, 'lead submit stays visible');
+    assert.ok(dockHidden || (dock && submit.y + submit.height <= dock.y + 1), 'lead submit stays above the mobile dock');
+    assert.ok(!actionBar || submit.y + submit.height <= actionBar.y + 1, 'lead submit stays above the mobile action bar');
+    await lead.close();
   } finally {
     await browser.close();
     server.close();
