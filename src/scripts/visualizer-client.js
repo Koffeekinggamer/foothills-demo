@@ -84,6 +84,11 @@ export function bootVisualizer() {
   const elapsedEl = root.querySelector('[data-viz-elapsed]');
   const previewWrap = root.querySelector('[data-viz-preview]');
   const previewWait = root.querySelector('[data-viz-preview-wait]');
+  const roomStill = root.querySelector('[data-viz-room-still]');
+  const waitCopy = root.querySelector('[data-viz-wait-copy]');
+  const renderEl = root.querySelector('[data-viz-render]');
+  const renderPhoto = root.querySelector('[data-viz-render-photo]');
+  const renderCopy = root.querySelector('[data-viz-render-copy]');
   const keepSwatch = root.querySelector('[data-viz-keep-swatch]');
   const beforeImg = root.querySelector('[data-viz-before]');
   const canvas = root.querySelector('[data-viz-canvas]');
@@ -229,6 +234,15 @@ export function bootVisualizer() {
         img.decoding = 'async';
         img.loading = 'lazy';
         btn.appendChild(img);
+      } else if (selected) {
+        const img = document.createElement('img');
+        const stem = String(selected.image || '').replace(/\.webp$/i, '');
+        img.src = selected.card ? asset(stem + '-320.webp') : (selected.thumb ? asset(stem + '-480.webp') : asset(selected.image));
+        img.alt = 'Shown wood and stain on this table';
+        img.width = 256;
+        img.height = 256;
+        img.decoding = 'async';
+        btn.appendChild(img);
       } else {
         const keep = document.createElement('span');
         keep.className = 'viz-swatch__keep';
@@ -294,15 +308,23 @@ export function bootVisualizer() {
   }
 
   function syncStepUi(focusHeading) {
+    const order = ['photo', 'table', 'wood', 'generate'];
+    const currentIndex = order.indexOf(flow.step);
     root.querySelectorAll('[data-step]').forEach(function (el) {
       const on = el.getAttribute('data-step') === flow.step;
       el.classList.toggle('is-current', on);
+      el.classList.remove('is-entering');
       el.hidden = !on;
+      if (on && focusHeading) {
+        void el.offsetWidth;
+        el.classList.add('is-entering');
+      }
     });
     root.querySelectorAll('[data-viz-goto]').forEach(function (btn) {
       const id = btn.getAttribute('data-viz-goto');
       const current = id === flow.step;
       btn.classList.toggle('is-current', current);
+      btn.classList.toggle('is-done', order.indexOf(id) < currentIndex);
       if (current) btn.setAttribute('aria-current', 'step');
       else btn.removeAttribute('aria-current');
       btn.disabled = id !== 'photo' && !flow.photoReady;
@@ -331,7 +353,7 @@ export function bootVisualizer() {
     if (flow.step === 'table') return 'Continue to wood';
     if (flow.step === 'wood') return 'Continue to generate';
     if (flow.error && flow.error.retry) return 'Try again';
-    if (flow.hasPreview) return 'Generate room preview';
+    if (flow.hasPreview) return 'Get the full photo';
     return 'Generate room preview';
   }
 
@@ -506,6 +528,7 @@ export function bootVisualizer() {
       thumbImg.src = dataUrl;
       thumbImg.width = 320;
       thumbImg.height = 240;
+      showRoomStill(dataUrl);
       thumb.hidden = false;
       idle.hidden = true;
       drop.classList.add('has-file');
@@ -597,12 +620,24 @@ export function bootVisualizer() {
     }
   }
 
+  function showRoomStill(dataUrl) {
+    if (!roomStill || !dataUrl) return;
+    roomStill.src = dataUrl;
+    roomStill.hidden = false;
+    if (waitCopy) waitCopy.hidden = true;
+  }
+
   function setBusy(busy) {
     if (generateBtn) generateBtn.disabled = busy;
     if (cancelBtn) cancelBtn.hidden = !busy;
     if (retryBtn) retryBtn.hidden = busy || !(flow.error && flow.error.retry);
     if (progressEl) progressEl.hidden = !busy;
     if (elapsedEl) elapsedEl.hidden = !busy;
+    if (renderEl) renderEl.hidden = !busy;
+    if (busy && renderPhoto && photo && photo.dataUrl) {
+      renderPhoto.src = photo.dataUrl;
+    }
+    if (previewWait) previewWait.hidden = busy || !!(previewWrap && !previewWrap.hidden);
     root.classList.toggle('is-busy', busy);
     updateDock();
   }
@@ -625,6 +660,7 @@ export function bootVisualizer() {
       if (stage !== lastStage) {
         lastStage = stage;
         setStatus(copy);
+        if (renderCopy) renderCopy.textContent = stage;
       }
       if (elapsedEl) elapsedEl.textContent = Math.floor(elapsed / 1000) + ' seconds elapsed';
     };
@@ -719,10 +755,7 @@ export function bootVisualizer() {
     }
   }
 
-  function showMockResult() {
-    const host = window.location.hostname;
-    if (host !== 'localhost' && host !== '127.0.0.1') return;
-    if (params.get('mockResult') !== '1') return;
+  function mockRoomPhoto() {
     const sample = document.createElement('canvas');
     sample.width = 1280;
     sample.height = 960;
@@ -735,7 +768,30 @@ export function bootVisualizer() {
     ctx.fillStyle = '#5E5850';
     ctx.font = '400 28px Inter, sans-serif';
     ctx.fillText('This is not a live render.', 64, 172);
-    photo = { blob: null, dataUrl: sample.toDataURL('image/jpeg', 0.85), type: 'image/jpeg' };
+    return sample.toDataURL('image/jpeg', 0.85);
+  }
+
+  function showMockLoading() {
+    const host = window.location.hostname;
+    if (host !== 'localhost' && host !== '127.0.0.1') return;
+    if (params.get('mockLoading') !== '1' || params.get('mockResult') === '1') return;
+    photo = { blob: null, dataUrl: mockRoomPhoto(), type: 'image/jpeg' };
+    if (thumbImg) thumbImg.src = photo.dataUrl;
+    showRoomStill(photo.dataUrl);
+    flow = markPhotoReady(flow);
+    flow = startRender(flow);
+    setStep('generate');
+    setBusy(true);
+    startProgressClock();
+    setStatus('Mock loading state for local screenshots. This is not a live render.');
+  }
+
+  function showMockResult() {
+    const host = window.location.hostname;
+    if (host !== 'localhost' && host !== '127.0.0.1') return;
+    if (params.get('mockResult') !== '1') return;
+    photo = { blob: null, dataUrl: mockRoomPhoto(), type: 'image/jpeg' };
+    showRoomStill(photo.dataUrl);
     flow = markPhotoReady(flow);
     const after = document.createElement('canvas');
     after.width = 1280;
@@ -869,6 +925,8 @@ export function bootVisualizer() {
       if (fileInput) fileInput.value = '';
       previewWrap.hidden = true;
       if (previewWait) previewWait.hidden = false;
+      if (roomStill) roomStill.hidden = true;
+      if (waitCopy) waitCopy.hidden = false;
       leadCard.hidden = true;
       setStep('photo');
     });
@@ -930,6 +988,7 @@ export function bootVisualizer() {
       if (flow.step === 'photo') setStep('table');
       else if (flow.step === 'table') setStep('wood');
       else if (flow.step === 'wood') setStep('generate');
+      else if (flow.hasPreview && leadCard && !leadCard.hidden) leadCard.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       else runGenerate();
     });
   }
@@ -1041,5 +1100,6 @@ export function bootVisualizer() {
     });
   }
 
+  showMockLoading();
   showMockResult();
 }

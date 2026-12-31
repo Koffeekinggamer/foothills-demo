@@ -58,6 +58,15 @@ test('source pages link See It in My Space from home, nav, and dining table prod
   assert.match(page, /Generate room preview/);
   assert.match(page, /of 4/);
   assert.match(page, /35 to 40 seconds/);
+  assert.match(page, /viz-progress-nav__bar/);
+  assert.match(page, /viz-pick__check/);
+  assert.match(page, /data-viz-render/);
+  assert.match(page, /Book a visit/);
+  assert.match(page, /Text us/);
+  assert.match(page, /tel:\$\{SITE\.tel\}|tel:\+18644572400/);
+  assert.equal(/beta|Phase 1|We fix orientation/i.test(page), false);
+  assert.match(read('src/styles/demo.css'), /prefers-reduced-motion/);
+  assert.match(read('src/scripts/visualizer-client.js'), /mockLoading/);
   const finishes = read('src/data/visualizer.mjs');
   assert.match(finishes, /Keep table's shown wood & stain/);
   assert.match(finishes, /Natural Walnut/);
