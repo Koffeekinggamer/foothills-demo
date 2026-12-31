@@ -550,7 +550,8 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
 @keyframes viz-step-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .viz-step__kicker { font-size: var(--fs-xs); letter-spacing: var(--ls-eyebrow); text-transform: uppercase; color: var(--text-muted); margin-bottom: var(--sp-3); }
 .viz-step .h3 { margin-bottom: var(--sp-3); }
-.viz-step .h3:focus, .viz-step .h3:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.viz-step .h3:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.viz-step .h3:focus:not(:focus-visible) { outline: none; }
 .viz-drop { margin-top: var(--sp-5); min-height: 12rem; border-radius: 8px; }
 .viz-photo-actions, .viz-step-actions { margin-top: var(--sp-5); }
 .viz-camera { position: fixed; inset: 0; z-index: var(--z-sheet); display: grid; place-items: center; padding: var(--sp-4); background: var(--c-scrim); }
