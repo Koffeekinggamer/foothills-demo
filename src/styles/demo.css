@@ -605,7 +605,14 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
 .viz-dock { display: none; }
 .feat-links { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); align-items: center; }
 @media (max-width: 767px) {
+  .page-visualizer .page-hero { padding-block: var(--sp-4) var(--sp-3); }
+  .page-visualizer .page-hero .lede { display: none; }
+  .page-visualizer .crumbs { margin-bottom: var(--sp-2); }
+  .viz-progress-nav { margin-bottom: var(--sp-3); }
   .viz-step { padding: var(--sp-4); }
+  .viz-drop { min-height: 7rem; margin-top: var(--sp-3); }
+  .viz-photo-note { display: none; }
+  .viz-finish__grid { grid-template-columns: minmax(0, 1fr); }
   .viz-selected { flex-direction: column; align-items: stretch; }
   .viz-selected img { width: 100%; height: auto; max-height: 10rem; }
   .viz-selected__title { line-height: 1.3; }

@@ -509,6 +509,7 @@ export function bootVisualizer() {
       thumb.hidden = false;
       idle.hidden = true;
       drop.classList.add('has-file');
+      thumb.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       setCameraNote('');
       showPhotoError('');
       flow = markPhotoReady(flow);

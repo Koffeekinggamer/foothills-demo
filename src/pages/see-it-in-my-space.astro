@@ -78,7 +78,12 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
       <li class="viz-step is-current" data-step="photo">
         <p class="viz-step__kicker"><span class="tnum">1</span> of 4</p>
         <h2 class="h3">Add your room photo</h2>
-        <p class="muted">Use a clear photo of the dining area. Phone photos are fine. We fix orientation and shrink the image on your device before it is sent.</p>
+        <p class="muted">Use a clear photo of the dining area. Phone photos are fine.</p>
+        <p class="muted viz-photo-note">We fix orientation and shrink the image on your device before it is sent.</p>
+        <div class="btn-row viz-photo-actions">
+          <button class="btn" type="button" data-viz-take>Take a photo</button>
+          <button class="btn btn--secondary" type="button" data-viz-upload>Upload a photo</button>
+        </div>
         <div class="dropzone viz-drop" data-viz-drop>
           <input class="dropzone__input" id="viz-photo" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Room photo" aria-describedby="viz-photo-hint viz-photo-error" />
           <div class="dropzone__idle" data-viz-idle>
@@ -89,10 +94,6 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
             <img data-viz-thumb-img alt="Your dining room photo" width="320" height="240" decoding="async" />
             <button class="btn btn--secondary" type="button" data-viz-change>Change photo</button>
           </div>
-        </div>
-        <div class="btn-row viz-photo-actions">
-          <button class="btn" type="button" data-viz-take>Take a photo</button>
-          <button class="btn btn--secondary" type="button" data-viz-upload>Upload a photo</button>
         </div>
         <input class="sr-only" id="viz-camera-capture" type="file" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true" />
         <p class="viz-status" data-viz-camera-note role="status" aria-live="polite" hidden></p>
