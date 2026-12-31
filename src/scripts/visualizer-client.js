@@ -9,6 +9,8 @@ import {
   orientedSize,
   photoErrorMessage,
   readJpegOrientation,
+  readJpegSize,
+  shouldApplyExif,
 } from '../data/visualizer-photo.mjs';
 import {
   canAdvance,
@@ -327,7 +329,8 @@ export function bootVisualizer() {
       btn.classList.toggle('is-done', order.indexOf(id) < currentIndex);
       if (current) btn.setAttribute('aria-current', 'step');
       else btn.removeAttribute('aria-current');
-      btn.disabled = id !== 'photo' && !flow.photoReady;
+      const reached = ['photo', 'table', 'wood', 'generate'].indexOf(flow.reached || 'photo');
+      btn.disabled = order.indexOf(id) > reached;
     });
     updateDock();
     if (flow.step === 'generate') {
@@ -395,6 +398,27 @@ export function bootVisualizer() {
     });
   }
 
+  function sampleCanvas(source, width, height) {
+    const canvasEl = document.createElement('canvas');
+    canvasEl.width = width;
+    canvasEl.height = height;
+    canvasEl.getContext('2d').drawImage(source, 0, 0, width, height);
+    return canvasEl.getContext('2d').getImageData(0, 0, width, height).data;
+  }
+
+  async function bitmapMatchesOrientedImage(bitmap, file) {
+    try {
+      const img = await loadHtmlImage(file);
+      const a = sampleCanvas(bitmap, 16, 16);
+      const b = sampleCanvas(img, 16, 16);
+      let diff = 0;
+      for (let i = 0; i < a.length; i += 16) diff += Math.abs(a[i] - b[i]);
+      return diff < 800;
+    } catch (e) {
+      return false;
+    }
+  }
+
   function loadBitmap(file) {
     if (window.createImageBitmap) {
       return createImageBitmap(file, { imageOrientation: 'none' }).then(function (bitmap) {
@@ -421,12 +445,24 @@ export function bootVisualizer() {
     const buffer = await file.arrayBuffer();
     const bytes = new Uint8Array(buffer);
     const orientation = readJpegOrientation(bytes);
+    const jpegSize = readJpegSize(bytes);
     const source = new Blob([bytes], { type: file.type || 'image/jpeg' });
     const loaded = await loadBitmap(source);
     const bitmap = loaded.source;
     const rawW = bitmap.width || bitmap.naturalWidth;
     const rawH = bitmap.height || bitmap.naturalHeight;
-    const orient = loaded.raw ? orientation : 1;
+    let applyExif = loaded.raw && shouldApplyExif({
+      orientation: orientation,
+      bitmapWidth: rawW,
+      bitmapHeight: rawH,
+      jpegWidth: jpegSize && jpegSize.width,
+      jpegHeight: jpegSize && jpegSize.height,
+    });
+    if (applyExif && orientation >= 2 && orientation <= 4) {
+      const alreadyOriented = await bitmapMatchesOrientedImage(bitmap, source);
+      if (alreadyOriented) applyExif = false;
+    }
+    const orient = applyExif ? orientation : 1;
     const sized = orientedSize(rawW, rawH, orient);
     const fitted = fitLongEdge(sized.width, sized.height);
     let width = fitted.width;
@@ -779,6 +815,8 @@ export function bootVisualizer() {
     if (thumbImg) thumbImg.src = photo.dataUrl;
     showRoomStill(photo.dataUrl);
     flow = markPhotoReady(flow);
+    flow = goToStep(flow, 'table');
+    flow = goToStep(flow, 'wood');
     flow = startRender(flow);
     setStep('generate');
     setBusy(true);
@@ -793,6 +831,9 @@ export function bootVisualizer() {
     photo = { blob: null, dataUrl: mockRoomPhoto(), type: 'image/jpeg' };
     showRoomStill(photo.dataUrl);
     flow = markPhotoReady(flow);
+    flow = goToStep(flow, 'table');
+    flow = goToStep(flow, 'wood');
+    flow = goToStep(flow, 'generate');
     const after = document.createElement('canvas');
     after.width = 1280;
     after.height = 960;
@@ -944,7 +985,7 @@ export function bootVisualizer() {
   root.querySelectorAll('[data-viz-goto]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       const step = btn.getAttribute('data-viz-goto');
-      if (step === 'photo' || flow.photoReady) setStep(step);
+      setStep(step);
     });
   });
   if (searchEl) {

@@ -39,8 +39,11 @@ test('a shopper moves Photo to Table to Wood to Generate only after each choice 
   assert.equal(canAdvance(state), false);
   state = markPhotoReady(state);
   assert.equal(canAdvance(state), true);
+  assert.equal(goToStep(state, 'generate').step, 'photo');
+  assert.equal(goToStep(state, 'wood').step, 'photo');
   state = goToStep(state, 'table');
   assert.equal(state.step, 'table');
+  assert.equal(goToStep(state, 'generate').step, 'table');
   state = selectTable(state, 'arts-crafts-pub-table');
   state = goToStep(state, 'wood');
   assert.equal(state.step, 'wood');
@@ -49,11 +52,17 @@ test('a shopper moves Photo to Table to Wood to Generate only after each choice 
   state = goToStep(state, 'generate');
   assert.equal(state.step, 'generate');
   assert.equal(state.finish, 'oak');
+  state = goToStep(state, 'photo');
+  assert.equal(state.step, 'photo');
+  state = goToStep(state, 'generate');
+  assert.equal(state.step, 'generate');
 });
 
 test('Generate reuses the photo and table, and Try another wood keeps both for a new finish', () => {
   let state = createFlowState({ handles: TABLES, product: 'xavier-trestle-table' });
   state = markPhotoReady(state);
+  state = goToStep(state, 'table');
+  state = goToStep(state, 'wood');
   state = goToStep(state, 'generate');
   state = startRender(state);
   assert.equal(state.rendering, true);
@@ -105,6 +114,8 @@ test('timeout, upstream, Turnstile, type, and size errors map to friendly retry 
 test('a failed render can retry without dropping the photo or table', () => {
   let state = createFlowState({ handles: TABLES, product: 'xavier-trestle-table' });
   state = markPhotoReady(state);
+  state = goToStep(state, 'table');
+  state = goToStep(state, 'wood');
   state = goToStep(state, 'generate');
   state = startRender(state);
   state = markRenderFailed(state, classifyVisualizerError({ timedOut: true }));

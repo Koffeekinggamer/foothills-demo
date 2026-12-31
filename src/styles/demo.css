@@ -550,7 +550,7 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
 @keyframes viz-step-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .viz-step__kicker { font-size: var(--fs-xs); letter-spacing: var(--ls-eyebrow); text-transform: uppercase; color: var(--text-muted); margin-bottom: var(--sp-3); }
 .viz-step .h3 { margin-bottom: var(--sp-3); }
-.viz-step .h3:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.viz-step .h3:focus, .viz-step .h3:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .viz-drop { margin-top: var(--sp-5); min-height: 12rem; border-radius: 8px; }
 .viz-photo-actions, .viz-step-actions { margin-top: var(--sp-5); }
 .viz-camera { position: fixed; inset: 0; z-index: var(--z-sheet); display: grid; place-items: center; padding: var(--sp-4); background: var(--c-scrim); }
@@ -566,7 +566,7 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
 .viz-selected__title { font-family: var(--font-serif); font-size: var(--fs-h4); margin-bottom: var(--sp-2); }
 .viz-search { margin: var(--sp-5) 0 var(--sp-4); }
 .viz-filters { display: grid; gap: var(--sp-3); margin-bottom: var(--sp-4); }
-.viz-filters .chip { min-height: 2.75rem; cursor: pointer; }
+.viz-filters .chip { min-height: 2.75rem; cursor: pointer; border-color: var(--c-line-strong); }
 .viz-picker__label { font-size: var(--fs-small); font-weight: var(--fw-medium); margin: var(--sp-5) 0 var(--sp-3); }
 .viz-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4); width: 100%; max-width: 100%; min-width: 0; }
 .viz-picker li[hidden] { display: none; }

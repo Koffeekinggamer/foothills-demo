@@ -59,6 +59,7 @@ test('source pages link See It in My Space from home, nav, and dining table prod
   assert.match(page, /of 4/);
   assert.match(page, /35 to 40 seconds/);
   assert.match(page, /viz-progress-nav__bar/);
+  assert.match(page, /id="viz-camera-capture"[^>]*accept="image\/jpeg,image\/png,image\/webp"/);
   assert.match(page, /viz-pick__check/);
   assert.match(page, /data-viz-render/);
   assert.match(page, /Book a visit/);
@@ -99,7 +100,8 @@ test('built visualizer and dining table pages keep the entry points, with no das
   assert.match(viz, /Take a photo/);
   assert.match(viz, /Upload a photo/);
   assert.match(viz, /accept="image\/jpeg,image\/png,image\/webp"/);
-  assert.match(viz, /accept="image\/\*"/);
+  assert.match(viz, /id="viz-camera-capture"[^>]*accept="image\/jpeg,image\/png,image\/webp"/);
+  assert.equal(viz.includes('accept="image/*"'), false);
   assert.match(viz, /capture="environment"/);
   assert.match(viz, /role="dialog"/);
   assert.match(viz, /aria-modal="true"/);

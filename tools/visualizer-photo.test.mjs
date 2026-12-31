@@ -9,6 +9,8 @@ import {
   orientedSize,
   photoErrorMessage,
   readJpegOrientation,
+  readJpegSize,
+  shouldApplyExif,
 } from '../src/data/visualizer-photo.mjs';
 
 /** Minimal JPEG with an EXIF Orientation tag. 1 is upright, 6 is 90 degrees clockwise. */
@@ -70,7 +72,10 @@ test('compression aims for about 1 MB and drops quality before shrinking again',
   assert.equal(floor.done, false);
   assert.ok(floor.width < 1600);
   const last = nextCompressPass({ quality: 0.45, bytes: 1_200_000, width: 640, height: 480 });
-  assert.equal(last.done, true);
+  assert.equal(last.done, false);
+  assert.ok(last.width < 640);
+  const done = nextCompressPass({ quality: 0.45, bytes: 1_200_000, width: 320, height: 240 });
+  assert.equal(done.done, true);
 });
 
 test('only JPEG, PNG, and WebP photos are accepted', () => {
@@ -80,6 +85,19 @@ test('only JPEG, PNG, and WebP photos are accepted', () => {
   assert.equal(isAllowedPhotoType('', 'room.JPG'), true);
   assert.equal(isAllowedPhotoType('image/heic', 'room.heic'), false);
   assert.equal(isAllowedPhotoType('application/pdf', 'notes.pdf'), false);
+});
+
+test('JPEG size is read from the start of frame, and EXIF is applied only to raw pixels', () => {
+  const jpeg = Uint8Array.from([
+    0xff, 0xd8,
+    0xff, 0xc0, 0x00, 0x0b, 0x08, 0x00, 0x10, 0x00, 0x20, 0x01, 0x01, 0x11, 0x00,
+    0xff, 0xd9,
+  ]);
+  assert.deepEqual(readJpegSize(jpeg), { width: 32, height: 16 });
+  assert.equal(shouldApplyExif({ orientation: 6, bitmapWidth: 32, bitmapHeight: 16, jpegWidth: 32, jpegHeight: 16 }), true);
+  assert.equal(shouldApplyExif({ orientation: 6, bitmapWidth: 16, bitmapHeight: 32, jpegWidth: 32, jpegHeight: 16 }), false);
+  assert.equal(shouldApplyExif({ orientation: 1, bitmapWidth: 32, bitmapHeight: 16, jpegWidth: 32, jpegHeight: 16 }), false);
+  assert.equal(shouldApplyExif({ orientation: 3, bitmapWidth: 32, bitmapHeight: 16, jpegWidth: 32, jpegHeight: 16 }), true);
 });
 
 test('photo errors stay friendly and free of dashes', () => {

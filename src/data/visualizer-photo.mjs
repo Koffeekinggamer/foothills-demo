@@ -70,6 +70,44 @@ export function readJpegOrientation(bytes) {
   return 1;
 }
 
+/** JPEG stored pixel size from the first SOF marker. */
+export function readJpegSize(bytes) {
+  const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []);
+  if (data.length < 4 || data[0] !== 0xff || data[1] !== 0xd8) return null;
+  let offset = 2;
+  while (offset + 8 <= data.length) {
+    if (data[offset] !== 0xff) break;
+    const marker = data[offset + 1];
+    if (marker === 0xda || marker === 0xd9) break;
+    const size = (data[offset + 2] << 8) | data[offset + 3];
+    if (size < 2 || offset + 2 + size > data.length) break;
+    const sof = marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
+    if (sof && size >= 7) {
+      const height = (data[offset + 5] << 8) | data[offset + 6];
+      const width = (data[offset + 7] << 8) | data[offset + 8];
+      if (width > 0 && height > 0) return { width, height };
+    }
+    offset += 2 + size;
+  }
+  return null;
+}
+
+/** Apply EXIF only when the decoded bitmap still matches the stored JPEG pixels. */
+export function shouldApplyExif({ orientation, bitmapWidth, bitmapHeight, jpegWidth, jpegHeight } = {}) {
+  const turn = Number(orientation) || 1;
+  if (turn <= 1) return false;
+  const storedW = Number(jpegWidth) || 0;
+  const storedH = Number(jpegHeight) || 0;
+  const bitW = Number(bitmapWidth) || 0;
+  const bitH = Number(bitmapHeight) || 0;
+  if (!storedW || !storedH || !bitW || !bitH) return true;
+  const oriented = orientedSize(storedW, storedH, turn);
+  const matchesStored = bitW === storedW && bitH === storedH;
+  const matchesOriented = bitW === oriented.width && bitH === oriented.height;
+  if (matchesOriented && !matchesStored) return false;
+  return true;
+}
+
 export function orientedSize(width, height, orientation) {
   const w = Math.max(1, Math.round(Number(width) || 1));
   const h = Math.max(1, Math.round(Number(height) || 1));
@@ -113,9 +151,16 @@ export function nextCompressPass({ quality, bytes, width, height, target = TARGE
   if (q > 0.56) {
     return { done: false, quality: Math.max(0.52, Math.round((q - 0.1) * 100) / 100), width: w, height: h };
   }
-  const next = fitLongEdge(w, h, Math.max(640, Math.round(Math.max(w, h) * 0.85)));
+  const floor = Math.max(w, h) > 640 ? 640 : 320;
+  const next = fitLongEdge(w, h, Math.max(floor, Math.round(Math.max(w, h) * 0.85)));
   if (next.width === w && next.height === h) {
     if (q > 0.45) return { done: false, quality: 0.45, width: w, height: h };
+    if (Math.max(w, h) > 320) {
+      const smaller = fitLongEdge(w, h, Math.max(320, Math.round(Math.max(w, h) * 0.85)));
+      if (smaller.width !== w || smaller.height !== h) {
+        return { done: false, quality: 0.62, width: smaller.width, height: smaller.height };
+      }
+    }
     return { done: true, quality: q, width: w, height: h };
   }
   return { done: false, quality: 0.72, width: next.width, height: next.height };

@@ -14,6 +14,7 @@ export function createFlowState({ handles = [], product = '' } = {}) {
   const table = allowed.includes(wanted) ? wanted : (allowed[0] || '');
   return {
     step: 'photo',
+    reached: 'photo',
     photoReady: false,
     table,
     finish: 'as-shown',
@@ -50,13 +51,16 @@ export function selectFinish(state, finishId, offered = ['as-shown']) {
 export function goToStep(state, step) {
   if (!STEPS.includes(step)) return state;
   const order = STEPS.indexOf(step);
+  const reached = STEPS.indexOf(state.reached || 'photo');
   if (order > 0 && !state.photoReady) return state;
   if (order > 1 && !state.table) return state;
-  return { ...state, step, error: null };
+  if (order > reached + 1) return state;
+  const nextReached = order > reached ? step : (state.reached || 'photo');
+  return { ...state, step, reached: nextReached, error: null };
 }
 
 export function startRender(state) {
-  return { ...state, step: 'generate', rendering: true, error: null };
+  return { ...state, step: 'generate', reached: 'generate', rendering: true, error: null };
 }
 
 export function markRenderReady(state) {

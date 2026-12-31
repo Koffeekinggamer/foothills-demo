@@ -95,7 +95,7 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
             <button class="btn btn--secondary" type="button" data-viz-change>Change photo</button>
           </div>
         </div>
-        <input class="sr-only" id="viz-camera-capture" type="file" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true" />
+        <input class="sr-only" id="viz-camera-capture" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" tabindex="-1" aria-hidden="true" />
         <p class="viz-status" data-viz-camera-note role="status" aria-live="polite" hidden></p>
         <p class="field__error" id="viz-photo-error" data-viz-photo-error role="status" aria-live="polite" hidden>Please choose a JPEG, PNG, or WebP photo of your room.</p>
         <div class="btn-row viz-step-actions">
