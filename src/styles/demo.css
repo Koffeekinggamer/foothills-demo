@@ -647,6 +647,9 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
 .viz-retry-wood { margin-top: var(--sp-6); }
 .viz-next-actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-top: var(--sp-6); }
 .viz-lead { margin-top: var(--sp-7); max-width: 36rem; padding: var(--sp-6); border: 1px solid var(--c-line); border-radius: 12px; background: var(--c-white); box-shadow: 0 16px 32px -24px rgba(31, 29, 26, .28); }
+@media (min-width: 768px) {
+  .viz-lead { margin-inline: auto; }
+}
 .viz-lead .h4 { margin-bottom: var(--sp-2); }
 .viz-lead .form { margin-top: var(--sp-5); }
 .viz-unlock { margin-top: var(--sp-6); display: grid; gap: var(--sp-4); }
