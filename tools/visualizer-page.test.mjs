@@ -109,6 +109,18 @@ test('built visualizer and dining table pages keep the entry points, with no das
   assert.match(viz, /data-viz-catalog/);
   assert.match(viz, /35 to 40 seconds/);
   assert.match(viz, new RegExp(OTHER));
+  const catalogMatch = viz.match(/<script type="application\/json" data-viz-catalog>([\s\S]*?)<\/script>/);
+  assert.ok(catalogMatch, 'visualizer catalog json');
+  const vizCatalog = JSON.parse(catalogMatch[1]);
+  const vizHandles = vizCatalog.map((row) => row.handle);
+  for (const handle of catalog.collections['dining-tables'].products) {
+    assert.equal(vizHandles.includes(handle), true, handle);
+    const row = vizCatalog.find((item) => item.handle === handle);
+    assert.ok(row.finishes.includes('as-shown'), handle);
+    const pdpHtml = readFileSync(distFile(`products/${handle}.html`), 'utf8');
+    assert.match(pdpHtml, /See It in My Space/, handle);
+    assert.match(pdpHtml, new RegExp(`/see-it-in-my-space\\?product=${handle}`), handle);
+  }
   assert.match(pdp, /See It in My Space/);
   assert.match(pdp, new RegExp(`/see-it-in-my-space\\?product=${TABLE}`));
   if (bench) assert.equal(readFileSync(bench, 'utf8').includes('pdp__space'), false);
@@ -169,13 +181,20 @@ test('Playwright: product query, overflow, and nav stay intact at 360, 390, 1280
       assert.match(selectedSrc, /xavier-trestle-table/);
       assert.equal(selectedSrc.includes('almanzo-amish-extendable-top-reclaimed-wood-dining-table'), false);
       const visibleFinishes = async () => page.locator('[data-finish-id]:not([hidden])').evaluateAll((els) => els.map((el) => el.getAttribute('data-finish-id')));
+      await page.getByRole('button', { name: 'Continue to wood' }).first().click();
+      assert.deepEqual(await visibleFinishes(), ['as-shown', 'natural-walnut', 'cherry']);
+      await page.getByRole('button', { name: 'Back to table' }).click();
       await page.locator('.viz-pick[data-handle="asheville-leg-table"]').click();
       await page.getByRole('button', { name: 'Continue to wood' }).first().click();
-      assert.deepEqual(await visibleFinishes(), ['as-shown']);
+      assert.deepEqual(await visibleFinishes(), ['as-shown', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'oak']);
       await page.getByRole('button', { name: 'Back to table' }).click();
       await page.locator('.viz-pick[data-handle="arts-crafts-pub-table"]').click();
       await page.getByRole('button', { name: 'Continue to wood' }).first().click();
-      assert.deepEqual(await visibleFinishes(), ['as-shown', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'oak']);
+      assert.deepEqual(await visibleFinishes(), ['as-shown', 'natural-walnut', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'hickory', 'oak']);
+      await page.getByRole('button', { name: 'Back to table' }).click();
+      await page.locator('.viz-pick[data-handle="baytown-double-pedestal-dining-table"]').click();
+      await page.getByRole('button', { name: 'Continue to wood' }).first().click();
+      assert.deepEqual(await visibleFinishes(), ['as-shown', 'natural-walnut', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'hickory', 'oak']);
       await page.getByRole('button', { name: 'Back to table' }).click();
       await page.locator('.viz-pick[data-handle="xavier-trestle-table"]').click();
       if (width === 390) {
