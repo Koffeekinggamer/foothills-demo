@@ -38,7 +38,7 @@ async function postVisualize(fields, env, { ip = '203.0.113.9', siteverify, open
         headers: { 'content-type': 'application/json' },
       });
     }
-    if (href.endsWith('/catalog/arts-crafts-pub-table.webp')) {
+    if (href.endsWith('/catalog/arts-crafts-pub-table.webp') || href.includes('/swatches/')) {
       const accept = String(init?.headers?.Accept || init?.headers?.accept || '');
       assert.match(accept, /image\/webp/);
       assert.match(accept, /image\/jpeg/);
@@ -50,20 +50,24 @@ async function postVisualize(fields, env, { ip = '203.0.113.9', siteverify, open
     }
     if (href === 'https://api.openai.com/v1/images/edits') {
       const form = init.body;
+      const prompt = form.get('prompt');
+      const keepShown = /Keep the wood species, grain, and stain finish shown/.test(prompt);
       calls.push({
         model: form.get('model'),
         quality: form.get('quality'),
         inputFidelity: form.get('input_fidelity'),
+        prompt,
+        imageCount: form.getAll('image[]').length,
       });
       assert.equal(form.get('output_format'), 'jpeg');
-      assert.equal(form.getAll('image[]').length, 2);
-      assert.match(form.get('prompt'), /first image/i);
-      assert.match(form.get('prompt'), /second image/i);
-      assert.match(form.get('prompt'), /ONLY the dining table/i);
-      assert.match(form.get('prompt'), /open trestle/i);
-      assert.match(form.get('prompt'), /black metal\/steel panels/i);
-      assert.match(form.get('prompt'), /zero warping, bending, or sagging/i);
-      assert.equal(/no solid infill panels/i.test(form.get('prompt')), false);
+      assert.equal(form.getAll('image[]').length, keepShown ? 2 : 3);
+      assert.match(prompt, /first image/i);
+      assert.match(prompt, /second image/i);
+      assert.match(prompt, /ONLY the dining table/i);
+      assert.match(prompt, /open trestle/i);
+      assert.match(prompt, /black metal\/steel panels/i);
+      assert.match(prompt, /zero warping, bending, or sagging/i);
+      assert.equal(/no solid infill panels/i.test(prompt), false);
       if (openaiError) {
         return new Response(JSON.stringify(openaiError.body), {
           status: openaiError.status,
@@ -77,7 +81,8 @@ async function postVisualize(fields, env, { ip = '203.0.113.9', siteverify, open
     }
     if (href === 'https://api.x.ai/v1/images/edits') {
       const payload = JSON.parse(init.body);
-      assert.equal(payload.images.length, 2);
+      const keepShown = /Keep the wood species, grain, and stain finish shown/.test(payload.prompt);
+      assert.equal(payload.images.length, keepShown ? 2 : 3);
       assert.match(payload.images[0].url, /^data:image\/jpeg;base64,/);
       assert.match(payload.images[1].url, /^data:image\/webp;base64,/);
       assert.match(payload.prompt, /<IMAGE_0>/);
@@ -170,6 +175,16 @@ test('GIF photos, oversized photos, unknown handles, and free URLs are rejected'
   const finish = await postVisualize(body({ finish: 'pine' }), ENV);
   assert.equal(finish.status, 400);
 
+  const unoffered = await postVisualize(body({ finish: 'hickory' }), ENV);
+  assert.equal(unoffered.status, 400);
+  assert.match(unoffered.payload.error, /wood|species|finish/i);
+  assert.equal(unoffered.calls.includes('https://api.openai.com/v1/images/edits'), false);
+
+  const unofferedPaint = await postVisualize(body({ finish: 'painted-two-tone' }), ENV);
+  assert.equal(unofferedPaint.status, 400);
+  assert.match(unofferedPaint.payload.error, /offered for that table/i);
+  assert.equal(unofferedPaint.calls.includes('https://api.openai.com/v1/images/edits'), false);
+
   const note = await postVisualize(body({ note: 'x'.repeat(241) }), ENV);
   assert.equal(note.status, 400);
 });
@@ -258,6 +273,23 @@ test('previewModel and previewQuality work off production and are ignored in pro
   assert.equal(productionPosted.quality, 'high');
   assert.equal(productionPosted.inputFidelity, null);
   assert.equal(production.payload.debug, undefined);
+});
+
+test('a chosen species reaches the OpenAI prompt and a third swatch image', async () => {
+  const { status, payload, calls } = await postVisualize(body({ finish: 'cherry' }), ENV);
+  assert.equal(status, 200);
+  assert.equal(payload.ok, true);
+  assert.equal(payload.finish, 'Cherry');
+  const posted = calls.find((call) => call && call.model);
+  assert.equal(posted.imageCount, 3);
+  assert.match(posted.prompt, /FINISH PRIORITY/);
+  assert.match(posted.prompt, /Cherry/);
+  assert.match(posted.prompt, /grain/i);
+  assert.equal(calls.some((call) => String(call).includes('/swatches/cherry.webp')), true);
+  assert.equal(posted.model, 'gpt-image-2.6-sunburst');
+  assert.match(posted.prompt, /REPLACES the catalog photo(?:'s|’) stain entirely/i);
+  assert.match(posted.prompt, /pixel-faithful/i);
+  assert.match(posted.prompt, /pub height/i);
 });
 
 test('xAI is used only when OpenAI is not configured', async () => {

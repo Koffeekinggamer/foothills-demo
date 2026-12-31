@@ -1,10 +1,12 @@
 import { checkTurnstile } from '../_lib/deliver.js';
 import { diningTable } from '../_lib/dining-tables.js';
-import { editRoomImage, toDataUrl } from '../_lib/visualize-provider.js';
+import { finishAllowed } from '../_lib/table-woods.js';
+import { editRoomImage, isKeepShownFinish, toDataUrl } from '../_lib/visualize-provider.js';
 import { honeypotTripped } from '../_lib/validate.js';
 import {
   clientIp,
   dataUrl,
+  FINISH_SWATCH,
   finishLabel,
   json,
   parseHandle,
@@ -19,6 +21,7 @@ const VERIFY_ERROR = 'We could not verify that submission. Please try again, or 
 const LIMIT_ERROR = "You have reached today's preview limit. Please try again tomorrow, or call (864) 457-2400.";
 const TABLE_ERROR = 'Choose a dining table from the Foothills collection.';
 const FINISH_ERROR = 'Choose a wood species and stain tone.';
+const OFFERED_ERROR = 'Choose a wood species offered for that table.';
 const IMAGE_FETCH_ERROR = 'We could not load that table photo. Please try another table, or call (864) 457-2400.';
 const PREVIEW_MODELS = ['gpt-image-2.6-sunburst', 'gpt-image-1.5'];
 const PREVIEW_QUALITIES = ['high', 'medium', 'auto'];
@@ -59,11 +62,11 @@ async function rateLimit(env, ip) {
   return { ok: true, key, count: current + 1 };
 }
 
-async function fetchTableImage(request, env, table) {
+async function fetchSiteImage(request, env, path, allowedPrefix) {
   const origin = new URL(request.url).origin;
-  const path = `/${String(table.image || '').replace(/^\/+/, '')}`;
-  if (!path.startsWith('/catalog/') || path.includes('..')) return { error: IMAGE_FETCH_ERROR };
-  const url = new URL(path, origin);
+  const clean = `/${String(path || '').replace(/^\/+/, '')}`;
+  if (!clean.startsWith(allowedPrefix) || clean.includes('..')) return { error: IMAGE_FETCH_ERROR };
+  const url = new URL(clean, origin);
   if (url.origin !== origin) return { error: IMAGE_FETCH_ERROR };
   try {
     const accept = { Accept: 'image/webp,image/jpeg,image/png' };
@@ -79,6 +82,10 @@ async function fetchTableImage(request, env, table) {
   } catch {
     return { error: IMAGE_FETCH_ERROR };
   }
+}
+
+async function fetchTableImage(request, env, table) {
+  return fetchSiteImage(request, env, table.image, '/catalog/');
 }
 
 export async function handleVisualize(context) {
@@ -98,8 +105,10 @@ export async function handleVisualize(context) {
   const table = handle ? diningTable(handle) : null;
   if (!table) return json({ ok: false, error: TABLE_ERROR }, 400);
 
-  const finish = finishLabel(body.finish || body.wood);
+  const finishId = String(body.finish || body.wood || '');
+  const finish = finishLabel(finishId);
   if (!finish) return json({ ok: false, error: FINISH_ERROR }, 400);
+  if (!finishAllowed(handle, finishId)) return json({ ok: false, error: OFFERED_ERROR }, 400);
 
   const noted = parseNote(body.note);
   if (noted.error) return json({ ok: false, error: noted.error }, 400);
@@ -113,13 +122,24 @@ export async function handleVisualize(context) {
   const tableImage = await fetchTableImage(request, env, table);
   if (tableImage.error) return json({ ok: false, error: tableImage.error }, 502);
 
+  let swatchDataUrl = '';
+  if (!isKeepShownFinish(finish)) {
+    const swatchPath = FINISH_SWATCH[finishId];
+    const swatchImage = swatchPath ? await fetchSiteImage(request, env, swatchPath, '/swatches/') : { error: IMAGE_FETCH_ERROR };
+    if (swatchImage.error) return json({ ok: false, error: swatchImage.error }, 502);
+    swatchDataUrl = toDataUrl(swatchImage.type, swatchImage.bytes);
+  }
+
   const preview = previewOverrides(env, body);
   const started = Date.now();
   const rendered = await editRoomImage(env, {
     roomDataUrl: dataUrl(room.type, room.bytes),
     tableDataUrl: toDataUrl(tableImage.type, tableImage.bytes),
+    swatchDataUrl,
     finishLabel: finish,
     note: noted.note,
+    tableTitle: table.title,
+    tableHandle: handle,
     model: preview.model,
     quality: preview.quality,
   });

@@ -124,6 +124,24 @@
     root.querySelectorAll("[data-handle]").forEach(function (btn) {
       btn.setAttribute("aria-pressed", btn.getAttribute("data-handle") === handle ? "true" : "false");
     });
+    syncFinishes(row.finishes || ["as-shown"]);
+  }
+
+  function syncFinishes(ids) {
+    var allowed = {};
+    (ids && ids.length ? ids : ["as-shown"]).forEach(function (id) { allowed[id] = true; });
+    var keep = root.querySelector('input[name="finish"][value="as-shown"]');
+    var checked = root.querySelector('input[name="finish"]:checked');
+    root.querySelectorAll("[data-finish-id]").forEach(function (label) {
+      var id = label.getAttribute("data-finish-id");
+      var on = !!allowed[id];
+      label.hidden = !on;
+      var input = label.querySelector("input");
+      if (input) input.disabled = !on;
+    });
+    if (!checked || checked.disabled) {
+      if (keep) keep.checked = true;
+    }
   }
 
   function compress(file) {

@@ -5,7 +5,7 @@ import Honeypot from '../components/Honeypot.astro';
 import Turnstile from '../components/Turnstile.astro';
 import { withBase } from '../data/url';
 import { COLLECTIONS, PRODUCTS } from '../data/catalog';
-import { WOOD_FINISHES, visualizerPickerHandles } from '../data/visualizer.mjs';
+import { WOOD_FINISHES, finishesForTable, visualizerPickerHandles } from '../data/visualizer.mjs';
 import { breadcrumbLd, pageTitle } from '../data/seo.mjs';
 
 const collectionHandles = COLLECTIONS['dining-tables'].products;
@@ -20,8 +20,10 @@ const catalog = collectionHandles.map((handle) => PRODUCTS[handle]).filter(Boole
   href: withBase(`/products/${piece.handle}`),
   alt: piece.alt || piece.title,
   thumb: !!piece.thumb,
+  finishes: finishesForTable(piece).map((finish) => finish.id),
 }));
 const selected = picker[0];
+const selectedFinishes = new Set(finishesForTable(selected).map((finish) => finish.id));
 const crumbs = breadcrumbLd([
   { name: 'Home', path: '/' },
   { name: 'See It in My Space', path: '/see-it-in-my-space' },
@@ -90,9 +92,9 @@ const description = 'Upload a dining room photo and preview a Foothills table in
         <fieldset class="viz-finish">
           <legend>Wood species and stain tone</legend>
           <div class="viz-finish__grid" role="radiogroup" aria-label="Wood species and stain tone">
-            {WOOD_FINISHES.map((finish, i) => (
-              <label class="viz-pill">
-                <input type="radio" name="finish" value={finish.id} checked={i === 0} />
+            {WOOD_FINISHES.map((finish) => (
+              <label class="viz-pill" data-finish-id={finish.id} hidden={!selectedFinishes.has(finish.id)}>
+                <input type="radio" name="finish" value={finish.id} checked={finish.id === 'as-shown'} />
                 <span>{finish.label}</span>
               </label>
             ))}

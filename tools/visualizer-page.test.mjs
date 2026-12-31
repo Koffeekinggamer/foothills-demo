@@ -56,6 +56,9 @@ test('source pages link See It in My Space from home, nav, and dining table prod
   const finishes = read('src/data/visualizer.mjs');
   assert.match(finishes, /Keep table's shown wood & stain/);
   assert.match(finishes, /Natural Walnut/);
+  assert.match(finishes, /Hickory/);
+  assert.match(finishes, /Rustic \/ Reclaimed/);
+  assert.match(page, /data-finish-ids|finishesForTable|offeredFinishIds/);
   const headers = read('public/_headers');
   assert.match(headers, /camera=\(self\)/);
   assert.equal(headers.includes('interest-cohort'), false);
@@ -136,6 +139,13 @@ test('Playwright: product query, overflow, and nav stay intact at 360, 390, 1280
       const selectedSrc = await page.locator('[data-viz-selected] img').evaluate((img) => `${img.getAttribute('src') || ''} ${img.getAttribute('srcset') || ''}`);
       assert.match(selectedSrc, /xavier-trestle-table/);
       assert.equal(selectedSrc.includes('almanzo-amish-extendable-top-reclaimed-wood-dining-table'), false);
+      const visibleFinishes = async () => page.locator('[data-finish-id]:not([hidden])').evaluateAll((els) => els.map((el) => el.getAttribute('data-finish-id')));
+      assert.deepEqual(await visibleFinishes(), ['as-shown', 'natural-walnut']);
+      await page.locator('[data-handle="asheville-leg-table"]').click();
+      assert.deepEqual(await visibleFinishes(), ['as-shown']);
+      await page.locator('[data-handle="arts-crafts-pub-table"]').click();
+      assert.deepEqual(await visibleFinishes(), ['as-shown', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'oak']);
+      await page.locator('[data-handle="xavier-trestle-table"]').click();
       if (width === 390) {
         const cardWidths = await page.locator('.viz-pick').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
         assert.ok(cardWidths.length >= 8, 'featured picker cards');
