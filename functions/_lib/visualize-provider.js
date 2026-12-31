@@ -4,6 +4,58 @@ export const DEFAULT_OPENAI_BASE = 'https://api.openai.com';
 export const DEFAULT_OPENAI_MODEL = 'gpt-image-2.6-sunburst';
 export const DEFAULT_OPENAI_QUALITY = 'high';
 export const KEEP_SHOWN_FINISH = "Keep table's shown wood & stain";
+export const FINISH_DETAILS = {
+  'Natural Walnut': {
+    color: 'rich chocolate brown with hints of black, gray, and a warm natural walnut tone',
+    grain: 'usually straight walnut grain with a medium texture and moderate natural luster',
+    character: 'dark American walnut, sometimes rustic live edge figure, never pale oak or maple',
+  },
+  'Quarter-Sawn White Oak': {
+    color: 'warm tan to medium brown white oak',
+    grain: 'tight deep grain with quarter sawn ray fleck, also called tiger stripes, as horizontal flakes across the boards',
+    character: 'mission style quartersawn white oak with visible medullary ray fleck',
+  },
+  'Brown Maple': {
+    color: 'medium golden brown maple, often with faint brown mineral streaking',
+    grain: 'very smooth and subtle maple grain, the opposite of strong oak cathedral grain',
+    character: 'quiet even brown maple surface suited to shaker and contemporary tables',
+  },
+  Cherry: {
+    color: 'warm reddish brown cherry that reads deeper than maple and less gray than walnut',
+    grain: 'deep, wide, flowing cherry grain',
+    character: 'refined cherry hardwood; rustic cherry may show small burls or tiny knots',
+  },
+  Hickory: {
+    color: 'strong light and dark contrast, from creamy sapwood to brown heartwood',
+    grain: 'distinct deep hickory grain with bold light/dark contrast across the boards',
+    character: 'rustic hickory with visible grain variation; burnt hickory reads darker but keeps that contrast',
+  },
+  Oak: {
+    color: 'golden to medium brown oak, sometimes stained darker',
+    grain: 'strong cathedral grain with large arch patterns typical of red oak',
+    character: 'traditional oak with wide thick grain, not quartersawn ray fleck unless the finish is Quarter-Sawn White Oak',
+  },
+  'Spalted Maple': {
+    color: 'pale cream to light tan maple',
+    grain: 'smooth maple grain crossed by dark spalting lines',
+    character: 'spalted maple with natural black zone lines, distinct from plain brown maple',
+  },
+  'Rustic / Reclaimed': {
+    color: 'weathered barnwood brown and gray with a natural wooden patina',
+    grain: 'varied reclaimed grain, often oak, with saw marks, checks, and age texture',
+    character: 'real reclaimed barnwood with nail holes, knots, and rustic charm, not new distressed wood',
+  },
+  'Painted / Two-Tone': {
+    color: 'painted color on the base or body with a contrasting stained or painted top, a clear two-tone finish',
+    grain: 'paint can mute grain on painted parts while the contrasting top may still show wood grain',
+    character: 'intentional painted or two-tone furniture finish, not a natural single stain',
+  },
+};
+
+export function isKeepShownFinish(finishLabel) {
+  const finish = String(finishLabel || '').trim();
+  return !finish || finish === KEEP_SHOWN_FINISH || finish === 'the wood and stain shown';
+}
 export const DEFAULT_XAI_BASE = 'https://api.x.ai';
 export const DEFAULT_XAI_MODEL = 'grok-imagine-image-2.0';
 export const PROVIDER_TIMEOUT_MS = 55_000;
@@ -41,16 +93,25 @@ export function finishPrompt(finishLabel, note, options = {}) {
       'Place the solid hardwood dining table from the second image into the dining room shown in the first image.',
       'Keep the exact table shape, legs or base, and proportions from the second image.',
     ];
+  const swatchPhoto = provider === 'xai' ? '<IMAGE_2>' : 'the third image';
+  if (!isKeepShownFinish(finish)) {
+    const detail = FINISH_DETAILS[finish] || {
+      color: `${finish} color`,
+      grain: `${finish} grain`,
+      character: `${finish} character`,
+    };
+    lines.push(`FINISH PRIORITY: Change the table wood and stain to ${finish}. Color: ${detail.color}. Grain: ${detail.grain}. Character: ${detail.character}. Match ${swatchPhoto}, the finish reference swatch, for color, grain, and character. Recolor and regrain the wood. Do not keep the catalog photo wood color, grain, or stain when they differ from ${finish}. Keep the catalog table shape, joinery, and base.`);
+  }
   lines.push(`Preserve every real structural feature of the catalog table's base from the catalog photo in ${catalogPhoto}, including solid wood or black metal/steel panels when present in the catalog photo.`);
   lines.push('Keep exact 3D front-to-back depth and authentic through-beam / mortise-and-tenon joinery: when a stretcher beam passes through a leg frame or panel and protrudes on the outer face, keep that exact outer-face protrusion and never flip, double, or float the end block on the inner face.');
   lines.push(`Keep straight, rigid, true-perspective stretcher/beam, apron, and leg geometry matching the catalog photo in ${catalogPhoto}, with aligned axes and zero warping, bending, or sagging.`);
   lines.push(`Strip only the catalog photo's white or studio backdrop from genuinely open negative space in ${catalogPhoto}, especially inside every open space, cutout, open trestle frame, between table legs, and around pedestals and stretchers, so the customer's actual floor, rug, baseboard, and room show through naturally.`);
-  if (finish === KEEP_SHOWN_FINISH || finish === 'the wood and stain shown') {
+  if (isKeepShownFinish(finish)) {
     lines.push(provider === 'xai'
       ? 'Keep the wood species, grain, and stain finish shown on the table in <IMAGE_1>.'
       : 'Keep the wood species, grain, and stain finish shown on the table in the second image.');
   } else {
-    lines.push(`Finish the table in ${finish}.`);
+    lines.push(`Apply the ${finish} finish described above to every wood surface of the table.`);
   }
   lines.push('Match the room lighting, shadows, and floor perspective.');
   lines.push(chairInstruction(extra));
@@ -70,14 +131,16 @@ export function resolveProvider(env) {
   return 'openai';
 }
 
-export function buildEditPayload({ model, prompt, roomDataUrl, tableDataUrl }) {
+export function buildEditPayload({ model, prompt, roomDataUrl, tableDataUrl, swatchDataUrl }) {
+  const images = [
+    { url: roomDataUrl },
+    { url: tableDataUrl },
+  ];
+  if (swatchDataUrl) images.push({ url: swatchDataUrl });
   return {
     model,
     prompt,
-    images: [
-      { url: roomDataUrl },
-      { url: tableDataUrl },
-    ],
+    images,
     response_format: 'b64_json',
     resolution: '1k',
   };
@@ -136,14 +199,20 @@ function resolveOpenAIQuality(quality, env) {
   return fromEnv || DEFAULT_OPENAI_QUALITY;
 }
 
-function resolveInputFidelity(model, env) {
+function resolveInputFidelity(model, env, finishLabel) {
   const override = String(env?.OPENAI_INPUT_FIDELITY || '').trim();
+  const keepShown = isKeepShownFinish(finishLabel);
+  if (!keepShown) {
+    if (override) return 'low';
+    if (wantsInputFidelity(String(model || ''))) return 'low';
+    return '';
+  }
   if (override) return override;
   if (wantsInputFidelity(String(model || ''))) return 'high';
   return '';
 }
 
-export function buildOpenAIForm({ model, prompt, roomDataUrl, tableDataUrl, quality, env } = {}) {
+export function buildOpenAIForm({ model, prompt, roomDataUrl, tableDataUrl, swatchDataUrl, quality, env, finishLabel } = {}) {
   const room = blobFromDataUrl(roomDataUrl);
   const table = blobFromDataUrl(tableDataUrl);
   if (!room || !table) return null;
@@ -151,10 +220,15 @@ export function buildOpenAIForm({ model, prompt, roomDataUrl, tableDataUrl, qual
   form.append('model', model);
   form.append('image[]', room.blob, 'room.jpg');
   form.append('image[]', table.blob, `table.${extFor(table.mime)}`);
+  if (swatchDataUrl) {
+    const swatch = blobFromDataUrl(swatchDataUrl);
+    if (!swatch) return null;
+    form.append('image[]', swatch.blob, `swatch.${extFor(swatch.mime)}`);
+  }
   form.append('prompt', prompt);
   form.append('output_format', 'jpeg');
   form.append('quality', resolveOpenAIQuality(quality, env));
-  const fidelity = resolveInputFidelity(model, env);
+  const fidelity = resolveInputFidelity(model, env, finishLabel);
   if (fidelity) form.append('input_fidelity', fidelity);
   return form;
 }
@@ -241,8 +315,10 @@ export async function editRoomImage(env, input) {
       prompt,
       roomDataUrl: input.roomDataUrl,
       tableDataUrl: input.tableDataUrl,
+      swatchDataUrl: isKeepShownFinish(input.finishLabel) ? '' : input.swatchDataUrl,
       quality,
       env,
+      finishLabel: input.finishLabel,
     });
     if (!form) return { ok: false, status: 502, code: 'invalid_response', error: UPSTREAM };
     const result = await postEdit(fetchImpl, `${base}/v1/images/edits`, {
@@ -264,6 +340,7 @@ export async function editRoomImage(env, input) {
     prompt,
     roomDataUrl: input.roomDataUrl,
     tableDataUrl: input.tableDataUrl,
+    swatchDataUrl: isKeepShownFinish(input.finishLabel) ? '' : input.swatchDataUrl,
   });
   const result = await postEdit(fetchImpl, `${base}/v1/images/edits`, {
     method: 'POST',

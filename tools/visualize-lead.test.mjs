@@ -115,6 +115,13 @@ test('a blocked shopper copy still returns ok with emailedShopper false', async 
   assert.equal(emails.some((row) => row.to[0] === 'travis@foothillsamish.com'), true);
 });
 
+test('the lead form rejects a species that table is not offered in', async () => {
+  const { status, payload, emails } = await postLead(leadBody({ finish: 'hickory' }), ENV);
+  assert.equal(status, 400);
+  assert.match(payload.error, /offered for that table/i);
+  assert.equal(emails.length, 0);
+});
+
 test('Turnstile is enforced on the lead form when the secret is set', async () => {
   const missing = await postLead(leadBody(), { ...ENV, TURNSTILE_SECRET_KEY: 'secret' });
   assert.equal(missing.status, 400);

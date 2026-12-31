@@ -71,7 +71,7 @@ Set these on the Cloudflare Pages project (runtime env, not `PUBLIC_` build vars
 | `OPENAI_API_KEY` | Yes, for room previews | Primary image edit key for `/api/visualize`. Preview hosts without a configured image key return a 503 message. |
 | `OPENAI_IMAGE_MODEL` | No | Defaults to `gpt-image-2.6-sunburst`. `gpt-image-1` was shut down on October 23, 2026. |
 | `OPENAI_IMAGE_QUALITY` | No | Defaults to `high`. Sent as `quality` on OpenAI image edits. |
-| `OPENAI_INPUT_FIDELITY` | No | Optional override. When unset, `input_fidelity` is `high` only for `gpt-image-1` and `gpt-image-1.5`. GPT-Image-2.x models omit it unless this env is set. |
+| `OPENAI_INPUT_FIDELITY` | No | Optional override. When unset, `input_fidelity` is `high` only for `gpt-image-1` and `gpt-image-1.5` and only when the shopper keeps the shown wood and stain. A chosen species or stain sends `low` on those models so the catalog photo color does not stick. GPT-Image-2.x models omit it unless this env is set; a chosen finish still forces `low` if an override is present. |
 | `OPENAI_API_BASE` | No | Defaults to `https://api.openai.com`. |
 | `XAI_API_KEY` | No | Optional fallback when `OPENAI_API_KEY` is unset, or when `VISUALIZER_PROVIDER=xai`. |
 | `XAI_IMAGE_MODEL` | No | Defaults to `grok-imagine-image-2.0`. |

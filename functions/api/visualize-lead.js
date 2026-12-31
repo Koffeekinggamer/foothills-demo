@@ -1,5 +1,6 @@
 import { checkTurnstile, deliverLead, subscribeOmnisend } from '../_lib/deliver.js';
 import { diningTable } from '../_lib/dining-tables.js';
+import { finishAllowed } from '../_lib/table-woods.js';
 import { canonicalProductUrl } from '../_lib/validate.js';
 import {
   bytesToBase64,
@@ -74,8 +75,10 @@ export async function handleVisualizeLead(context) {
   const table = handle ? diningTable(handle) : null;
   if (!table) return json({ ok: false, error: 'Choose a dining table from the Foothills collection.' }, 400);
 
-  const finish = finishLabel(body.finish || body.wood);
+  const finishId = String(body.finish || body.wood || '');
+  const finish = finishLabel(finishId);
   if (!finish) return json({ ok: false, error: 'Choose a wood species and stain tone.' }, 400);
+  if (!finishAllowed(handle, finishId)) return json({ ok: false, error: 'Choose a wood species offered for that table.' }, 400);
 
   const noted = parseNote(body.note);
   if (noted.error) return json({ ok: false, error: noted.error }, 400);

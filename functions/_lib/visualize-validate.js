@@ -11,7 +11,23 @@ export const WOOD_FINISHES = {
   'quarter-sawn-white-oak': 'Quarter-Sawn White Oak',
   'brown-maple': 'Brown Maple',
   cherry: 'Cherry',
+  hickory: 'Hickory',
+  oak: 'Oak',
+  'spalted-maple': 'Spalted Maple',
+  'rustic-reclaimed': 'Rustic / Reclaimed',
   'painted-two-tone': 'Painted / Two-Tone',
+};
+
+export const FINISH_SWATCH = {
+  'natural-walnut': 'swatches/natural-walnut.webp',
+  'quarter-sawn-white-oak': 'swatches/quarter-sawn-white-oak.webp',
+  'brown-maple': 'swatches/brown-maple.webp',
+  cherry: 'swatches/cherry.webp',
+  hickory: 'swatches/hickory.webp',
+  oak: 'swatches/oak.webp',
+  'spalted-maple': 'swatches/spalted-maple.webp',
+  'rustic-reclaimed': 'swatches/rustic-reclaimed.webp',
+  'painted-two-tone': 'swatches/painted-two-tone.webp',
 };
 
 const TYPE_ERROR = 'Please choose a JPEG, PNG, or WebP image.';

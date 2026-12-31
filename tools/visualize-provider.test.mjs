@@ -58,13 +58,48 @@ test('the prompt preserves real base panels and through-beam depth while strippi
   assert.equal(/no solid infill panels/i.test(prompt), false);
   assert.match(prompt, /ONLY the dining table/i);
   assert.match(prompt, /Do not bring in extra chairs/i);
-  assert.match(prompt, /Finish the table in Natural Walnut/);
+  assert.match(prompt, /Natural Walnut/);
+  assert.match(prompt, /FINISH PRIORITY/i);
   assert.equal(/[\u2013\u2014]/.test(prompt), false);
 
   const shown = finishPrompt("Keep table's shown wood & stain", '');
   assert.match(shown, /Keep the wood species, grain, and stain finish shown on the table in the second image/);
   assert.match(shown, /black metal\/steel panels/i);
   assert.equal(/Finish the table in Keep table/.test(shown), false);
+});
+
+test('a chosen species or stain reaches a priority finish block with color, grain, and character', () => {
+  const cherry = finishPrompt('Cherry', '');
+  assert.match(cherry, /FINISH PRIORITY/);
+  assert.match(cherry, /Cherry/);
+  assert.match(cherry, /warm reddish brown|reddish/i);
+  assert.match(cherry, /grain/i);
+  assert.match(cherry, /character/i);
+  assert.match(cherry, /third image|IMAGE_2/i);
+  const finishAt = cherry.search(/FINISH PRIORITY/);
+  const geometryAt = cherry.search(/every real structural feature/i);
+  assert.ok(finishAt >= 0 && geometryAt > finishAt, 'finish block should lead the geometry rules');
+  assert.equal(/Finish the table in Cherry\./.test(cherry), false);
+
+  const oak = finishPrompt('Quarter-Sawn White Oak', '');
+  assert.match(oak, /ray fleck|tiger stripe/i);
+
+  const hickory = finishPrompt('Hickory', '');
+  assert.match(hickory, /light\/dark contrast|light and dark/i);
+
+  const reclaimed = finishPrompt('Rustic / Reclaimed', '');
+  assert.match(reclaimed, /nail holes|barnwood|reclaimed/i);
+
+  const maple = finishPrompt('Brown Maple', '');
+  assert.match(maple, /subtle|smooth/i);
+
+  const paint = finishPrompt('Painted / Two-Tone', '');
+  assert.match(paint, /paint|two-tone/i);
+
+  const shown = finishPrompt("Keep table's shown wood & stain", '');
+  assert.match(shown, /Keep the wood species, grain, and stain finish shown on the table in the second image/);
+  assert.equal(/FINISH PRIORITY/.test(shown), false);
+  assert.equal(/[\u2013\u2014]/.test(cherry + oak + hickory + reclaimed + maple + paint), false);
 });
 
 test('the xAI payload puts the room in IMAGE_0 and the table in IMAGE_1', () => {
@@ -119,7 +154,7 @@ test('editRoomImage posts OpenAI multipart image[] with the room first and the t
   const result = await editRoomImage({ OPENAI_API_KEY: 'test-openai' }, {
     roomDataUrl: ROOM,
     tableDataUrl: TABLE,
-    finishLabel: 'Brown Maple',
+    finishLabel: "Keep table's shown wood & stain",
     fetchImpl: async (url, init) => {
       posted = { url: String(url), headers: init.headers, body: init.body };
       return new Response(JSON.stringify({ data: [{ b64_json: 'abc123' }] }), {
@@ -140,12 +175,36 @@ test('editRoomImage posts OpenAI multipart image[] with the room first and the t
   assert.equal(posted.body.get('input_fidelity'), null);
   assert.match(posted.body.get('prompt'), /first image/i);
   assert.match(posted.body.get('prompt'), /second image/i);
-  assert.match(posted.body.get('prompt'), /Brown Maple/);
   const images = posted.body.getAll('image[]');
   assert.equal(images.length, 2);
   assert.equal(images[0].name, 'room.jpg');
   assert.match(images[1].name, /^table\./);
   assert.equal(images[0].type, 'image/jpeg');
+});
+
+test('a non-keep finish posts the species swatch as a third image[] and names Brown Maple in the prompt', async () => {
+  let posted = null;
+  const result = await editRoomImage({ OPENAI_API_KEY: 'test-openai' }, {
+    roomDataUrl: ROOM,
+    tableDataUrl: TABLE,
+    swatchDataUrl: TABLE,
+    finishLabel: 'Brown Maple',
+    fetchImpl: async (url, init) => {
+      posted = { url: String(url), headers: init.headers, body: init.body };
+      return new Response(JSON.stringify({ data: [{ b64_json: 'abc123' }] }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    },
+  });
+  assert.equal(result.ok, true);
+  assert.match(posted.body.get('prompt'), /Brown Maple/);
+  assert.match(posted.body.get('prompt'), /FINISH PRIORITY/);
+  const images = posted.body.getAll('image[]');
+  assert.equal(images.length, 3);
+  assert.equal(images[0].name, 'room.jpg');
+  assert.match(images[1].name, /^table\./);
+  assert.match(images[2].name, /^swatch\./);
 });
 
 test('input_fidelity is high only for gpt-image-1 and gpt-image-1.5', async () => {
@@ -154,6 +213,24 @@ test('input_fidelity is high only for gpt-image-1 and gpt-image-1.5', async () =
     roomDataUrl: ROOM,
     tableDataUrl: TABLE,
     finishLabel: 'Cherry',
+    fetchImpl: async (_url, init) => {
+      form = init.body;
+      return new Response(JSON.stringify({ data: [{ b64_json: 'abc123' }] }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    },
+  });
+  assert.equal(form.get('model'), 'gpt-image-1.5');
+  assert.equal(form.get('input_fidelity'), 'low');
+});
+
+test('gpt-image-1.5 keeps input_fidelity high when the shopper keeps the shown finish', async () => {
+  let form = null;
+  await editRoomImage({ OPENAI_API_KEY: 'test-openai', OPENAI_IMAGE_MODEL: 'gpt-image-1.5' }, {
+    roomDataUrl: ROOM,
+    tableDataUrl: TABLE,
+    finishLabel: "Keep table's shown wood & stain",
     fetchImpl: async (_url, init) => {
       form = init.body;
       return new Response(JSON.stringify({ data: [{ b64_json: 'abc123' }] }), {
@@ -187,6 +264,15 @@ test('buildOpenAIForm sends quality high, fidelity on gpt-image-1.5, and omits f
   });
   assert.equal(image15.get('quality'), 'high');
   assert.equal(image15.get('input_fidelity'), 'high');
+
+  const image15Recolor = buildOpenAIForm({
+    model: 'gpt-image-1.5',
+    prompt: 'Place the table.',
+    roomDataUrl: ROOM,
+    tableDataUrl: TABLE,
+    finishLabel: 'Cherry',
+  });
+  assert.equal(image15Recolor.get('input_fidelity'), 'low');
 
   const image25 = buildOpenAIForm({
     model: 'gpt-image-2.5-preview',
@@ -238,7 +324,7 @@ test('xAI remains available when OPENAI_API_KEY is unset', async () => {
   const result = await editRoomImage({ XAI_API_KEY: 'test-xai' }, {
     roomDataUrl: ROOM,
     tableDataUrl: TABLE,
-    finishLabel: 'Brown Maple',
+    finishLabel: "Keep table's shown wood & stain",
     fetchImpl: async (url, init) => {
       posted = { url: String(url), headers: init.headers, body: JSON.parse(init.body) };
       return new Response(JSON.stringify({ data: [{ b64_json: 'abc123' }] }), {
