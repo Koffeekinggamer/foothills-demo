@@ -1,8 +1,9 @@
-/** Holiday accents stay on until midnight Eastern Time on January 1, 2027.
+/** Holiday accents stay on until midnight Eastern Time on January 4, 2027,
+ *  so the New Year ribbon remains through Sunday, January 3.
  *  `?holiday=1` forces them on and `?holiday=0` forces them off, for preview
  *  and for verifying the expired layout without waiting for the cutoff. */
 
-export const HOLIDAY_ENDS_AT = '2027-01-01T00:00:00-05:00';
+export const HOLIDAY_ENDS_AT = '2027-01-04T00:00:00-05:00';
 
 const END_MS = Date.parse(HOLIDAY_ENDS_AT);
 
