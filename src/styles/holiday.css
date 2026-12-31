@@ -175,38 +175,7 @@ html[data-holiday="on"] .holiday-lights {
   .holiday-lights__bulb::after { width: .16rem; height: .22rem; margin-left: -.08rem; }
 }
 
-html[data-holiday="on"] .page-home .hero { position: relative; }
-html[data-holiday="on"] .holiday-hero {
-  display: block;
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-  z-index: 1;
-}
-
-.holiday-snow { position: absolute; inset: 0 0 auto 0; height: min(28rem, 70vh); overflow: hidden; }
-.holiday-snow span {
-  position: absolute;
-  top: -8%;
-  left: var(--x);
-  width: var(--size);
-  height: var(--size);
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #F7F1E4, #C4A574 62%, transparent 76%);
-  box-shadow: 0 0 0 1px rgba(63, 86, 65, .12);
-  opacity: .55;
-  animation: holiday-drift var(--dur) linear infinite;
-  animation-delay: var(--delay);
-}
-@keyframes holiday-drift {
-  0% { transform: translate3d(0, 0, 0); opacity: 0; }
-  12% { opacity: .55; }
-  100% { transform: translate3d(12px, 28rem, 0); opacity: 0; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .holiday-snow { display: none; }
-  .holiday-snow span { animation: none; }
   .holiday-lights__bulb {
     animation: none;
     opacity: 1;
