@@ -1,4 +1,5 @@
 import { DINING_TABLE_HANDLES } from './featured-dining.mjs';
+import { speciesFinishIds } from './table-species.mjs';
 
 export const KEEP_FINISH_ID = 'as-shown';
 
@@ -63,80 +64,10 @@ export const FINISH_DETAILS = {
   },
 };
 
-const WOOD_FIELD_FINISH = {
-  'Reclaimed Barnwood': 'rustic-reclaimed',
-  Walnut: 'natural-walnut',
-  'Brown Maple': 'brown-maple',
-  Oak: 'oak',
-  'Quarter Sawn White Oak': 'quarter-sawn-white-oak',
-  'Rustic Cherry': 'cherry',
-  Cherry: 'cherry',
-  'White Oak': 'oak',
-  Hickory: 'hickory',
-  'Rustic Hickory': 'hickory',
-};
-
-const LIST_PATTERNS = [
-  /woods including ([^.]+)/i,
-  /wood options:\s*([^.]+)/i,
-  /(?:saw mark tops |top )?available in ([^.]+)/i,
-  /pictured in (quarter[- ]sawn white oak)/i,
-];
-
-const TOKEN_FINISHES = [
-  [/quarter[- ]sawn white oak|qswo/i, 'quarter-sawn-white-oak'],
-  [/rustic cherry|\bcherry\b/i, 'cherry'],
-  [/brown maple/i, 'brown-maple'],
-  [/rustic hickory|burnt hickory|\bhickory\b/i, 'hickory'],
-  [/spalted maple/i, 'spalted-maple'],
-  [/rustic walnut|\bwalnut\b/i, 'natural-walnut'],
-  [/reclaimed barnwood|reclaimed wood/i, 'rustic-reclaimed'],
-  [/\bwhite oak\b|\bred oak\b|\boak\b/i, 'oak'],
-];
-
-function productText(product) {
-  return [...(product?.paras || []), ...(product?.bullets || [])].join(' ');
-}
-
-function finishesFromPhrase(phrase) {
-  const found = [];
-  const parts = String(phrase || '').split(/,| and | or |\//i);
-  for (const part of parts) {
-    for (const [pattern, id] of TOKEN_FINISHES) {
-      if (!pattern.test(part)) continue;
-      if (!found.includes(id)) found.push(id);
-      break;
-    }
-  }
-  return found;
-}
-
-/** Species ids offered for this table, from catalog wood and published copy. Empty means keep shown only. */
+/** Species ids offered for this table, from the confirmed species map. Empty means keep shown only. */
 export function offeredFinishIds(product) {
   if (!product) return [];
-  const found = [];
-  const add = (id) => {
-    if (id && !found.includes(id)) found.push(id);
-  };
-  add(WOOD_FIELD_FINISH[product.wood] || '');
-  const text = productText(product);
-  for (const pattern of LIST_PATTERNS) {
-    const match = text.match(pattern);
-    if (!match) continue;
-    for (const id of finishesFromPhrase(match[1])) add(id);
-  }
-  if (/quarter[- ]sawn white oak table will have regular white oak base/i.test(text)) {
-    add('quarter-sawn-white-oak');
-  }
-  if (offersPaintedFinish(text)) add('painted-two-tone');
-  return found;
-}
-
-/** Painted or two-tone only when the catalog pictures that finish, not from generic paint boilerplate. */
-function offersPaintedFinish(text) {
-  return /pictured in [^.]{0,160}paint/i.test(text)
-    || /base pictured in [^.]{0,80}paint/i.test(text)
-    || /\btwo[- ]tone\b/i.test(text);
+  return speciesFinishIds(product.handle);
 }
 
 export function finishesForTable(product) {

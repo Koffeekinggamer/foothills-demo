@@ -175,7 +175,7 @@ test('GIF photos, oversized photos, unknown handles, and free URLs are rejected'
   const finish = await postVisualize(body({ finish: 'pine' }), ENV);
   assert.equal(finish.status, 400);
 
-  const unoffered = await postVisualize(body({ finish: 'hickory' }), ENV);
+  const unoffered = await postVisualize(body({ finish: 'spalted-maple' }), ENV);
   assert.equal(unoffered.status, 400);
   assert.match(unoffered.payload.error, /wood|species|finish/i);
   assert.equal(unoffered.calls.includes('https://api.openai.com/v1/images/edits'), false);
