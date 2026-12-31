@@ -113,8 +113,9 @@ export function nextCompressPass({ quality, bytes, width, height, target = TARGE
   if (q > 0.56) {
     return { done: false, quality: Math.max(0.52, Math.round((q - 0.1) * 100) / 100), width: w, height: h };
   }
-  const next = fitLongEdge(w, h, Math.max(960, Math.round(Math.max(w, h) * 0.85)));
+  const next = fitLongEdge(w, h, Math.max(640, Math.round(Math.max(w, h) * 0.85)));
   if (next.width === w && next.height === h) {
+    if (q > 0.45) return { done: false, quality: 0.45, width: w, height: h };
     return { done: true, quality: q, width: w, height: h };
   }
   return { done: false, quality: 0.72, width: next.width, height: next.height };

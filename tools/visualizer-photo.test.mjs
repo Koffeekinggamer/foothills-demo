@@ -69,6 +69,8 @@ test('compression aims for about 1 MB and drops quality before shrinking again',
   const floor = nextCompressPass({ quality: 0.52, bytes: 1_400_000, width: 1600, height: 1200 });
   assert.equal(floor.done, false);
   assert.ok(floor.width < 1600);
+  const last = nextCompressPass({ quality: 0.45, bytes: 1_200_000, width: 640, height: 480 });
+  assert.equal(last.done, true);
 });
 
 test('only JPEG, PNG, and WebP photos are accepted', () => {

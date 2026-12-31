@@ -42,7 +42,6 @@ export function bootVisualizer() {
 
   let base = root.getAttribute('data-base') || '/';
   if (base.slice(-1) !== '/') base += '/';
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const params = new URLSearchParams(window.location.search);
   let flow = createFlowState({ handles: handles, product: params.get('product') || '' });
   let photo = null;
@@ -84,6 +83,8 @@ export function bootVisualizer() {
   const progressEl = root.querySelector('[data-viz-progress]');
   const elapsedEl = root.querySelector('[data-viz-elapsed]');
   const previewWrap = root.querySelector('[data-viz-preview]');
+  const previewWait = root.querySelector('[data-viz-preview-wait]');
+  const keepSwatch = root.querySelector('[data-viz-keep-swatch]');
   const beforeImg = root.querySelector('[data-viz-before]');
   const canvas = root.querySelector('[data-viz-canvas]');
   const toggleBtn = root.querySelector('[data-viz-toggle]');
@@ -123,6 +124,7 @@ export function bootVisualizer() {
     if (!photoError) return;
     photoError.hidden = !msg;
     photoError.textContent = msg || '';
+    if (fileInput) fileInput.setAttribute('aria-invalid', msg ? 'true' : 'false');
   }
 
   function currentFinish() {
@@ -139,6 +141,45 @@ export function bootVisualizer() {
     const el = (scope || root).querySelector('[data-turnstile]');
     const id = el && el.getAttribute('data-widget-id');
     if (id && window.turnstile) window.turnstile.reset(id);
+  }
+
+  function turnstileNodes(scope) {
+    if (!scope) return [];
+    if (scope.hasAttribute && scope.hasAttribute('data-turnstile')) return [scope];
+    return Array.prototype.slice.call(scope.querySelectorAll('[data-turnstile]'));
+  }
+
+  function renderTurnstileNode(el) {
+    if (!window.turnstile || !el || el.getAttribute('data-widget-id')) return;
+    const sitekey = el.getAttribute('data-sitekey');
+    if (!sitekey) return;
+    let size = el.getAttribute('data-size') || 'flexible';
+    if (size === 'flexible' && el.getBoundingClientRect().width < 300) size = 'compact';
+    const opts = { sitekey: sitekey, size: size };
+    const action = el.getAttribute('data-action');
+    const theme = el.getAttribute('data-theme');
+    if (action) opts.action = action;
+    if (theme) opts.theme = theme;
+    const id = window.turnstile.render(el, opts);
+    if (id) el.setAttribute('data-widget-id', String(id));
+  }
+
+  function ensureTurnstile(scope) {
+    turnstileNodes(scope).forEach(renderTurnstileNode);
+  }
+
+  function remountTurnstile(scope) {
+    if (!scope) return;
+    if (window.turnstile) {
+      turnstileNodes(scope).forEach(function (el) {
+        const id = el.getAttribute('data-widget-id');
+        if (!id) return;
+        try { window.turnstile.remove(id); } catch (e) {}
+        el.removeAttribute('data-widget-id');
+        el.replaceChildren();
+      });
+    }
+    ensureTurnstile(scope);
   }
 
   function honeypotValue(scope) {
@@ -186,6 +227,7 @@ export function bootVisualizer() {
         img.width = 256;
         img.height = 256;
         img.decoding = 'async';
+        img.loading = 'lazy';
         btn.appendChild(img);
       } else {
         const keep = document.createElement('span');
@@ -212,21 +254,15 @@ export function bootVisualizer() {
     flow = selectTableState(flow, handle);
     if (titleEl) titleEl.textContent = row.title;
     if (linkEl) linkEl.href = row.href;
+    const stem = String(row.image || '').replace(/\.webp$/i, '');
+    const sized = row.card ? asset(stem + '-320.webp') : (row.thumb ? asset(stem + '-480.webp') : asset(row.image));
     if (selectedImg) {
-      const src = asset(row.image);
-      selectedImg.src = src;
+      selectedImg.src = sized;
       selectedImg.alt = row.alt || row.title;
-      selectedImg.width = row.width;
-      selectedImg.height = row.height;
-      if (row.thumb && row.width > 480) {
-        const stem = String(row.image || '').replace(/\.webp$/i, '');
-        selectedImg.srcset = asset(stem + '-480.webp') + ' 480w, ' + src + ' ' + row.width + 'w';
-        selectedImg.sizes = '160px';
-      } else {
-        selectedImg.removeAttribute('srcset');
-        selectedImg.removeAttribute('sizes');
-      }
+      selectedImg.removeAttribute('srcset');
+      selectedImg.removeAttribute('sizes');
     }
+    if (keepSwatch) keepSwatch.src = sized;
     root.querySelectorAll('[data-handle]').forEach(function (btn) {
       if (btn.classList.contains('viz-pick') || btn.hasAttribute('data-handle')) {
         if (btn.classList.contains('viz-pick')) {
@@ -257,8 +293,7 @@ export function bootVisualizer() {
     if (emptyEl) emptyEl.hidden = shown !== 0;
   }
 
-  function setStep(step) {
-    flow = goToStep(flow, step);
+  function syncStepUi(focusHeading) {
     root.querySelectorAll('[data-step]').forEach(function (el) {
       const on = el.getAttribute('data-step') === flow.step;
       el.classList.toggle('is-current', on);
@@ -270,13 +305,24 @@ export function bootVisualizer() {
       btn.classList.toggle('is-current', current);
       if (current) btn.setAttribute('aria-current', 'step');
       else btn.removeAttribute('aria-current');
+      btn.disabled = id !== 'photo' && !flow.photoReady;
     });
     updateDock();
+    if (flow.step === 'generate') {
+      const genWidget = generateScope() && generateScope().querySelector('[data-turnstile][data-action="room_visualizer"]');
+      remountTurnstile(genWidget);
+    }
+    if (!focusHeading) return;
     const heading = root.querySelector('[data-step="' + flow.step + '"] h2');
     if (heading && typeof heading.focus === 'function') {
       heading.setAttribute('tabindex', '-1');
       heading.focus({ preventScroll: false });
     }
+  }
+
+  function setStep(step) {
+    flow = goToStep(flow, step);
+    syncStepUi(true);
   }
 
   function dockLabel() {
@@ -329,13 +375,21 @@ export function bootVisualizer() {
 
   function loadBitmap(file) {
     if (window.createImageBitmap) {
-      return createImageBitmap(file, { imageOrientation: 'none' }).catch(function () {
-        return createImageBitmap(file);
+      return createImageBitmap(file, { imageOrientation: 'none' }).then(function (bitmap) {
+        return { source: bitmap, raw: true };
       }).catch(function () {
-        return loadHtmlImage(file);
+        return createImageBitmap(file).then(function (bitmap) {
+          return { source: bitmap, raw: false };
+        });
+      }).catch(function () {
+        return loadHtmlImage(file).then(function (img) {
+          return { source: img, raw: false };
+        });
       });
     }
-    return loadHtmlImage(file);
+    return loadHtmlImage(file).then(function (img) {
+      return { source: img, raw: false };
+    });
   }
 
   async function preparePhoto(file) {
@@ -346,11 +400,11 @@ export function bootVisualizer() {
     const bytes = new Uint8Array(buffer);
     const orientation = readJpegOrientation(bytes);
     const source = new Blob([bytes], { type: file.type || 'image/jpeg' });
-    const bitmap = await loadBitmap(source);
+    const loaded = await loadBitmap(source);
+    const bitmap = loaded.source;
     const rawW = bitmap.width || bitmap.naturalWidth;
     const rawH = bitmap.height || bitmap.naturalHeight;
-    const usedBitmap = typeof ImageBitmap !== 'undefined' && bitmap instanceof ImageBitmap;
-    const orient = usedBitmap ? orientation : 1;
+    const orient = loaded.raw ? orientation : 1;
     const sized = orientedSize(rawW, rawH, orient);
     const fitted = fitLongEdge(sized.width, sized.height);
     let width = fitted.width;
@@ -375,7 +429,7 @@ export function bootVisualizer() {
     draw(width, height);
     const preferWebp = canvasEl.toDataURL('image/webp').indexOf('image/webp') !== -1;
     let blob = null;
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 12; i++) {
       const jpeg = await canvasToBlob(canvasEl, 'image/jpeg', quality);
       let chosen = jpeg;
       if (preferWebp) {
@@ -458,11 +512,14 @@ export function bootVisualizer() {
       setCameraNote('');
       showPhotoError('');
       flow = markPhotoReady(flow);
-      updateDock();
+      syncStepUi(false);
     } catch (err) {
-      photo = null;
       const kind = err && err.kind ? err.kind : 'read';
       showPhotoError(photoErrorMessage(kind === 'blob' ? 'read' : kind));
+      if (!photo) {
+        flow = { ...flow, photoReady: false };
+        syncStepUi(false);
+      }
     }
   }
 
@@ -559,10 +616,15 @@ export function bootVisualizer() {
   function startProgressClock() {
     stopProgressClock();
     renderStarted = Date.now();
+    let lastStage = '';
     const tick = function () {
       const elapsed = Date.now() - renderStarted;
       const copy = progressCopy(elapsed);
-      setStatus(copy);
+      const stage = copy.split('. This preview')[0];
+      if (stage !== lastStage) {
+        lastStage = stage;
+        setStatus(copy);
+      }
       if (elapsedEl) elapsedEl.textContent = Math.floor(elapsed / 1000) + ' seconds elapsed';
     };
     tick();
@@ -627,8 +689,10 @@ export function bootVisualizer() {
         beforeImg.height = rendered.naturalHeight;
       }
       previewWrap.hidden = false;
+      if (previewWait) previewWait.hidden = true;
       leadCard.hidden = false;
       unlock.hidden = true;
+      remountTurnstile(leadForm);
       setCompare(50);
       flow = markRenderReady(flow);
       setStatus('Your preview is ready. Share your details to unlock the full resolution photo.');
@@ -688,7 +752,9 @@ export function bootVisualizer() {
       drawWatermark(img);
       if (beforeImg) beforeImg.src = photo.dataUrl;
       previewWrap.hidden = false;
+      if (previewWait) previewWait.hidden = true;
       leadCard.hidden = false;
+      remountTurnstile(leadForm);
       flow = markRenderReady(flow);
       setStep('generate');
       setCompare(50);
@@ -801,6 +867,7 @@ export function bootVisualizer() {
       drop.classList.remove('has-file');
       if (fileInput) fileInput.value = '';
       previewWrap.hidden = true;
+      if (previewWait) previewWait.hidden = false;
       leadCard.hidden = true;
       setStep('photo');
     });
@@ -868,7 +935,7 @@ export function bootVisualizer() {
 
   if (selected) selectTable(selected.handle);
   applyFilters();
-  updateDock();
+  syncStepUi(false);
 
   if (cancelBtn) {
     cancelBtn.addEventListener('click', function () {

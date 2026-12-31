@@ -7,6 +7,7 @@ import Honeypot from '../components/Honeypot.astro';
 import Turnstile from '../components/Turnstile.astro';
 import { withBase } from '../data/url';
 import { COLLECTIONS, PRODUCTS } from '../data/catalog';
+import { imageFlag } from '../data/image-flags.mjs';
 import { WOOD_FINISHES, finishesForTable, swatchPath, tableFacets, visualizerTableHandles } from '../data/visualizer.mjs';
 import { breadcrumbLd, pageTitle } from '../data/seo.mjs';
 
@@ -15,8 +16,9 @@ const pickerHandles = visualizerTableHandles(collectionHandles);
 const picker = pickerHandles.map((handle) => PRODUCTS[handle]).filter(Boolean);
 const catalog = picker.map((piece) => {
   const facets = tableFacets(piece);
+  const flag = piece.image?.startsWith('catalog/') ? imageFlag(piece.handle) : { card: false };
   const stem = String(piece.image || '').replace(/\.webp$/i, '');
-  const card = existsSync(join(process.cwd(), 'public', `${stem}-320.webp`));
+  const card = !!flag.card || existsSync(join(process.cwd(), 'public', `${stem}-320.webp`));
   return {
     handle: piece.handle,
     title: piece.title,
@@ -37,6 +39,7 @@ const catalog = picker.map((piece) => {
   };
 });
 const selected = picker[0];
+const selectedCard = catalog[0];
 const selectedFinishes = new Set(finishesForTable(selected).map((finish) => finish.id));
 const shapeOpts = [...new Set(catalog.map((row) => row.shape))];
 const baseOpts = [...new Set(catalog.map((row) => row.base))].filter((base) => base !== 'other');
@@ -77,13 +80,13 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
         <h2 class="h3">Add your room photo</h2>
         <p class="muted">Use a clear photo of the dining area. Phone photos are fine. We fix orientation and shrink the image on your device before it is sent.</p>
         <div class="dropzone viz-drop" data-viz-drop>
-          <input class="dropzone__input" id="viz-photo" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Room photo" aria-describedby="viz-photo-hint" />
+          <input class="dropzone__input" id="viz-photo" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Room photo" aria-describedby="viz-photo-hint viz-photo-error" />
           <div class="dropzone__idle" data-viz-idle>
             <span class="dropzone__title">Drop a room photo, or choose a file</span>
             <span class="dropzone__size" id="viz-photo-hint">JPEG, PNG, or WebP. Phone photos are fine.</span>
           </div>
           <div class="viz-thumb" data-viz-thumb hidden>
-            <img data-viz-thumb-img alt="Your dining room photo" width="320" height="240" />
+            <img data-viz-thumb-img alt="Your dining room photo" width="320" height="240" decoding="async" />
             <button class="btn btn--secondary" type="button" data-viz-change>Change photo</button>
           </div>
         </div>
@@ -93,7 +96,7 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
         </div>
         <input class="sr-only" id="viz-camera-capture" type="file" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true" />
         <p class="viz-status" data-viz-camera-note role="status" aria-live="polite" hidden></p>
-        <p class="field__error" data-viz-photo-error hidden>Please choose a JPEG, PNG, or WebP photo of your room.</p>
+        <p class="field__error" id="viz-photo-error" data-viz-photo-error role="status" aria-live="polite" hidden>Please choose a JPEG, PNG, or WebP photo of your room.</p>
         <div class="btn-row viz-step-actions">
           <button class="btn" type="button" data-viz-next="table" disabled>Continue to table</button>
         </div>
@@ -103,7 +106,7 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
         <p class="viz-step__kicker"><span class="tnum">2</span> of 4</p>
         <h2 class="h3">Choose your table</h2>
         <div class="viz-selected" data-viz-selected>
-          {selected && <CatalogImg file={selected.image} alt={selected.alt || selected.title} width={selected.image_w} height={selected.image_h} thumb={selected.thumb} sizes="160px" />}
+          {selected && <CatalogImg file={selected.image} alt={selected.alt || selected.title} width={selected.image_w} height={selected.image_h} variant={selectedCard?.card ? 'card' : (selected.thumb ? 'thumb' : 'full')} thumb={selected.thumb} card={selectedCard?.card} sizes="160px" />}
           <div>
             <p class="viz-selected__title" data-viz-title>{selected?.title}</p>
             <a class="textlink" data-viz-product-link href={selected ? withBase(`/products/${selected.handle}`) : withBase('/collections/dining-tables')}>View this table</a>
@@ -139,7 +142,7 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
             </div>
           )}
         </div>
-        <p class="viz-picker__label" id="viz-picker-label"><span data-viz-count>{picker.length}</span> dining tables</p>
+        <p class="viz-picker__label" id="viz-picker-label" aria-live="polite"><span data-viz-count>{picker.length}</span> dining tables</p>
         <ul class="viz-picker" role="list" aria-labelledby="viz-picker-label">
           {catalog.map((piece) => (
             <li data-viz-card data-handle={piece.handle} data-shape={piece.shape} data-base={piece.base} data-styles={piece.styles.join(' ')} data-search={`${piece.title} ${piece.handle} ${piece.type} ${piece.wood} ${(piece.tags || []).join(' ')}`.toLowerCase()}>
@@ -150,7 +153,7 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
             </li>
           ))}
         </ul>
-        <p class="muted" data-viz-empty hidden>No tables match that search. Clear a filter or try another name.</p>
+        <p class="muted" data-viz-empty role="status" hidden>No tables match that search. Clear a filter or try another name.</p>
         <div class="btn-row viz-step-actions">
           <button class="btn btn--secondary" type="button" data-viz-back="photo">Back to photo</button>
           <button class="btn" type="button" data-viz-next="wood">Continue to wood</button>
@@ -170,8 +173,8 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
                 <label class="viz-swatch" data-finish-id={finish.id} hidden={!selectedFinishes.has(finish.id)}>
                   <input type="radio" name="finish" value={finish.id} checked={finish.id === 'as-shown'} />
                   {swatch
-                    ? <img src={withBase(`/${swatch}`)} alt={`${finish.label} wood swatch`} width="256" height="256" decoding="async" />
-                    : <span class="viz-swatch__keep" aria-hidden="true"></span>}
+                    ? <img src={withBase(`/${swatch}`)} alt={`${finish.label} wood swatch`} width="256" height="256" loading="lazy" decoding="async" />
+                    : <img data-viz-keep-swatch src={selectedCard?.card || selectedCard?.thumb ? withBase(`/${String(selectedCard.image || '').replace(/\.webp$/i, '')}${selectedCard?.card ? '-320' : '-480'}.webp`) : withBase(`/${selectedCard?.image || ''}`)} alt="Shown wood and stain on this table" width="44" height="44" decoding="async" />}
                   <span>{finish.label}</span>
                 </label>
               );
@@ -210,9 +213,13 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
         </div>
         <p class="viz-elapsed tnum" data-viz-elapsed hidden></p>
 
+        <div class="viz-preview-slot" data-viz-preview-slot>
+        <div class="viz-preview-wait" data-viz-preview-wait>
+          <p class="muted">Your preview will appear here.</p>
+        </div>
         <div class="viz-preview" data-viz-preview hidden>
           <div class="viz-slider" data-viz-slider>
-            <img data-viz-before alt="Your dining room before the table preview" width="1280" height="960" />
+            <img data-viz-before alt="Your dining room before the table preview" width="1280" height="960" decoding="async" />
             <div class="viz-slider__after" data-viz-after>
               <canvas data-viz-canvas width="1280" height="960" aria-label="Watermarked room preview with the selected dining table"></canvas>
             </div>
@@ -228,6 +235,7 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
             <div class="viz-finish__grid" role="group" aria-labelledby="viz-retry-wood-label" data-viz-retry-woods></div>
           </div>
         </div>
+        </div>
         <div class="form-card viz-lead" data-viz-lead hidden>
           <h3 class="h4">Get the Full-Res Photo &amp; Custom Quote</h3>
           <form class="form" id="visualize-lead" data-viz-lead-form novalidate>
@@ -242,7 +250,7 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
           </form>
         </div>
         <div class="viz-unlock" data-viz-unlock hidden>
-          <img data-viz-clean alt="Full resolution room preview with the selected Foothills dining table" width="1280" height="960" />
+          <img data-viz-clean alt="Full resolution room preview with the selected Foothills dining table" width="1280" height="960" decoding="async" />
           <div class="btn-row">
             <button class="btn" type="button" data-viz-download>Download full-res photo</button>
             <a class="btn btn--secondary" href={withBase('/pages/book')} data-track="book_appointment_click" data-cta-location="visualizer">Book a showroom visit</a>
@@ -259,7 +267,7 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
       <h2 class="h3" id="viz-camera-title">Take a photo</h2>
       <p class="muted">Use the rear camera if you can, then capture the dining area.</p>
       <video class="viz-camera__video" data-viz-camera-video autoplay playsinline muted></video>
-      <img class="viz-camera__shot" data-viz-camera-shot alt="Captured dining room photo" width="1280" height="960" hidden />
+      <img class="viz-camera__shot" data-viz-camera-shot alt="Captured dining room photo" width="1280" height="960" decoding="async" hidden />
       <div class="btn-row">
         <button class="btn" type="button" data-viz-camera-shutter>Capture</button>
         <button class="btn btn--secondary" type="button" data-viz-camera-retake hidden>Retake</button>
