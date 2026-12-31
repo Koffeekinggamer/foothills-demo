@@ -2,10 +2,10 @@
   "fetched_at": "2026-12-15T00:42:13.506Z",
   "source": "https://foothillsamishfurniture.com",
   "live_products": 1973,
-  "product_pages": 1970,
+  "product_pages": 1931,
   "collections": 51,
   "alt_shopify": 0,
-  "alt_generated": 1970,
+  "alt_generated": 1931,
   "images_missing": 0,
   "image_bytes": 108821182,
   "excluded": [
@@ -26,12 +26,12 @@
     {
       "handle": "dining-sets",
       "shopify_count": 84,
-      "fetched": 40
+      "fetched": 39
     },
     {
       "handle": "dining-benches",
       "shopify_count": 43,
-      "fetched": 37
+      "fetched": 36
     },
     {
       "handle": "buffets",
@@ -41,7 +41,7 @@
     {
       "handle": "dining-chairs",
       "shopify_count": 453,
-      "fetched": 328
+      "fetched": 295
     },
     {
       "handle": "hutches",
@@ -61,7 +61,7 @@
     {
       "handle": "dining-tables",
       "shopify_count": 165,
-      "fetched": 88
+      "fetched": 84
     },
     {
       "handle": "wine-cabinets",
@@ -71,7 +71,7 @@
     {
       "handle": "amish-dining-room-furniture",
       "shopify_count": 929,
-      "fetched": 593
+      "fetched": 554
     },
     {
       "handle": "bedroom-sets",
@@ -236,7 +236,7 @@
     {
       "handle": "amish-hardwood-furniture",
       "shopify_count": 2154,
-      "fetched": 1592
+      "fetched": 1553
     },
     {
       "handle": "mckinley-upholstery",

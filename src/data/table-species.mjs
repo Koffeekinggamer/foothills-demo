@@ -69,18 +69,6 @@ export const TABLE_SPECIES = {
       "Rustic PSWO"
     ]
   },
-  "asheville-leg-table": {
-    "finishes": [
-      "quarter-sawn-white-oak",
-      "brown-maple",
-      "cherry",
-      "oak"
-    ],
-    "speciesSource": "West Point Woodworking 2019 catalog, Asheville: Available in Oak, Cherry, Quarter Sawn White Oak, Brown Maple and Rustic Cherry. The 2022 catalog lists Asheville Leg as discontinued, and the current price sheet omits Asheville. Foothills still sells the table, so the 2019 builder catalog is the latest species list.",
-    "unsupportedWoods": [
-      "Rustic Cherry mapped to Cherry"
-    ]
-  },
   "barrel-table": {
     "finishes": [
       "quarter-sawn-white-oak",
@@ -770,18 +758,6 @@ export const TABLE_SPECIES = {
       "Wormy Maple"
     ]
   },
-  "kingsley-pedestal-table": {
-    "finishes": [
-      "quarter-sawn-white-oak",
-      "brown-maple",
-      "cherry",
-      "oak"
-    ],
-    "speciesSource": "Catalog pictured Brown Maple. West Point Woodworking 2019 catalog, Kingsley Single: Available in Oak, Cherry, Quarter Sawn White Oak, Brown Maple and Rustic Cherry. 2022 catalog, Kingsley Single: Available in Oak, Cherry, Quarter Sawn White Oak and Brown Maple. Current price sheet omits Kingsley.",
-    "unsupportedWoods": [
-      "Rustic Cherry mapped to Cherry"
-    ]
-  },
   "kowan-extendable-top-reclaimed-wood-dining-table": {
     "finishes": [
       "brown-maple",
@@ -933,16 +909,6 @@ export const TABLE_SPECIES = {
     "unsupportedWoods": [
       "Wormy Maple"
     ]
-  },
-  "paris-trestle-dining-table-w-2-self-storing-leaves": {
-    "finishes": [
-      "quarter-sawn-white-oak",
-      "brown-maple",
-      "cherry",
-      "oak"
-    ],
-    "speciesSource": "West Point Woodworking 2022 catalog, Paris Trestle: Available in Oak, Cherry, Quarter Sawn White Oak and Brown Maple. Current price sheet omits Paris. Catalog copy does not list species.",
-    "unsupportedWoods": []
   },
   "reno-trestle-dining-table-w-2-self-storing-leaves": {
     "finishes": [
@@ -1127,16 +1093,6 @@ export const TABLE_SPECIES = {
       "Sap Cherry",
       "Hard Maple"
     ]
-  },
-  "timber-ridge-trestle-dining-table-w-2-self-storing-leaves": {
-    "finishes": [
-      "quarter-sawn-white-oak",
-      "brown-maple",
-      "cherry",
-      "oak"
-    ],
-    "speciesSource": "West Point Woodworking 2022 catalog, Timber Ridge: 1 1/4 inch top with hand worn edge, Available in Oak, Cherry, Quarter Sawn White Oak and Brown Maple. Current price sheet omits Timber Ridge.",
-    "unsupportedWoods": []
   },
   "urban-farmhouse-extendable-top-reclaimed-wood-dining-table": {
     "finishes": [

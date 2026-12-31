@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
+import { collectionPageCount, collectionPagePath } from '../src/data/paging.mjs';
 
 const catalog = JSON.parse(readFileSync(new URL('../src/data/catalog.json', import.meta.url), 'utf8'));
 const meta = JSON.parse(readFileSync(new URL('../src/data/catalog-meta.json', import.meta.url), 'utf8'));
@@ -11,16 +12,74 @@ const excluded = [
   'mbc-60-minute-cabinetry-appointment',
 ];
 
+const discontinued = [
+  'asheville-leg-table',
+  'paris-trestle-dining-table-w-2-self-storing-leaves',
+  'timber-ridge-trestle-dining-table-w-2-self-storing-leaves',
+  'kingsley-pedestal-table',
+  'kingsley-solid-wood-amish-dining-collection',
+  'west-lake-mission-swivel-amish-barstool',
+  'west-lake-mission-amish-dining-chair',
+  'west-lake-mission-amish-bench-with-back',
+  'west-lake-mission-amish-barstool',
+  'roosevelt-side-amish-chair',
+  'mill-valley-mission-amish-barstool',
+  'mill-valley-amish-dining-chair',
+  'mesa-swivel-amish-barstool',
+  'mesa-mission-amish-dining-chair',
+  'mesa-amish-barstool',
+  'lavega-mission-amish-barstool',
+  'lavega-amish-dining-chair',
+  'kensington-mission-amish-dining-chair',
+  'katana-amish-dining-chair',
+  'jumbo-bent-paddle-amish-dining-chair',
+  'heritage-mission-amish-dining-chair',
+  'heritage-mission-amish-barstool',
+  'haven-amish-bar-chair',
+  'harvest-highback-amish-dining-chair',
+  'harvest-french-country-amish-barstool',
+  'harvest-backless-amish-barstool',
+  'harvest-amish-dining-chair',
+  'escalon-amish-dining-chair',
+  'elridge-mission-amish-dining-chair',
+  'elridge-amish-barstool',
+  'douglas-mission-amish-dining-chair',
+  'douglas-mission-amish-barstool',
+  'courthouse-amish-dining-chair',
+  'country-sheaf-amish-dining-chair',
+  'country-sheaf-amish-barstool-with-swivel',
+  'chesapeake-stationary-amish-barstool',
+  'chesapeake-mission-amish-dining-chair',
+  'benjamin-amish-dining-chair',
+  'arlington-amish-dining-chair',
+];
+
 test('snapshot matches the public product list, with appointment URLs redirected', () => {
   assert.equal(meta.live_products, 1973);
-  assert.equal(Object.keys(products).length, 1970);
+  assert.equal(Object.keys(products).length, 1931);
   assert.equal(Object.keys(catalog.collections).length, 51);
   for (const c of Object.values(catalog.collections)) {
     assert.equal(c.products.length, c.total, c.handle);
   }
   assert.equal(catalog.collections.appointment, undefined);
   for (const handle of excluded) assert.equal(products[handle], undefined, handle);
+  for (const handle of discontinued) {
+    assert.equal(products[handle], undefined, handle);
+    for (const collection of Object.values(catalog.collections)) {
+      assert.equal(collection.products.includes(handle), false, `${collection.handle} ${handle}`);
+    }
+  }
   assert.equal(JSON.stringify(products).includes('cdn.shopify.com'), false);
+  const routes = new Set(Object.keys(products).map((handle) => `/products/${handle}`));
+  for (const [handle, collection] of Object.entries(catalog.collections)) {
+    const pages = collectionPageCount(collection.products.length);
+    for (let page = 1; page <= pages; page += 1) routes.add(collectionPagePath(handle, page));
+  }
+  for (const handle of discontinued) {
+    assert.equal(routes.has(`/products/${handle}`), false, handle);
+  }
+  assert.equal(routes.has('/collections/amish-hardwood-furniture/page/34'), false);
+  assert.equal(routes.has('/collections/amish-hardwood-furniture/page/33'), true);
 });
 
 test('every product image has alt text and a file on this site', () => {
@@ -42,6 +101,6 @@ test('every product image has alt text and a file on this site', () => {
     } else assert.fail(p.handle + ' ' + p.alt_source);
   }
   assert.equal(shopify, 0);
-  assert.equal(generated, 1970);
+  assert.equal(generated, 1931);
   console.log(`alt from Shopify ${shopify}, generated ${generated}`);
 });

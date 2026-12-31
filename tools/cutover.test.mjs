@@ -146,6 +146,16 @@ test('redirect map sends ads and appointment URLs to the new site', () => {
   assert.equal(rules.has('/pages/december-sale'), false);
   check('/collections/all', '/collections');
   check('/visit/appointment', '/pages/book');
+  check('/products/asheville-leg-table', '/collections/dining-tables');
+  check('/products/asheville-leg-table/', '/collections/dining-tables');
+  check('/collections/dining-tables/products/asheville-leg-table', '/collections/dining-tables');
+  check('/collections/amish-hardwood-furniture/products/asheville-leg-table', '/collections/dining-tables');
+  check('/products/paris-trestle-dining-table-w-2-self-storing-leaves', '/collections/dining-tables');
+  check('/products/timber-ridge-trestle-dining-table-w-2-self-storing-leaves', '/collections/dining-tables');
+  check('/products/kingsley-pedestal-table', '/collections/dining-tables');
+  check('/products/kingsley-solid-wood-amish-dining-collection', '/collections/dining-sets');
+  check('/products/country-sheaf-amish-dining-chair', '/collections/dining-chairs');
+  check('/products/west-lake-mission-amish-bench-with-back', '/collections/dining-benches');
   assert.equal([...rules.values()].some((r) => r.dest.includes('/visit/appointment')), false);
   assert.equal([...rules.values()].some((r) => r.dest.includes('?')), false);
   const dynamic = [...rules.keys()].filter((s) => s.includes(':') || s.includes('*')).length;

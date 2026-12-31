@@ -49,12 +49,6 @@ export const DINING_TABLES = {
     "width": 960,
     "height": 720
   },
-  "asheville-leg-table": {
-    "title": "Asheville Amish Leg Table",
-    "image": "catalog/asheville-leg-table.webp",
-    "width": 960,
-    "height": 640
-  },
   "baytown-double-pedestal-dining-table": {
     "title": "Baytown Amish Double Pedestal Table",
     "image": "catalog/baytown-double-pedestal-dining-table.webp",
@@ -319,12 +313,6 @@ export const DINING_TABLES = {
     "width": 960,
     "height": 960
   },
-  "kingsley-pedestal-table": {
-    "title": "Kingsley Amish Pedestal Table",
-    "image": "catalog/kingsley-pedestal-table.webp",
-    "width": 700,
-    "height": 700
-  },
   "kowan-extendable-top-reclaimed-wood-dining-table": {
     "title": "Kowan Amish Extendable Top Reclaimed Wood Dining Table",
     "image": "catalog/kowan-extendable-top-reclaimed-wood-dining-table.webp",
@@ -391,12 +379,6 @@ export const DINING_TABLES = {
     "width": 960,
     "height": 960
   },
-  "paris-trestle-dining-table-w-2-self-storing-leaves": {
-    "title": "Paris Amish Solid Wood Trestle Table",
-    "image": "catalog/paris-trestle-dining-table-w-2-self-storing-leaves.webp",
-    "width": 960,
-    "height": 540
-  },
   "reno-trestle-dining-table-w-2-self-storing-leaves": {
     "title": "Reno Amish Solid Wood Trestle Table",
     "image": "catalog/reno-trestle-dining-table-w-2-self-storing-leaves.webp",
@@ -462,12 +444,6 @@ export const DINING_TABLES = {
     "image": "catalog/tifton-round-amish-pub-table.webp",
     "width": 960,
     "height": 960
-  },
-  "timber-ridge-trestle-dining-table-w-2-self-storing-leaves": {
-    "title": "Timber Ridge Amish Trestle Table",
-    "image": "catalog/timber-ridge-trestle-dining-table-w-2-self-storing-leaves.webp",
-    "width": 960,
-    "height": 501
   },
   "urban-farmhouse-extendable-top-reclaimed-wood-dining-table": {
     "title": "Urban Farmhouse Amish Extendable Top Reclaimed Wood Dining Table",

@@ -93,7 +93,7 @@ test('llms files state the showroom facts and do not invent ratings or prices', 
 
 test('large collections paginate and every Smith Brothers piece is labeled not Amish made', () => {
   const hardwood = cat.collections['amish-hardwood-furniture'];
-  assert.equal(collectionPageCount(hardwood.products.length), 34);
+  assert.equal(collectionPageCount(hardwood.products.length), 33);
   assert.equal(collectionPagePath('amish-hardwood-furniture', 1), '/collections/amish-hardwood-furniture');
   assert.equal(collectionPagePath('amish-hardwood-furniture', 2), '/collections/amish-hardwood-furniture/page/2');
   assert.equal(collectionPageSlice(hardwood.products, 2).length, 48);

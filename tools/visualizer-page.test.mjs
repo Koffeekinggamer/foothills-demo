@@ -31,6 +31,11 @@ test('the visualizer lists every dining table, with the homepage pieces first', 
   const handles = visualizerTableHandles(collection);
   assert.deepEqual(handles.slice(0, 4), DINING_TABLE_HANDLES);
   assert.equal(handles.length, collection.length);
+  assert.equal(collection.length, 84);
+  assert.equal(featured.length, 12);
+  assert.equal(collection.includes('asheville-leg-table'), false);
+  assert.equal(featured.includes('asheville-leg-table'), false);
+  assert.equal(featured.includes('westin-pedestal-table'), true);
   assert.deepEqual(featured.slice(0, 4), DINING_TABLE_HANDLES);
   for (const handle of handles) {
     assert.equal(collection.includes(handle), true, handle);
@@ -186,7 +191,7 @@ test('Playwright: product query, overflow, and nav stay intact at 360, 390, 1280
       await page.getByRole('button', { name: 'Continue to wood' }).first().click();
       assert.deepEqual(await visibleFinishes(), ['as-shown', 'natural-walnut', 'cherry']);
       await page.getByRole('button', { name: 'Back to table' }).click();
-      await page.locator('.viz-pick[data-handle="asheville-leg-table"]').click();
+      await page.locator('.viz-pick[data-handle="westin-pedestal-table"]').click();
       await page.getByRole('button', { name: 'Continue to wood' }).first().click();
       assert.deepEqual(await visibleFinishes(), ['as-shown', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'oak']);
       await page.getByRole('button', { name: 'Back to table' }).click();
