@@ -1,0 +1,1355 @@
+/* See It in My Space: room photo, table picker, wood, preview, and lead gate. */
+import {
+  MAX_SOURCE_BYTES,
+  TARGET_BYTES,
+  fitLongEdge,
+  isAllowedPhotoType,
+  nextCompressPass,
+  orientationDrawParams,
+  orientedSize,
+  photoErrorMessage,
+  readJpegOrientation,
+  readJpegSize,
+  shouldApplyExif,
+} from '../data/visualizer-photo.mjs';
+import {
+  canAdvance,
+  classifyVisualizerError,
+  createFlowState,
+  goToStep,
+  markPhotoReady,
+  markRenderFailed,
+  markRenderReady,
+  progressCopy,
+  selectFinish,
+  selectTable as selectTableState,
+  startRender,
+} from '../data/visualizer-flow.mjs';
+import { WOOD_FINISHES } from '../data/visualizer.mjs';
+
+const FINISH_LABEL = Object.fromEntries(WOOD_FINISHES.map((row) => [row.id, row.label]));
+const RENDER_TIMEOUT_MS = 70_000;
+
+export function bootVisualizer() {
+  const root = document.querySelector('[data-visualizer]');
+  if (!root || root.getAttribute('data-viz-ready') === 'true') return;
+  root.setAttribute('data-viz-ready', 'true');
+
+  let catalog = [];
+  try { catalog = JSON.parse((root.querySelector('[data-viz-catalog]') || {}).textContent || '[]'); } catch (e) { catalog = []; }
+  const byHandle = {};
+  catalog.forEach(function (row) { byHandle[row.handle] = row; });
+  const handles = catalog.map(function (row) { return row.handle; });
+
+  let base = root.getAttribute('data-base') || '/';
+  if (base.slice(-1) !== '/') base += '/';
+  const params = new URLSearchParams(window.location.search);
+  let flow = createFlowState({ handles: handles, product: params.get('product') || '' });
+  let photo = null;
+  let selected = flow.table ? (byHandle[flow.table] || null) : null;
+  let previewClean = '';
+  let previewMime = 'image/jpeg';
+  let abort = null;
+  let progressTimer = 0;
+  let renderStarted = 0;
+  const filters = { shape: '', base: '', style: '', query: '' };
+
+  const fileInput = root.querySelector('#viz-photo');
+  const cameraFile = root.querySelector('#viz-camera-capture');
+  const takeBtn = root.querySelector('[data-viz-take]');
+  const uploadBtn = root.querySelector('[data-viz-upload]');
+  const cameraNote = root.querySelector('[data-viz-camera-note]');
+  const cameraModal = root.querySelector('[data-viz-camera]');
+  const cameraVideo = root.querySelector('[data-viz-camera-video]');
+  const cameraShot = root.querySelector('[data-viz-camera-shot]');
+  const cameraShutter = root.querySelector('[data-viz-camera-shutter]');
+  const cameraRetake = root.querySelector('[data-viz-camera-retake]');
+  const cameraUse = root.querySelector('[data-viz-camera-use]');
+  const cameraClose = root.querySelector('[data-viz-camera-close]');
+  let cameraStream = null;
+  let cameraBlob = null;
+  const drop = root.querySelector('[data-viz-drop]');
+  const idle = root.querySelector('[data-viz-idle]');
+  const thumb = root.querySelector('[data-viz-thumb]');
+  const thumbImg = root.querySelector('[data-viz-thumb-img]');
+  const photoError = root.querySelector('[data-viz-photo-error]');
+  const titleEl = root.querySelector('[data-viz-title]');
+  const linkEl = root.querySelector('[data-viz-product-link]');
+  const selectedImg = root.querySelector('[data-viz-selected-img]') || root.querySelector('[data-viz-selected] img');
+  const woodSelectedImg = root.querySelector('[data-viz-wood-img]') || root.querySelector('[data-viz-wood-selected] img');
+  const woodTitleEl = root.querySelector('[data-viz-wood-title]');
+  const noteEl = root.querySelector('#viz-note');
+  const generateBtn = root.querySelector('[data-viz-generate]');
+  const cancelBtn = root.querySelector('[data-viz-cancel]');
+  const retryBtn = root.querySelector('[data-viz-retry]');
+  const statusEl = root.querySelector('[data-viz-status]');
+  const progressEl = root.querySelector('[data-viz-progress]');
+  const elapsedEl = root.querySelector('[data-viz-elapsed]');
+  const previewWrap = root.querySelector('[data-viz-preview]');
+  const previewWait = root.querySelector('[data-viz-preview-wait]');
+  const roomStill = root.querySelector('[data-viz-room-still]');
+  const waitCopy = root.querySelector('[data-viz-wait-copy]');
+  const renderEl = root.querySelector('[data-viz-render]');
+  const renderPhoto = root.querySelector('[data-viz-render-photo]');
+  const renderCopy = root.querySelector('[data-viz-render-copy]');
+  const keepSwatch = root.querySelector('[data-viz-keep-swatch]');
+  const beforeImg = root.querySelector('[data-viz-before]');
+  const canvas = root.querySelector('[data-viz-canvas]');
+  const toggleBtn = root.querySelector('[data-viz-toggle]');
+  const slider = root.querySelector('[data-viz-slider]');
+  const afterPane = root.querySelector('[data-viz-after]');
+  const compareRange = root.querySelector('[data-viz-compare]');
+  const leadCard = root.querySelector('[data-viz-lead]');
+  const leadForm = root.querySelector('[data-viz-lead-form]');
+  const leadStatus = root.querySelector('[data-viz-lead-status]');
+  const unlock = root.querySelector('[data-viz-unlock]');
+  const cleanImg = root.querySelector('[data-viz-clean]');
+  const download = root.querySelector('[data-viz-download]');
+  const searchEl = root.querySelector('[data-viz-search]');
+  const countEl = root.querySelector('[data-viz-count]');
+  const emptyEl = root.querySelector('[data-viz-empty]');
+  const dockBtn = root.querySelector('[data-viz-dock-primary]');
+  const dock = root.querySelector('[data-viz-dock]');
+  const summaryTable = root.querySelector('[data-viz-summary-table]');
+  const summaryWood = root.querySelector('[data-viz-summary-wood]');
+  const retryWoods = root.querySelector('[data-viz-retry-woods]');
+  const rerenderEl = root.querySelector('[data-viz-rerender]');
+  const rerenderCopy = root.querySelector('[data-viz-rerender-copy]');
+  const rerenderElapsed = root.querySelector('[data-viz-rerender-elapsed]');
+  const generateHint = root.querySelector('[data-step="generate"] > .muted');
+  let turnstileReady = false;
+  let pendingGenerate = null;
+  let tokenWatch = 0;
+
+  function asset(path) {
+    return base + String(path || '').replace(/^\//, '');
+  }
+
+  function generateScope() {
+    return root.querySelector("[data-step='generate']");
+  }
+
+  function setStatus(msg, isError) {
+    if (!statusEl) return;
+    statusEl.hidden = !msg;
+    statusEl.textContent = msg || '';
+    statusEl.classList.toggle('is-error', !!isError);
+  }
+
+  function showPhotoError(msg) {
+    if (!photoError) return;
+    photoError.hidden = !msg;
+    photoError.textContent = msg || '';
+    if (fileInput) fileInput.setAttribute('aria-invalid', msg ? 'true' : 'false');
+  }
+
+  function currentFinish() {
+    const picked = root.querySelector('input[name="finish"]:checked');
+    return picked ? picked.value : 'as-shown';
+  }
+
+  function turnstileToken(scope) {
+    const field = (scope || root).querySelector("[name='cf-turnstile-response']");
+    return field ? field.value : '';
+  }
+
+  function resetTurnstile(scope) {
+    const el = (scope || root).querySelector('[data-turnstile]');
+    const id = el && el.getAttribute('data-widget-id');
+    if (id && window.turnstile) window.turnstile.reset(id);
+    if (!scope || scope === generateScope() || (scope.querySelector && scope.querySelector('[data-action="room_visualizer"]'))) {
+      markTurnstileReady(!generateWidget());
+    }
+  }
+
+  function turnstileNodes(scope) {
+    if (!scope) return [];
+    if (scope.hasAttribute && scope.hasAttribute('data-turnstile')) return [scope];
+    return Array.prototype.slice.call(scope.querySelectorAll('[data-turnstile]'));
+  }
+
+  function generateWidget() {
+    const scope = generateScope();
+    return scope ? scope.querySelector('[data-turnstile][data-action="room_visualizer"]') : null;
+  }
+
+  function markTurnstileReady(ready) {
+    turnstileReady = !!ready;
+    updateDock();
+    if (turnstileReady && pendingGenerate !== null) {
+      const finish = pendingGenerate === true ? undefined : pendingGenerate;
+      pendingGenerate = null;
+      runGenerate(finish);
+    }
+  }
+
+  function syncTurnstileReady() {
+    const widget = generateWidget();
+    if (!widget) {
+      markTurnstileReady(true);
+      return;
+    }
+    markTurnstileReady(!!turnstileToken(generateScope()));
+  }
+
+  function watchTurnstileToken() {
+    if (tokenWatch) return;
+    tokenWatch = window.setInterval(function () {
+      if (flow.step !== 'generate' || flow.rendering) return;
+      const token = turnstileToken(generateScope());
+      if (token && !turnstileReady) markTurnstileReady(true);
+      if (!token && turnstileReady && generateWidget()) markTurnstileReady(false);
+    }, 200);
+  }
+
+  function renderTurnstileNode(el) {
+    if (!window.turnstile || !el || el.getAttribute('data-widget-id')) return;
+    const sitekey = el.getAttribute('data-sitekey');
+    if (!sitekey) return;
+    let size = el.getAttribute('data-size') || 'flexible';
+    if (size === 'flexible' && el.getBoundingClientRect().width < 300) size = 'compact';
+    const opts = { sitekey: sitekey, size: size };
+    const action = el.getAttribute('data-action');
+    const theme = el.getAttribute('data-theme');
+    if (action) opts.action = action;
+    if (theme) opts.theme = theme;
+    if (el.getAttribute('data-action') === 'room_visualizer') {
+      opts.callback = function () { markTurnstileReady(true); };
+      opts['expired-callback'] = function () { markTurnstileReady(false); };
+      opts['error-callback'] = function () { markTurnstileReady(false); };
+      opts['timeout-callback'] = function () { markTurnstileReady(false); };
+    }
+    const id = window.turnstile.render(el, opts);
+    if (id) el.setAttribute('data-widget-id', String(id));
+    if (el.getAttribute('data-action') === 'room_visualizer') syncTurnstileReady();
+  }
+
+  function ensureTurnstile(scope) {
+    turnstileNodes(scope).forEach(renderTurnstileNode);
+  }
+
+  function remountTurnstile(scope) {
+    if (!scope) return;
+    if (scope === generateScope() || (scope.getAttribute && scope.getAttribute('data-action') === 'room_visualizer') || (scope.querySelector && scope.querySelector('[data-action="room_visualizer"]'))) {
+      markTurnstileReady(!generateWidget());
+    }
+    if (window.turnstile) {
+      turnstileNodes(scope).forEach(function (el) {
+        const id = el.getAttribute('data-widget-id');
+        if (!id) return;
+        try { window.turnstile.remove(id); } catch (e) {}
+        el.removeAttribute('data-widget-id');
+        el.replaceChildren();
+      });
+    }
+    ensureTurnstile(scope);
+    watchTurnstileToken();
+  }
+
+  function honeypotValue(scope) {
+    const field = (scope || root).querySelector("[name='company_website']");
+    return field ? field.value : '';
+  }
+
+  function offeredFinishes() {
+    return (selected && selected.finishes && selected.finishes.length) ? selected.finishes : ['as-shown'];
+  }
+
+  function syncFinishes(ids) {
+    const allowed = {};
+    (ids && ids.length ? ids : ['as-shown']).forEach(function (id) { allowed[id] = true; });
+    const keep = root.querySelector('input[name="finish"][value="as-shown"]');
+    const checked = root.querySelector('input[name="finish"]:checked');
+    root.querySelectorAll('[data-finish-id]').forEach(function (label) {
+      const id = label.getAttribute('data-finish-id');
+      const on = !!allowed[id];
+      label.hidden = !on;
+      const input = label.querySelector('input');
+      if (input) input.disabled = !on;
+    });
+    if (!checked || checked.disabled) {
+      if (keep) keep.checked = true;
+      flow = selectFinish(flow, 'as-shown', ids);
+    }
+    renderRetryWoods(ids);
+    updateSummary();
+  }
+
+  function renderRetryWoods(ids) {
+    if (!retryWoods) return;
+    retryWoods.innerHTML = '';
+    (ids && ids.length ? ids : ['as-shown']).forEach(function (id) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'viz-swatch viz-swatch--btn';
+      btn.setAttribute('data-retry-finish', id);
+      btn.setAttribute('aria-pressed', id === currentFinish() ? 'true' : 'false');
+      if (id !== 'as-shown') {
+        const img = document.createElement('img');
+        img.src = asset('swatches/' + id + '.webp');
+        img.alt = (FINISH_LABEL[id] || id) + ' wood swatch';
+        img.width = 256;
+        img.height = 256;
+        img.decoding = 'async';
+        img.loading = 'eager';
+        btn.appendChild(img);
+      } else if (selected) {
+        const img = document.createElement('img');
+        const stem = String(selected.image || '').replace(/\.webp$/i, '');
+        img.src = selected.card ? asset(stem + '-320.webp') : (selected.thumb ? asset(stem + '-480.webp') : asset(selected.image));
+        img.alt = 'Shown wood and stain on this table';
+        img.width = 256;
+        img.height = 256;
+        img.decoding = 'async';
+        btn.appendChild(img);
+      } else {
+        const keep = document.createElement('span');
+        keep.className = 'viz-swatch__keep';
+        keep.setAttribute('aria-hidden', 'true');
+        btn.appendChild(keep);
+      }
+      const label = document.createElement('span');
+      label.textContent = id === 'as-shown' ? 'As shown' : (FINISH_LABEL[id] || id);
+      btn.setAttribute('aria-label', FINISH_LABEL[id] || id);
+      btn.appendChild(label);
+      retryWoods.appendChild(btn);
+    });
+  }
+
+  function updateSummary() {
+    if (summaryTable) summaryTable.textContent = selected ? selected.title : '';
+    if (summaryWood) {
+      const finishId = currentFinish();
+      summaryWood.textContent = finishId === 'as-shown' ? 'As shown' : (FINISH_LABEL[finishId] || 'As shown');
+    }
+  }
+
+  function selectTable(handle) {
+    const row = byHandle[handle];
+    if (!row) return;
+    selected = row;
+    flow = selectTableState(flow, handle);
+    if (titleEl) titleEl.textContent = row.title;
+    if (linkEl) linkEl.href = row.href;
+    const stem = String(row.image || '').replace(/\.webp$/i, '');
+    const sized = row.card ? asset(stem + '-320.webp') : (row.thumb ? asset(stem + '-480.webp') : asset(row.image));
+    if (selectedImg) {
+      selectedImg.src = sized;
+      selectedImg.alt = row.alt || row.title;
+      selectedImg.hidden = false;
+      selectedImg.removeAttribute('srcset');
+      selectedImg.removeAttribute('sizes');
+    }
+    if (woodSelectedImg) {
+      woodSelectedImg.src = sized;
+      woodSelectedImg.alt = row.alt || row.title;
+      woodSelectedImg.hidden = false;
+      woodSelectedImg.removeAttribute('srcset');
+      woodSelectedImg.removeAttribute('sizes');
+    }
+    if (woodTitleEl) woodTitleEl.textContent = row.title;
+    if (keepSwatch) {
+      keepSwatch.src = sized;
+      keepSwatch.hidden = false;
+    }
+    root.querySelectorAll('[data-handle]').forEach(function (btn) {
+      if (btn.classList.contains('viz-pick') || btn.hasAttribute('data-handle')) {
+        if (btn.classList.contains('viz-pick')) {
+          btn.setAttribute('aria-pressed', btn.getAttribute('data-handle') === handle ? 'true' : 'false');
+        }
+      }
+    });
+    syncFinishes(row.finishes || ['as-shown']);
+    updateDock();
+  }
+
+  function applyFilters() {
+    const query = filters.query.trim().toLowerCase();
+    const tokens = query.split(/\s+/).filter(Boolean);
+    let shown = 0;
+    root.querySelectorAll('[data-viz-card]').forEach(function (card) {
+      const hay = card.getAttribute('data-search') || '';
+      const shapeOk = !filters.shape || card.getAttribute('data-shape') === filters.shape;
+      const baseOk = !filters.base || card.getAttribute('data-base') === filters.base;
+      const styles = (card.getAttribute('data-styles') || '').split(/\s+/);
+      const styleOk = !filters.style || styles.indexOf(filters.style) !== -1;
+      const queryOk = tokens.every(function (token) { return hay.indexOf(token) !== -1; });
+      const on = shapeOk && baseOk && styleOk && queryOk;
+      card.hidden = !on;
+      if (on) shown += 1;
+    });
+    if (countEl) countEl.textContent = String(shown);
+    if (emptyEl) emptyEl.hidden = shown !== 0;
+  }
+
+  function syncStepUi(focusHeading) {
+    const order = ['photo', 'table', 'wood', 'generate'];
+    const currentIndex = order.indexOf(flow.step);
+    root.querySelectorAll('[data-step]').forEach(function (el) {
+      const on = el.getAttribute('data-step') === flow.step;
+      el.classList.toggle('is-current', on);
+      el.classList.remove('is-entering');
+      el.hidden = !on;
+      if (on && focusHeading) {
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!reduce) {
+          void el.offsetWidth;
+          el.classList.add('is-entering');
+          const clearEnter = function () {
+            el.classList.remove('is-entering');
+            el.style.opacity = '1';
+          };
+          el.addEventListener('animationend', clearEnter, { once: true });
+          window.setTimeout(clearEnter, 400);
+        } else {
+          el.style.opacity = '1';
+        }
+      } else if (on) {
+        el.style.opacity = '1';
+      }
+    });
+    root.querySelectorAll('[data-viz-goto]').forEach(function (btn) {
+      const id = btn.getAttribute('data-viz-goto');
+      const current = id === flow.step;
+      btn.classList.toggle('is-current', current);
+      btn.classList.toggle('is-done', order.indexOf(id) < currentIndex);
+      if (current) btn.setAttribute('aria-current', 'step');
+      else btn.removeAttribute('aria-current');
+      const reached = ['photo', 'table', 'wood', 'generate'].indexOf(flow.reached || 'photo');
+      btn.disabled = order.indexOf(id) > reached;
+    });
+    document.body.classList.toggle('is-viz-result', !!flow.hasPreview);
+    updateDock();
+    document.body.classList.toggle('is-viz-flow', !flow.hasPreview);
+    if (flow.step === 'generate') {
+      const genWidget = generateWidget();
+      remountTurnstile(genWidget);
+    }
+    syncDockMetrics();
+    if (!focusHeading) return;
+    const heading = root.querySelector('[data-step="' + flow.step + '"] h2');
+    if (heading && typeof heading.focus === 'function') {
+      heading.setAttribute('tabindex', '-1');
+      heading.focus({ preventScroll: false });
+    }
+  }
+
+  function setStep(step) {
+    flow = goToStep(flow, step);
+    syncStepUi(true);
+  }
+
+  function waitingForToken() {
+    return flow.step === 'generate' && !flow.rendering && !flow.hasPreview && !!generateWidget() && !turnstileReady;
+  }
+
+  function dockLabel() {
+    if (flow.rendering) return 'Cancel';
+    if (flow.step === 'photo') return 'Continue to table';
+    if (flow.step === 'table') return 'Continue to wood';
+    if (flow.step === 'wood') return 'Continue to preview';
+    if (waitingForToken()) return 'Getting ready';
+    if (flow.error && flow.error.retry) return 'Try again';
+    if (flow.hasPreview) return 'Get the full photo';
+    return 'Generate room preview';
+  }
+
+  function syncGenerateControls() {
+    const waiting = waitingForToken();
+    const errored = !!(flow.error && flow.error.retry && !flow.rendering && !flow.hasPreview);
+    if (generateBtn) {
+      generateBtn.hidden = errored || flow.rendering || flow.hasPreview;
+      generateBtn.disabled = flow.rendering || waiting || !(flow.photoReady && flow.table);
+      generateBtn.textContent = waiting ? 'Getting ready' : 'Generate room preview';
+    }
+    if (retryBtn) {
+      retryBtn.hidden = !errored;
+      retryBtn.disabled = waiting;
+      retryBtn.textContent = waiting ? 'Getting ready' : 'Try again';
+    }
+  }
+
+  function syncDockMetrics() {
+    const mobile = window.matchMedia('(max-width: 767px)').matches;
+    if (!mobile || !dock || dock.hidden) {
+      document.body.style.setProperty('--viz-dock-h', '0px');
+      return;
+    }
+    const height = Math.ceil(dock.getBoundingClientRect().height);
+    document.body.style.setProperty('--viz-dock-h', height + 'px');
+    document.documentElement.style.setProperty('--viz-dock-h', height + 'px');
+  }
+
+  function updateDock() {
+    if (!dockBtn) return;
+    dockBtn.textContent = dockLabel();
+    syncGenerateControls();
+    if (flow.rendering) {
+      dockBtn.disabled = false;
+    } else if (flow.step === 'generate') {
+      dockBtn.disabled = waitingForToken() || !(flow.photoReady && flow.table);
+    } else {
+      dockBtn.disabled = !canAdvance(flow);
+    }
+    const next = root.querySelector('[data-viz-next="table"]');
+    if (next) next.disabled = !flow.photoReady;
+    const woodNext = root.querySelector('[data-viz-next="wood"]');
+    if (woodNext) woodNext.disabled = !flow.table;
+    if (dock) {
+      const submit = leadCard && !leadCard.hidden ? leadCard.querySelector('[type="submit"]') : null;
+      const box = submit ? submit.getBoundingClientRect() : null;
+      const leadOnScreen = !!(box && box.height > 0 && box.top < window.innerHeight - 12 && box.bottom > 72);
+      dock.hidden = !!(leadOnScreen && flow.hasPreview && !flow.rendering);
+    }
+    syncDockMetrics();
+  }
+
+  function canvasToBlob(canvasEl, type, quality) {
+    return new Promise(function (resolve, reject) {
+      canvasEl.toBlob(function (blob) {
+        if (!blob) reject(new Error('blob'));
+        else resolve(blob);
+      }, type, quality);
+    });
+  }
+
+  function loadHtmlImage(file) {
+    return new Promise(function (resolve, reject) {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        resolve(img);
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        reject(new Error('read'));
+      };
+      img.src = url;
+    });
+  }
+
+  function sampleCanvas(source, width, height) {
+    const canvasEl = document.createElement('canvas');
+    canvasEl.width = width;
+    canvasEl.height = height;
+    canvasEl.getContext('2d').drawImage(source, 0, 0, width, height);
+    return canvasEl.getContext('2d').getImageData(0, 0, width, height).data;
+  }
+
+  async function bitmapMatchesOrientedImage(bitmap, file) {
+    try {
+      const img = await loadHtmlImage(file);
+      const a = sampleCanvas(bitmap, 16, 16);
+      const b = sampleCanvas(img, 16, 16);
+      let diff = 0;
+      for (let i = 0; i < a.length; i += 16) diff += Math.abs(a[i] - b[i]);
+      return diff < 800;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function loadBitmap(file) {
+    if (window.createImageBitmap) {
+      return createImageBitmap(file, { imageOrientation: 'none' }).then(function (bitmap) {
+        return { source: bitmap, raw: true };
+      }).catch(function () {
+        return createImageBitmap(file).then(function (bitmap) {
+          return { source: bitmap, raw: false };
+        });
+      }).catch(function () {
+        return loadHtmlImage(file).then(function (img) {
+          return { source: img, raw: false };
+        });
+      });
+    }
+    return loadHtmlImage(file).then(function (img) {
+      return { source: img, raw: false };
+    });
+  }
+
+  async function preparePhoto(file) {
+    if (!file) throw { kind: 'type' };
+    if (!isAllowedPhotoType(file.type, file.name)) throw { kind: 'type' };
+    if (file.size > MAX_SOURCE_BYTES) throw { kind: 'size' };
+    const buffer = await file.arrayBuffer();
+    const bytes = new Uint8Array(buffer);
+    const orientation = readJpegOrientation(bytes);
+    const jpegSize = readJpegSize(bytes);
+    const source = new Blob([bytes], { type: file.type || 'image/jpeg' });
+    const loaded = await loadBitmap(source);
+    const bitmap = loaded.source;
+    const rawW = bitmap.width || bitmap.naturalWidth;
+    const rawH = bitmap.height || bitmap.naturalHeight;
+    let applyExif = loaded.raw && shouldApplyExif({
+      orientation: orientation,
+      bitmapWidth: rawW,
+      bitmapHeight: rawH,
+      jpegWidth: jpegSize && jpegSize.width,
+      jpegHeight: jpegSize && jpegSize.height,
+    });
+    if (applyExif && orientation >= 2 && orientation <= 4) {
+      const alreadyOriented = await bitmapMatchesOrientedImage(bitmap, source);
+      if (alreadyOriented) applyExif = false;
+    }
+    const orient = applyExif ? orientation : 1;
+    const sized = orientedSize(rawW, rawH, orient);
+    const fitted = fitLongEdge(sized.width, sized.height);
+    let width = fitted.width;
+    let height = fitted.height;
+    let quality = 0.82;
+    const canvasEl = document.createElement('canvas');
+    const draw = function (w, h) {
+      canvasEl.width = w;
+      canvasEl.height = h;
+      const ctx = canvasEl.getContext('2d');
+      ctx.save();
+      const scaleX = w / sized.width;
+      const scaleY = h / sized.height;
+      ctx.scale(scaleX, scaleY);
+      const params = orientationDrawParams(orient, rawW, rawH);
+      ctx.translate(params.translateX, params.translateY);
+      if (params.rotate) ctx.rotate(params.rotate);
+      ctx.scale(params.scaleX, params.scaleY);
+      ctx.drawImage(bitmap, 0, 0, rawW, rawH);
+      ctx.restore();
+    };
+    draw(width, height);
+    const preferWebp = canvasEl.toDataURL('image/webp').indexOf('image/webp') !== -1;
+    let blob = null;
+    for (let i = 0; i < 12; i++) {
+      const jpeg = await canvasToBlob(canvasEl, 'image/jpeg', quality);
+      let chosen = jpeg;
+      if (preferWebp) {
+        try {
+          const webp = await canvasToBlob(canvasEl, 'image/webp', quality);
+          if (webp && webp.size < chosen.size) chosen = webp;
+        } catch (e) {}
+      }
+      blob = chosen;
+      const next = nextCompressPass({ quality: quality, bytes: blob.size, width: width, height: height, target: TARGET_BYTES });
+      if (next.done) break;
+      quality = next.quality;
+      width = next.width;
+      height = next.height;
+      draw(width, height);
+    }
+    if (bitmap.close) bitmap.close();
+    if (!blob) throw { kind: 'read' };
+    return blob;
+  }
+
+  function blobToDataUrl(blob) {
+    return new Promise(function (resolve, reject) {
+      const reader = new FileReader();
+      reader.onload = function () { resolve(String(reader.result || '')); };
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  function loadImage(src) {
+    return new Promise(function (resolve, reject) {
+      const img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = reject;
+      img.src = src;
+    });
+  }
+
+  function drawWatermark(img) {
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, w, h);
+    ctx.save();
+    ctx.translate(w / 2, h / 2);
+    ctx.rotate(-Math.PI / 7);
+    ctx.fillStyle = 'rgba(250, 248, 244, 0.34)';
+    ctx.font = '600 ' + Math.max(22, Math.round(w / 18)) + 'px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Foothills Amish Furniture', 0, 0);
+    ctx.restore();
+    ctx.fillStyle = 'rgba(31, 29, 26, 0.55)';
+    ctx.font = '500 ' + Math.max(12, Math.round(w / 48)) + 'px Inter, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('Foothills Amish Furniture', w - 16, h - 16);
+  }
+
+  function setCompare(value) {
+    const n = Math.max(0, Math.min(100, Number(value) || 0));
+    if (afterPane) afterPane.style.clipPath = 'inset(0 0 0 ' + n + '%)';
+    if (slider) slider.style.setProperty('--viz-split', n + '%');
+    if (compareRange && String(compareRange.value) !== String(n)) compareRange.value = String(n);
+  }
+
+  async function takeFile(file) {
+    showPhotoError('');
+    try {
+      const blob = await preparePhoto(file);
+      const dataUrl = await blobToDataUrl(blob);
+      photo = { blob: blob, dataUrl: dataUrl, type: blob.type || 'image/jpeg' };
+      thumbImg.src = dataUrl;
+      thumbImg.width = 320;
+      thumbImg.height = 240;
+      showRoomStill(dataUrl);
+      thumb.hidden = false;
+      idle.hidden = true;
+      drop.classList.add('has-file');
+      thumb.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      setCameraNote('');
+      showPhotoError('');
+      flow = markPhotoReady(flow);
+      syncStepUi(false);
+    } catch (err) {
+      const kind = err && err.kind ? err.kind : 'read';
+      showPhotoError(photoErrorMessage(kind === 'blob' ? 'read' : kind));
+      if (!photo) {
+        flow = { ...flow, photoReady: false };
+        syncStepUi(false);
+      }
+    }
+  }
+
+  function setCameraNote(msg) {
+    if (!cameraNote) return;
+    cameraNote.hidden = !msg;
+    cameraNote.textContent = msg || '';
+  }
+
+  function prefersNativeCapture() {
+    try {
+      if (window.matchMedia('(pointer: coarse)').matches) return true;
+    } catch (e) {}
+    const ua = navigator.userAgent || '';
+    return (navigator.maxTouchPoints || 0) > 0 && /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+  }
+
+  function stopCameraStream() {
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(function (track) { track.stop(); });
+      cameraStream = null;
+    }
+    if (cameraVideo) cameraVideo.srcObject = null;
+  }
+
+  function closeCameraModal() {
+    stopCameraStream();
+    cameraBlob = null;
+    if (cameraShot) {
+      cameraShot.hidden = true;
+      cameraShot.removeAttribute('src');
+    }
+    if (cameraVideo) cameraVideo.hidden = false;
+    if (cameraShutter) cameraShutter.hidden = false;
+    if (cameraRetake) cameraRetake.hidden = true;
+    if (cameraUse) cameraUse.hidden = true;
+    if (cameraModal) cameraModal.hidden = true;
+    if (takeBtn) takeBtn.focus();
+  }
+
+  function showCapturedShot(dataUrl) {
+    if (cameraVideo) cameraVideo.hidden = true;
+    if (cameraShot) {
+      cameraShot.src = dataUrl;
+      cameraShot.hidden = false;
+    }
+    if (cameraShutter) cameraShutter.hidden = true;
+    if (cameraRetake) cameraRetake.hidden = false;
+    if (cameraUse) cameraUse.hidden = false;
+  }
+
+  async function openDesktopCamera() {
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+      setCameraNote('The camera is not available in this browser. Choose a photo from your files instead.');
+      if (fileInput) fileInput.click();
+      return;
+    }
+    try {
+      cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      if (cameraVideo) {
+        cameraVideo.srcObject = cameraStream;
+        cameraVideo.hidden = false;
+      }
+      if (cameraShot) cameraShot.hidden = true;
+      if (cameraShutter) cameraShutter.hidden = false;
+      if (cameraRetake) cameraRetake.hidden = true;
+      if (cameraUse) cameraUse.hidden = true;
+      if (cameraModal) cameraModal.hidden = false;
+      if (cameraShutter) cameraShutter.focus();
+    } catch (err) {
+      stopCameraStream();
+      setCameraNote('The camera could not start. Choose a photo from your files instead.');
+      if (fileInput) fileInput.click();
+    }
+  }
+
+  function showRoomStill(dataUrl) {
+    if (!roomStill || !dataUrl) return;
+    roomStill.src = dataUrl;
+    roomStill.hidden = false;
+    if (waitCopy) waitCopy.hidden = true;
+  }
+
+  function scrollPreviewIntoView() {
+    const target = (previewWrap && !previewWrap.hidden) ? previewWrap : renderEl;
+    if (!target || typeof target.scrollIntoView !== 'function') return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+  }
+
+  function setBusy(busy) {
+    const rerender = !!(busy && flow.hasPreview && previewWrap && !previewWrap.hidden);
+    if (cancelBtn) cancelBtn.hidden = !busy;
+    if (progressEl) progressEl.hidden = !busy;
+    if (elapsedEl) elapsedEl.hidden = !busy;
+    if (renderEl) renderEl.hidden = !busy || rerender;
+    if (rerenderEl) rerenderEl.hidden = !rerender;
+    if (busy && renderPhoto && photo && photo.dataUrl && !rerender) {
+      renderPhoto.src = photo.dataUrl;
+    }
+    if (previewWait) previewWait.hidden = busy || !!(previewWrap && !previewWrap.hidden);
+    if (generateHint) generateHint.hidden = false;
+    root.classList.toggle('is-busy', busy);
+    root.classList.toggle('is-rerendering', rerender);
+    updateDock();
+  }
+
+  function stopProgressClock() {
+    if (progressTimer) {
+      window.clearInterval(progressTimer);
+      progressTimer = 0;
+    }
+  }
+
+  function startProgressClock() {
+    stopProgressClock();
+    renderStarted = Date.now();
+    let lastStage = '';
+    let lastAnnounced = -1;
+    const tick = function () {
+      const elapsed = Date.now() - renderStarted;
+      const seconds = Math.floor(elapsed / 1000);
+      const copy = progressCopy(elapsed);
+      const stage = copy.split('. This preview')[0];
+      const stageChanged = stage !== lastStage;
+      if (stageChanged) {
+        lastStage = stage;
+        if (renderCopy) renderCopy.textContent = stage;
+        if (rerenderCopy) rerenderCopy.textContent = stage;
+      }
+      if (seconds === 0 || stageChanged || seconds - lastAnnounced >= 10) {
+        lastAnnounced = seconds;
+        setStatus(copy);
+      }
+      const elapsedCopy = seconds + ' seconds elapsed';
+      if (elapsedEl) elapsedEl.textContent = elapsedCopy;
+      if (rerenderElapsed) rerenderElapsed.textContent = elapsedCopy;
+    };
+    tick();
+    progressTimer = window.setInterval(tick, 1000);
+  }
+
+  async function runGenerate(finishOverride) {
+    if (!photo) {
+      showPhotoError(photoErrorMessage('type'));
+      setStep('photo');
+      fileInput && fileInput.focus();
+      return;
+    }
+    if (!selected) {
+      setStatus('Choose a dining table from the Foothills collection.', true);
+      setStep('table');
+      return;
+    }
+    if (finishOverride) {
+      const input = root.querySelector('input[name="finish"][value="' + finishOverride + '"]');
+      if (input && !input.disabled) input.checked = true;
+      flow = selectFinish(flow, finishOverride, offeredFinishes());
+      renderRetryWoods(offeredFinishes());
+      updateSummary();
+    } else {
+      flow = selectFinish(flow, currentFinish(), offeredFinishes());
+    }
+    flow = startRender(flow);
+    abort = new AbortController();
+    const timer = window.setTimeout(function () { if (abort) abort.abort(); }, RENDER_TIMEOUT_MS);
+    setBusy(true);
+    startProgressClock();
+    if (flow.hasPreview) scrollPreviewIntoView();
+    if (retryBtn) retryBtn.hidden = true;
+    if (generateBtn) generateBtn.hidden = true;
+    if (generateWidget() && !turnstileToken(generateScope())) {
+      pendingGenerate = finishOverride || true;
+      remountTurnstile(generateWidget());
+      window.clearTimeout(timer);
+      abort = null;
+      return;
+    }
+    try {
+      const res = await fetch(root.getAttribute('data-visualize'), {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Requested-With': 'fetch' },
+        body: JSON.stringify({
+          handle: selected.handle,
+          finish: currentFinish(),
+          note: noteEl ? noteEl.value : '',
+          image: photo.dataUrl,
+          imageType: photo.type,
+          company_website: honeypotValue(generateScope()),
+          'cf-turnstile-response': turnstileToken(generateScope()),
+        }),
+        signal: abort.signal,
+      });
+      const payload = await res.json().catch(function () { return {}; });
+      if (!res.ok || !payload.ok) {
+        const mapped = classifyVisualizerError({ status: res.status, error: payload.error, code: payload.code });
+        flow = markRenderFailed(flow, mapped);
+        setStatus(mapped.message, true);
+        remountTurnstile(generateWidget());
+        updateDock();
+        return;
+      }
+      previewMime = payload.mime || 'image/jpeg';
+      previewClean = 'data:' + previewMime + ';base64,' + payload.image;
+      const rendered = await loadImage(previewClean);
+      drawWatermark(rendered);
+      if (beforeImg) {
+        beforeImg.src = photo.dataUrl;
+        beforeImg.width = rendered.naturalWidth;
+        beforeImg.height = rendered.naturalHeight;
+      }
+      previewWrap.hidden = false;
+      if (previewWait) previewWait.hidden = true;
+      leadCard.hidden = false;
+      unlock.hidden = true;
+      remountTurnstile(leadForm);
+      setCompare(50);
+      flow = markRenderReady(flow);
+      setStatus('Your preview is ready. Share your details to unlock the full resolution photo.');
+      renderRetryWoods(offeredFinishes());
+    } catch (err) {
+      const timedOut = err && err.name === 'AbortError' && Date.now() - renderStarted >= RENDER_TIMEOUT_MS - 250;
+      const aborted = err && err.name === 'AbortError' && !timedOut;
+      const mapped = classifyVisualizerError({ aborted: aborted, timedOut: timedOut || (err && err.name === 'AbortError' && timedOut), status: 502 });
+      if (aborted) {
+        flow = markRenderFailed(flow, classifyVisualizerError({ aborted: true }));
+        setStatus(flow.error.message);
+      } else {
+        flow = markRenderFailed(flow, mapped);
+        setStatus(mapped.message, true);
+      }
+      remountTurnstile(generateWidget());
+      updateDock();
+    } finally {
+      window.clearTimeout(timer);
+      stopProgressClock();
+      setBusy(false);
+      if (!flow.hasPreview) remountTurnstile(generateWidget());
+      abort = null;
+    }
+  }
+
+  function mockRoomPhoto() {
+    const sample = document.createElement('canvas');
+    sample.width = 1280;
+    sample.height = 960;
+    const ctx = sample.getContext('2d');
+    ctx.fillStyle = '#F2EEE7';
+    ctx.fillRect(0, 0, 1280, 960);
+    ctx.fillStyle = '#1F1D1A';
+    ctx.font = '600 42px Inter, sans-serif';
+    ctx.fillText('Mock room photo for local preview', 64, 120);
+    ctx.fillStyle = '#5E5850';
+    ctx.font = '400 28px Inter, sans-serif';
+    ctx.fillText('This is not a live render.', 64, 172);
+    return sample.toDataURL('image/jpeg', 0.85);
+  }
+
+  function showMockLoading() {
+    const host = window.location.hostname;
+    if (host !== 'localhost' && host !== '127.0.0.1') return;
+    if (params.get('mockLoading') !== '1' || params.get('mockResult') === '1') return;
+    photo = { blob: null, dataUrl: mockRoomPhoto(), type: 'image/jpeg' };
+    if (thumbImg) thumbImg.src = photo.dataUrl;
+    showRoomStill(photo.dataUrl);
+    flow = markPhotoReady(flow);
+    flow = goToStep(flow, 'table');
+    flow = goToStep(flow, 'wood');
+    flow = startRender(flow);
+    setStep('generate');
+    setBusy(true);
+    startProgressClock();
+    setStatus('Mock loading state for local screenshots. This is not a live render.');
+  }
+
+  function showMockResult() {
+    const host = window.location.hostname;
+    if (host !== 'localhost' && host !== '127.0.0.1') return;
+    if (params.get('mockResult') !== '1') return;
+    photo = { blob: null, dataUrl: mockRoomPhoto(), type: 'image/jpeg' };
+    showRoomStill(photo.dataUrl);
+    flow = markPhotoReady(flow);
+    flow = goToStep(flow, 'table');
+    flow = goToStep(flow, 'wood');
+    flow = goToStep(flow, 'generate');
+    const after = document.createElement('canvas');
+    after.width = 1280;
+    after.height = 960;
+    const actx = after.getContext('2d');
+    actx.fillStyle = '#E6EBE4';
+    actx.fillRect(0, 0, 1280, 960);
+    actx.fillStyle = '#3F5641';
+    actx.fillRect(340, 420, 600, 180);
+    actx.fillStyle = '#1F1D1A';
+    actx.font = '600 42px Inter, sans-serif';
+    actx.fillText('Mock preview with watermark', 64, 120);
+    const img = new Image();
+    img.onload = function () {
+      drawWatermark(img);
+      if (beforeImg) beforeImg.src = photo.dataUrl;
+      previewWrap.hidden = false;
+      if (previewWait) previewWait.hidden = true;
+      leadCard.hidden = false;
+      remountTurnstile(leadForm);
+      flow = markRenderReady(flow);
+      setStep('generate');
+      setCompare(50);
+      setStatus('Mock result for local screenshots. This is not a live render.');
+    };
+    img.src = after.toDataURL('image/jpeg', 0.9);
+  }
+
+  if (fileInput) {
+    fileInput.addEventListener('change', function () {
+      if (fileInput.files && fileInput.files[0]) takeFile(fileInput.files[0]);
+    });
+  }
+  if (cameraFile) {
+    cameraFile.addEventListener('change', function () {
+      if (cameraFile.files && cameraFile.files[0]) takeFile(cameraFile.files[0]);
+    });
+  }
+  if (uploadBtn && fileInput) {
+    uploadBtn.addEventListener('click', function () { fileInput.click(); });
+  }
+  if (takeBtn) {
+    takeBtn.addEventListener('click', function () {
+      setCameraNote('');
+      if (prefersNativeCapture() && cameraFile) cameraFile.click();
+      else openDesktopCamera();
+    });
+  }
+  if (cameraShutter) {
+    cameraShutter.addEventListener('click', function () {
+      if (!cameraVideo || !cameraVideo.videoWidth) return;
+      const shot = document.createElement('canvas');
+      shot.width = cameraVideo.videoWidth;
+      shot.height = cameraVideo.videoHeight;
+      shot.getContext('2d').drawImage(cameraVideo, 0, 0);
+      shot.toBlob(function (blob) {
+        if (!blob) return;
+        cameraBlob = blob;
+        showCapturedShot(URL.createObjectURL(blob));
+      }, 'image/jpeg', 0.92);
+    });
+  }
+  if (cameraRetake) {
+    cameraRetake.addEventListener('click', function () {
+      cameraBlob = null;
+      if (cameraShot) {
+        cameraShot.hidden = true;
+        cameraShot.removeAttribute('src');
+      }
+      if (cameraVideo) cameraVideo.hidden = false;
+      if (cameraShutter) cameraShutter.hidden = false;
+      cameraRetake.hidden = true;
+      if (cameraUse) cameraUse.hidden = true;
+      if (cameraShutter) cameraShutter.focus();
+    });
+  }
+  if (cameraUse) {
+    cameraUse.addEventListener('click', function () {
+      const blob = cameraBlob;
+      closeCameraModal();
+      if (blob) takeFile(blob);
+    });
+  }
+  if (cameraClose) cameraClose.addEventListener('click', closeCameraModal);
+  if (cameraModal) {
+    cameraModal.addEventListener('click', function (e) {
+      if (e.target === cameraModal) closeCameraModal();
+    });
+  }
+  document.addEventListener('keydown', function (e) {
+    if (!cameraModal || cameraModal.hidden) return;
+    if (e.key === 'Escape') {
+      closeCameraModal();
+      return;
+    }
+    if (e.key !== 'Tab') return;
+    const focusable = Array.prototype.slice.call(cameraModal.querySelectorAll('button')).filter(function (btn) {
+      return !btn.hidden;
+    });
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  });
+  if (drop) {
+    ['dragenter', 'dragover'].forEach(function (name) {
+      drop.addEventListener(name, function (e) { e.preventDefault(); drop.classList.add('is-drag'); });
+    });
+    ['dragleave', 'drop'].forEach(function (name) {
+      drop.addEventListener(name, function (e) { e.preventDefault(); drop.classList.remove('is-drag'); });
+    });
+    drop.addEventListener('drop', function (e) {
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) takeFile(file);
+    });
+  }
+  const changeBtn = root.querySelector('[data-viz-change]');
+  if (changeBtn) {
+    changeBtn.addEventListener('click', function () {
+      photo = null;
+      flow = createFlowState({ handles: handles, product: flow.table });
+      thumb.hidden = true;
+      idle.hidden = false;
+      drop.classList.remove('has-file');
+      if (fileInput) fileInput.value = '';
+      previewWrap.hidden = true;
+      if (previewWait) previewWait.hidden = false;
+      if (roomStill) roomStill.hidden = true;
+      if (waitCopy) waitCopy.hidden = false;
+      leadCard.hidden = true;
+      setStep('photo');
+    });
+  }
+
+  root.querySelectorAll('.viz-pick[data-handle]').forEach(function (btn) {
+    btn.addEventListener('click', function () { selectTable(btn.getAttribute('data-handle')); });
+  });
+  root.querySelectorAll('[data-viz-next]').forEach(function (btn) {
+    btn.addEventListener('click', function () { setStep(btn.getAttribute('data-viz-next')); });
+  });
+  root.querySelectorAll('[data-viz-back]').forEach(function (btn) {
+    btn.addEventListener('click', function () { setStep(btn.getAttribute('data-viz-back')); });
+  });
+  root.querySelectorAll('[data-viz-goto]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const step = btn.getAttribute('data-viz-goto');
+      setStep(step);
+    });
+  });
+  if (searchEl) {
+    searchEl.addEventListener('input', function () {
+      filters.query = searchEl.value || '';
+      applyFilters();
+    });
+  }
+  const moreFiltersBtn = root.querySelector('[data-viz-more-filters]');
+  const moreFiltersPanel = root.querySelector('#viz-more-filters');
+  if (moreFiltersBtn && moreFiltersPanel) {
+    moreFiltersBtn.addEventListener('click', function () {
+      const open = moreFiltersPanel.hidden;
+      moreFiltersPanel.hidden = !open;
+      moreFiltersBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  }
+  root.querySelectorAll('[data-viz-filter]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const key = btn.getAttribute('data-viz-filter');
+      const value = btn.getAttribute('data-value') || '';
+      filters[key] = value;
+      root.querySelectorAll('[data-viz-filter="' + key + '"]').forEach(function (other) {
+        other.setAttribute('aria-pressed', other === btn ? 'true' : 'false');
+      });
+      applyFilters();
+    });
+  });
+  root.querySelectorAll('input[name="finish"]').forEach(function (input) {
+    input.addEventListener('change', function () {
+      flow = selectFinish(flow, input.value, offeredFinishes());
+      updateSummary();
+    });
+  });
+  if (retryWoods) {
+    retryWoods.addEventListener('click', function (e) {
+      const btn = e.target.closest('[data-retry-finish]');
+      if (!btn || flow.rendering) return;
+      const id = btn.getAttribute('data-retry-finish');
+      const input = root.querySelector('input[name="finish"][value="' + id + '"]');
+      if (input && !input.disabled) input.checked = true;
+      flow = selectFinish(flow, id, offeredFinishes());
+      renderRetryWoods(offeredFinishes());
+      updateSummary();
+      remountTurnstile(generateWidget());
+      scrollPreviewIntoView();
+      runGenerate(id);
+    });
+  }
+  if (dockBtn) {
+    dockBtn.addEventListener('click', function () {
+      if (flow.rendering) {
+        pendingGenerate = null;
+        if (abort) abort.abort();
+        else {
+          flow = markRenderFailed(flow, classifyVisualizerError({ aborted: true }));
+          setBusy(false);
+          stopProgressClock();
+          setStatus(flow.error.message);
+        }
+        return;
+      }
+      if (flow.step === 'photo') setStep('table');
+      else if (flow.step === 'table') setStep('wood');
+      else if (flow.step === 'wood') setStep('generate');
+      else if (flow.hasPreview && leadCard && !leadCard.hidden) leadCard.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      else if (waitingForToken()) {
+        pendingGenerate = true;
+        updateDock();
+      } else runGenerate();
+    });
+  }
+
+  if (selected) selectTable(selected.handle);
+  else {
+    root.querySelectorAll('.viz-pick[data-handle]').forEach(function (btn) {
+      btn.setAttribute('aria-pressed', 'false');
+    });
+  }
+  applyFilters();
+  syncStepUi(false);
+  watchTurnstileToken();
+  window.addEventListener('scroll', updateDock, { passive: true });
+  window.addEventListener('resize', function () {
+    updateDock();
+    syncDockMetrics();
+  });
+
+  if (cancelBtn) {
+    cancelBtn.addEventListener('click', function () {
+      if (abort) abort.abort();
+    });
+  }
+  if (retryBtn) retryBtn.addEventListener('click', function () {
+    remountTurnstile(generateWidget());
+    if (waitingForToken() || (generateWidget() && !turnstileToken(generateScope()))) {
+      pendingGenerate = true;
+      updateDock();
+      return;
+    }
+    runGenerate();
+  });
+  if (generateBtn) generateBtn.addEventListener('click', function () {
+    if (waitingForToken()) return;
+    runGenerate();
+  });
+
+  if (compareRange) {
+    compareRange.addEventListener('input', function () { setCompare(compareRange.value); });
+  }
+  if (toggleBtn && slider) {
+    toggleBtn.addEventListener('click', function () {
+      const mode = slider.getAttribute('data-mode') || 'split';
+      const next = mode === 'split' ? 'before' : mode === 'before' ? 'after' : 'split';
+      slider.setAttribute('data-mode', next);
+      toggleBtn.setAttribute('aria-pressed', next === 'split' ? 'false' : 'true');
+      toggleBtn.textContent = next === 'split' ? 'Show original only' : next === 'before' ? 'Show preview only' : 'Show comparison slider';
+      if (next === 'before') setCompare(100);
+      else if (next === 'after') setCompare(0);
+      else setCompare(50);
+    });
+  }
+
+  if (download) {
+    download.addEventListener('click', function () {
+      if (!previewClean) return;
+      const a = document.createElement('a');
+      a.href = previewClean;
+      a.download = 'foothills-room-preview.jpg';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    });
+  }
+
+  if (leadForm) {
+    leadForm.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      if (!previewClean || !photo || !selected) return;
+      const name = leadForm.querySelector('#viz-name');
+      const email = leadForm.querySelector('#viz-email');
+      let bad = null;
+      [name, email].forEach(function (inp) {
+        const ok = inp.value.trim() !== '' && (inp.type !== 'email' || /.+@.+\..+/.test(inp.value));
+        inp.setAttribute('aria-invalid', ok ? 'false' : 'true');
+        const err = document.getElementById(inp.getAttribute('aria-describedby') || '_');
+        if (err) err.hidden = ok;
+        if (!ok && !bad) bad = inp;
+      });
+      if (bad) { bad.focus(); return; }
+      const btn = leadForm.querySelector('[type=submit]');
+      if (btn) btn.disabled = true;
+      if (leadStatus) { leadStatus.hidden = true; }
+      try {
+        const previewBlob = await (await fetch(previewClean)).blob();
+        const previewData = await blobToDataUrl(previewBlob);
+        const phone = leadForm.querySelector('#viz-phone');
+        const opt = leadForm.querySelector('[name=omnisend]');
+        const hp = leadForm.querySelector('[name=company_website]');
+        const res = await fetch(root.getAttribute('data-lead'), {
+          method: 'POST',
+          headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Requested-With': 'fetch' },
+          body: JSON.stringify({
+            name: name.value,
+            email: email.value,
+            phone: phone ? phone.value : '',
+            omnisend: !!(opt && opt.checked),
+            company_website: hp ? hp.value : '',
+            'cf-turnstile-response': turnstileToken(leadForm),
+            handle: selected.handle,
+            finish: currentFinish(),
+            note: noteEl ? noteEl.value : '',
+            roomImage: photo.dataUrl,
+            previewImage: previewData,
+          }),
+        });
+        const payload = await res.json().catch(function () { return {}; });
+        if (!res.ok || !payload.ok) {
+          if (leadStatus) {
+            leadStatus.hidden = false;
+            leadStatus.textContent = payload.error || 'We could not send that. Please call (864) 457-2400.';
+            leadStatus.classList.add('is-error');
+          }
+          return;
+        }
+        cleanImg.src = previewClean;
+        unlock.hidden = false;
+        leadCard.hidden = true;
+        if (leadStatus) leadStatus.hidden = true;
+      } catch (err) {
+        if (leadStatus) {
+          leadStatus.hidden = false;
+          leadStatus.textContent = 'We could not send that. Please call (864) 457-2400.';
+          leadStatus.classList.add('is-error');
+        }
+      } finally {
+        if (btn) btn.disabled = false;
+        resetTurnstile(leadForm);
+      }
+    });
+  }
+
+  showMockLoading();
+  showMockResult();
+}

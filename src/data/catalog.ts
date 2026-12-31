@@ -1,5 +1,6 @@
 import cat from './catalog.json';
 import { claimsAmish } from './origin.mjs';
+import { normalizeCatalogText } from './visualizer.mjs';
 
 export interface Piece {
   handle: string; title: string; vendor: string; rooms: string[]; wood: string; collection: string | null; dims: string | null;
@@ -13,7 +14,17 @@ export interface Coll {
   products: string[]; children?: string[];
 }
 
-export const PRODUCTS: Record<string, Piece> = cat.products as Record<string, Piece>;
+function normalizePiece(piece: Piece): Piece {
+  return {
+    ...piece,
+    title: normalizeCatalogText(piece.title),
+    alt: piece.alt ? normalizeCatalogText(piece.alt) : piece.alt,
+  };
+}
+
+export const PRODUCTS: Record<string, Piece> = Object.fromEntries(
+  Object.entries(cat.products as Record<string, Piece>).map(([handle, piece]) => [handle, normalizePiece(piece)]),
+);
 export const COLLECTIONS: Record<string, Coll> = cat.collections as Record<string, Coll>;
 export const TREE = cat.tree as [string, string, string[]][];
 export const ROOMS = TREE.map(([h, label, subs]) => ({ handle: h, label, subs: subs.map((s) => COLLECTIONS[s]) }));

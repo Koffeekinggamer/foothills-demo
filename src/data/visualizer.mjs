@@ -3,6 +3,29 @@ import { speciesFinishIds } from './table-species.mjs';
 
 export const KEEP_FINISH_ID = 'as-shown';
 
+/** Insert a missing space before a glued Amish token, as in WestinAmish. */
+export function normalizeCatalogText(value) {
+  return String(value || '').replace(/([A-Za-z0-9])Amish\b/g, '$1 Amish').replace(/\s+/g, ' ').trim();
+}
+
+/** Card, summary, and result name: normalized title without a leading Amish prefix. */
+export function visualizerDisplayName(title) {
+  return normalizeCatalogText(title).replace(/^Amish\s+/i, '').trim();
+}
+
+/** Photo alt for the picker: drop SKU, Dimensions, and with Top fragments. */
+export function visualizerAlt(alt, title) {
+  const text = normalizeCatalogText(alt || title || '')
+    .replace(/\bSKU\b/gi, ' ')
+    .replace(/\bDimensions\b/gi, ' ')
+    .replace(/\bwith Top\b/gi, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s+,/g, ',')
+    .replace(/[,\s]+$/g, '')
+    .trim();
+  return text || visualizerDisplayName(title);
+}
+
 export const WOOD_FINISHES = [
   { id: 'as-shown', label: "Keep table's shown wood & stain" },
   { id: 'natural-walnut', label: 'Natural Walnut' },
@@ -112,4 +135,43 @@ export function visualizerPickerHandles(collectionProductHandles) {
     }
   }
   return picked.slice(0, 12);
+}
+
+/** Full dining table list for the visualizer, featured pieces first. */
+export function visualizerTableHandles(collectionProductHandles) {
+  const featured = visualizerPickerHandles(collectionProductHandles);
+  const rest = collectionProductHandles.filter((handle) => !featured.includes(handle));
+  return [...featured, ...rest];
+}
+
+function tableHaystack(product) {
+  return [
+    product?.handle,
+    product?.title,
+    product?.type,
+    product?.wood,
+    ...(product?.tags || []),
+  ].join(' ').toLowerCase();
+}
+
+export function tableFacets(product) {
+  const text = tableHaystack(product);
+  const shape = /\bround\b/.test(text) ? 'round' : 'rectangular';
+  let base = 'other';
+  if (/\btrestle\b/.test(text)) base = 'trestle';
+  else if (/\bpedestal\b/.test(text)) base = 'pedestal';
+  else if (/\bdouble[- ]base\b/.test(text)) base = 'double-base';
+  else if (/\bleg\b/.test(text)) base = 'leg';
+  const styles = [];
+  if (/\blive[- ]edge\b/.test(text)) styles.push('live-edge');
+  if (/\breclaimed\b/.test(text)) styles.push('reclaimed');
+  if (/\bpub\b/.test(text) || String(product?.type || '') === 'Pub Table') styles.push('pub');
+  return { shape, base, styles };
+}
+
+export function tableMatchesQuery(product, query) {
+  const tokens = String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
+  if (!tokens.length) return true;
+  const hay = tableHaystack(product);
+  return tokens.every((token) => hay.includes(token));
 }

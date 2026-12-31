@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { visualizerPickerHandles } from '../src/data/visualizer.mjs';
+import { visualizerPickerHandles, visualizerTableHandles } from '../src/data/visualizer.mjs';
 import { DINING_TABLE_HANDLES } from '../src/data/featured-dining.mjs';
 import { auditImgs } from './check-alts.mjs';
 
@@ -25,12 +25,15 @@ function distFile(rel) {
   return existsSync(nested) ? nested : '';
 }
 
-test('the visualizer picker starts with the homepage dining tables and stays within 12 pieces', () => {
-  const handles = visualizerPickerHandles(catalog.collections['dining-tables'].products);
+test('the visualizer lists every dining table, with the homepage pieces first', () => {
+  const collection = catalog.collections['dining-tables'].products;
+  const featured = visualizerPickerHandles(collection);
+  const handles = visualizerTableHandles(collection);
   assert.deepEqual(handles.slice(0, 4), DINING_TABLE_HANDLES);
-  assert.ok(handles.length >= 8 && handles.length <= 12);
+  assert.equal(handles.length, collection.length);
+  assert.deepEqual(featured.slice(0, 4), DINING_TABLE_HANDLES);
   for (const handle of handles) {
-    assert.equal(catalog.collections['dining-tables'].products.includes(handle), true, handle);
+    assert.equal(collection.includes(handle), true, handle);
   }
 });
 
@@ -53,6 +56,18 @@ test('source pages link See It in My Space from home, nav, and dining table prod
   assert.match(page, /role="dialog"/);
   assert.match(page, /aria-modal="true"/);
   assert.match(page, /Generate room preview/);
+  assert.equal(page.includes('viz-step__kicker'), false);
+  assert.match(page, /35 to 40 seconds/);
+  assert.match(page, /viz-progress-nav__bar/);
+  assert.match(page, /id="viz-camera-capture"[^>]*accept="image\/jpeg,image\/png,image\/webp"/);
+  assert.match(page, /viz-pick__check/);
+  assert.match(page, /data-viz-render/);
+  assert.match(page, /Book a visit/);
+  assert.match(page, /Text us/);
+  assert.match(page, /tel:\$\{SITE\.tel\}|tel:\+18644572400/);
+  assert.equal(/beta|Phase 1|We fix orientation/i.test(page), false);
+  assert.match(read('src/styles/demo.css'), /prefers-reduced-motion/);
+  assert.match(read('src/scripts/visualizer-client.js'), /mockLoading/);
   const finishes = read('src/data/visualizer.mjs');
   assert.match(finishes, /Keep table's shown wood & stain/);
   assert.match(finishes, /Natural Walnut/);
@@ -63,11 +78,15 @@ test('source pages link See It in My Space from home, nav, and dining table prod
   assert.match(headers, /camera=\(self\)/);
   assert.equal(headers.includes('interest-cohort'), false);
   assert.equal(headers.includes('camera=()'), false);
-  const client = read('public/visualizer.js');
-  assert.match(client, /setCameraNote\(""\)/);
+  const client = read('src/scripts/visualizer-client.js');
+  assert.match(client, /setCameraNote\(''\)/);
+  assert.match(client, /Getting ready/);
+  assert.match(page, /visualizerDisplayName|Arts and Crafts/);
+  assert.match(client, /35 to 40 seconds|progressCopy/);
+  assert.equal(/15 to 20/.test(client), false);
   assert.match(finishes, /Quarter-Sawn White Oak/);
   assert.match(finishes, /Painted \/ Two-Tone/);
-  assert.equal(DASH.test(page + home + pdp + finishes), false);
+  assert.equal(DASH.test(page + home + pdp + finishes + client), false);
 });
 
 test('built visualizer and dining table pages keep the entry points, with no dash or alt issues', {
@@ -83,12 +102,14 @@ test('built visualizer and dining table pages keep the entry points, with no das
   assert.match(viz, /Take a photo/);
   assert.match(viz, /Upload a photo/);
   assert.match(viz, /accept="image\/jpeg,image\/png,image\/webp"/);
-  assert.match(viz, /accept="image\/\*"/);
+  assert.match(viz, /id="viz-camera-capture"[^>]*accept="image\/jpeg,image\/png,image\/webp"/);
+  assert.equal(viz.includes('accept="image/*"'), false);
   assert.match(viz, /capture="environment"/);
   assert.match(viz, /role="dialog"/);
   assert.match(viz, /aria-modal="true"/);
   assert.match(viz, /data-viz-camera/);
   assert.match(viz, /data-viz-catalog/);
+  assert.match(viz, /35 to 40 seconds/);
   assert.match(viz, new RegExp(OTHER));
   const catalogMatch = viz.match(/<script type="application\/json" data-viz-catalog>([\s\S]*?)<\/script>/);
   assert.ok(catalogMatch, 'visualizer catalog json');
@@ -117,6 +138,7 @@ test('Playwright: product query, overflow, and nav stay intact at 360, 390, 1280
   const { chromium } = await import('playwright-core');
   const server = await startStatic();
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
   try {
     for (const width of [360, 390, 1280, 1440]) {
       const page = await browser.newPage({ viewport: { width, height: width < 800 ? 844 : 900 } });
@@ -148,31 +170,82 @@ test('Playwright: product query, overflow, and nav stay intact at 360, 390, 1280
           assert.equal(await dialog.isHidden(), true);
         }
       }
+      await page.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+      await page.locator('[data-viz-thumb]').waitFor({ state: 'visible' });
+      if (width >= 1280) {
+        await page.evaluate(() => window.scrollTo(0, 0));
+        const continueBox = await page.getByRole('button', { name: 'Continue to table' }).boundingBox();
+        const viewport = page.viewportSize();
+        assert.ok(continueBox && viewport && continueBox.y + continueBox.height <= viewport.height + 1, `desktop Continue stays in the first screen at ${width}`);
+      }
+      await page.getByRole('button', { name: 'Continue to table' }).first().click();
       const selectedSrc = await page.locator('[data-viz-selected] img').evaluate((img) => `${img.getAttribute('src') || ''} ${img.getAttribute('srcset') || ''}`);
       assert.match(selectedSrc, /xavier-trestle-table/);
       assert.equal(selectedSrc.includes('almanzo-amish-extendable-top-reclaimed-wood-dining-table'), false);
       const visibleFinishes = async () => page.locator('[data-finish-id]:not([hidden])').evaluateAll((els) => els.map((el) => el.getAttribute('data-finish-id')));
+      await page.getByRole('button', { name: 'Continue to wood' }).first().click();
       assert.deepEqual(await visibleFinishes(), ['as-shown', 'natural-walnut', 'cherry']);
-      await page.locator('[data-handle="asheville-leg-table"]').click();
+      await page.getByRole('button', { name: 'Back to table' }).click();
+      await page.locator('.viz-pick[data-handle="asheville-leg-table"]').click();
+      await page.getByRole('button', { name: 'Continue to wood' }).first().click();
       assert.deepEqual(await visibleFinishes(), ['as-shown', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'oak']);
-      await page.locator('[data-handle="arts-crafts-pub-table"]').click();
+      await page.getByRole('button', { name: 'Back to table' }).click();
+      await page.locator('.viz-pick[data-handle="arts-crafts-pub-table"]').click();
+      await page.getByRole('button', { name: 'Continue to wood' }).first().click();
       assert.deepEqual(await visibleFinishes(), ['as-shown', 'natural-walnut', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'hickory', 'oak']);
-      await page.locator('[data-handle="xavier-trestle-table"]').click();
+      await page.getByRole('button', { name: 'Back to table' }).click();
+      await page.locator('.viz-pick[data-handle="baytown-double-pedestal-dining-table"]').click();
+      await page.getByRole('button', { name: 'Continue to wood' }).first().click();
+      assert.deepEqual(await visibleFinishes(), ['as-shown', 'natural-walnut', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'hickory', 'oak']);
+      await page.getByRole('button', { name: 'Back to table' }).click();
+      await page.locator('.viz-pick[data-handle="xavier-trestle-table"]').click();
       if (width === 390) {
-        const cardWidths = await page.locator('.viz-pick').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
+        const cardWidths = await page.locator('.viz-pick').evaluateAll((els) => els.filter((el) => !el.closest('li')?.hidden).map((el) => el.getBoundingClientRect().width));
         assert.ok(cardWidths.length >= 8, 'featured picker cards');
         assert.ok(cardWidths.every((cardWidth) => cardWidth >= 130), `390px picker cards too narrow: ${cardWidths.join(',')}`);
-        const titleWidth = await page.locator('[data-viz-title]').evaluate((el) => el.getBoundingClientRect().width);
-        assert.ok(titleWidth >= 240, `390px selected title width ${titleWidth}`);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        const actionHidden = await page.locator('.actionbar').evaluate((el) => getComputedStyle(el).display === 'none');
+        assert.equal(actionHidden, true, '390px table step hides the site action bar');
+        const filterBoxes = await page.locator('[data-viz-filters] .chip').evaluateAll((els) => els.map((el) => {
+          const box = el.getBoundingClientRect();
+          return { text: el.textContent, left: box.left, right: box.right };
+        }));
+        const view = page.viewportSize();
+        assert.ok(filterBoxes.length >= 4, 'shape filters and More filters are present');
+        assert.ok(view && filterBoxes.every((box) => box.left >= 0 && box.right <= view.width + 1), `filter chips stay inside the 390px screen: ${JSON.stringify(filterBoxes)}`);
+        const dockBox = await page.locator('[data-viz-dock]').boundingBox();
+        const firstCard = await page.locator('.viz-pick').first().boundingBox();
+        assert.ok(firstCard && dockBox && firstCard.y >= 0 && firstCard.y + firstCard.height <= dockBox.y + 1, `390px first table card row sits above the sticky button, card=${firstCard && firstCard.y}+${firstCard && firstCard.height} dock=${dockBox && dockBox.y}`);
+        await page.locator('.viz-pick[data-handle="arts-crafts-pub-table"]').click();
+        await page.getByRole('button', { name: 'Continue to wood' }).first().click();
+        await page.evaluate(() => window.scrollTo(0, 0));
+        const woodDock = await page.locator('[data-viz-dock]').boundingBox();
+        const firstSwatches = await page.locator('[data-finish-id]:not([hidden])').evaluateAll((els) => els.slice(0, 3).map((el) => {
+          const box = el.getBoundingClientRect();
+          const label = el.querySelector('span');
+          const labelBox = label.getBoundingClientRect();
+          return { bottom: box.bottom, labelBottom: labelBox.bottom, labelHeight: labelBox.height, text: label.textContent };
+        }));
+        assert.equal(firstSwatches.length, 3, 'wood step shows a first row of three swatches');
+        assert.ok(woodDock && firstSwatches.every((row) => row.labelBottom <= woodDock.y + 1), `390px first wood swatch row sits above the sticky button: ${JSON.stringify(firstSwatches)} dock=${woodDock && woodDock.y}`);
+        const oakFit = await page.locator('[data-finish-id="quarter-sawn-white-oak"] span').evaluate((el) => {
+          const style = getComputedStyle(el);
+          return { text: el.textContent, height: el.getBoundingClientRect().height, line: parseFloat(style.lineHeight) || 16, clip: el.scrollHeight - el.clientHeight };
+        });
+        assert.equal(oakFit.text, 'Quarter-Sawn White Oak');
+        assert.ok(oakFit.height <= oakFit.line * 2 + 2, `Quarter-Sawn White Oak stays within 2 lines, height=${oakFit.height}`);
+        assert.ok(oakFit.clip <= 1, 'Quarter-Sawn White Oak is not truncated');
         const checked = await page.locator('input[name="finish"]:checked').getAttribute('value');
         assert.equal(checked, 'as-shown');
+        await page.locator('[data-viz-goto="photo"]').click();
         await page.evaluate(() => {
           const note = document.querySelector('[data-viz-camera-note]');
           note.hidden = false;
           note.textContent = 'The camera could not start. Choose a photo from your files instead.';
         });
-        const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
-        await page.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+        await page.locator('#viz-photo').evaluate((el) => { el.value = ''; });
+        await page.setInputFiles('#viz-photo', { name: 'room-2.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+        await page.locator('[data-viz-camera-note]').waitFor({ state: 'hidden' });
         await page.locator('[data-viz-thumb]').waitFor({ state: 'visible' });
         assert.equal(await page.locator('[data-viz-camera-note]').isHidden(), true);
       }
@@ -191,6 +264,78 @@ test('Playwright: product query, overflow, and nav stay intact at 360, 390, 1280
       assert.ok(pdpOverflow <= 1, `pdp overflow ${pdpOverflow} at ${width}`);
       await page.close();
     }
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
+test('loading and result keep one primary action and the preview controls reachable', {
+  skip: !distFile('see-it-in-my-space.html') && 'run npm run build first',
+}, async () => {
+  const { chromium } = await import('playwright-core');
+  const server = await startStatic();
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  try {
+    const mobile = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await mobile.goto(`${server.origin}/see-it-in-my-space?product=${OTHER}&mockLoading=1`, { waitUntil: 'load' });
+    await mobile.locator('[data-viz-render]').waitFor({ state: 'visible' });
+    const visibleCancels = await mobile.getByRole('button', { name: 'Cancel' }).evaluateAll((els) => els.filter((el) => {
+      const box = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      return box.width > 0 && box.height > 0 && style.visibility !== 'hidden' && style.display !== 'none';
+    }).length);
+    assert.equal(visibleCancels, 1, 'mobile loading shows one Cancel action');
+    const statusBox = await mobile.locator('[data-viz-status]').boundingBox();
+    assert.ok(!statusBox || statusBox.height <= 2, 'mobile loading does not repeat the status sentence');
+    const hintVisible = await mobile.locator('[data-step="generate"] > .muted').evaluate((el) => {
+      const style = getComputedStyle(el);
+      return style.display !== 'none' && style.visibility !== 'hidden' && /35 to 40 seconds/.test(el.textContent || '');
+    });
+    assert.equal(hintVisible, true, 'loading keeps the 35 to 40 seconds hint visible');
+    await mobile.close();
+
+    const blank = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await blank.goto(`${server.origin}/see-it-in-my-space`, { waitUntil: 'load' });
+    await blank.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64') });
+    await blank.getByRole('button', { name: 'Continue to table' }).click();
+    const pressed = await blank.locator('.viz-pick[aria-pressed="true"]').count();
+    assert.equal(pressed, 0, 'no table is preselected without a product query');
+    assert.equal(await blank.getByRole('button', { name: 'Continue to wood' }).first().isDisabled(), true);
+    await blank.close();
+
+    const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await desktop.goto(`${server.origin}/see-it-in-my-space?product=${OTHER}&mockLoading=1`, { waitUntil: 'load' });
+    await desktop.locator('[data-viz-render]').waitFor({ state: 'visible' });
+    await desktop.locator('[data-step="generate"] h2').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    const loadingCopy = await desktop.locator('[data-viz-render-copy]').boundingBox();
+    assert.ok(loadingCopy && loadingCopy.y + loadingCopy.height <= 900, 'desktop loading message stays in the first screen');
+    await desktop.close();
+
+    const result = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await result.goto(`${server.origin}/see-it-in-my-space?product=${OTHER}&mockResult=1`, { waitUntil: 'load' });
+    await result.locator('[data-viz-preview]').waitFor({ state: 'visible' });
+    await result.locator('[data-step="generate"] h2').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    const slider = await result.locator('[data-viz-slider]').boundingBox();
+    assert.ok(slider && slider.y + Math.min(slider.height, 48) <= 900, 'desktop result keeps the compare control on the first screen');
+    await result.close();
+
+    const lead = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await lead.goto(`${server.origin}/see-it-in-my-space?product=${OTHER}&mockResult=1`, { waitUntil: 'load' });
+    await lead.locator('[data-viz-lead]').waitFor({ state: 'visible' });
+    const resultAction = await lead.locator('.actionbar').evaluate((el) => getComputedStyle(el).display !== 'none');
+    assert.equal(resultAction, true, 'result step brings the site action bar back');
+    const nameField = await lead.locator('#viz-name').boundingBox();
+    assert.ok(nameField && nameField.height > 20, 'lead name field stays visible on the result step');
+    await lead.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const submit = await lead.getByRole('button', { name: 'Send my photo and quote' }).boundingBox();
+    const dockHidden = await lead.locator('[data-viz-dock]').isHidden();
+    const dock = await lead.locator('[data-viz-dock]').boundingBox();
+    const actionBar = await lead.locator('.actionbar').boundingBox();
+    assert.ok(submit && submit.height > 20, 'lead submit stays visible');
+    assert.ok(dockHidden || (dock && submit.y + submit.height <= dock.y + 1), 'lead submit stays above the mobile dock');
+    assert.ok(!actionBar || submit.y + submit.height <= actionBar.y + 1, 'lead submit stays above the mobile action bar');
+    await lead.close();
   } finally {
     await browser.close();
     server.close();
