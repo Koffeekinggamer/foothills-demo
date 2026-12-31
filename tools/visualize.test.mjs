@@ -286,6 +286,10 @@ test('a chosen species reaches the OpenAI prompt and a third swatch image', asyn
   assert.match(posted.prompt, /Cherry/);
   assert.match(posted.prompt, /grain/i);
   assert.equal(calls.some((call) => String(call).includes('/swatches/cherry.webp')), true);
+  assert.equal(posted.model, 'gpt-image-2.6-sunburst');
+  assert.match(posted.prompt, /REPLACES the catalog photo(?:'s|’) stain entirely/i);
+  assert.match(posted.prompt, /pixel-faithful/i);
+  assert.match(posted.prompt, /pub height/i);
 });
 
 test('xAI is used only when OpenAI is not configured', async () => {

@@ -6,38 +6,38 @@ export const DEFAULT_OPENAI_QUALITY = 'high';
 export const KEEP_SHOWN_FINISH = "Keep table's shown wood & stain";
 export const FINISH_DETAILS = {
   'Natural Walnut': {
-    color: 'rich chocolate brown with hints of black, gray, and a warm natural walnut tone',
+    color: 'chocolate brown natural walnut, about #4a3328 to #5e4334, never pale oak, maple, or cherry red',
     grain: 'usually straight walnut grain with a medium texture and moderate natural luster',
-    character: 'dark American walnut, sometimes rustic live edge figure, never pale oak or maple',
+    character: 'dark American walnut under a clear coat, sometimes rustic live edge figure',
   },
   'Quarter-Sawn White Oak': {
-    color: 'warm tan to medium brown white oak',
-    grain: 'tight deep grain with quarter sawn ray fleck, also called tiger stripes, as horizontal flakes across the boards',
-    character: 'mission style quartersawn white oak with visible medullary ray fleck',
+    color: 'golden light tan to honey, about #c4a472 to #d2b07e, NOT orange-brown',
+    grain: 'tight quartersawn grain with prominent ray fleck, also called tiger stripes, as flakes across the boards',
+    character: 'natural quartersawn white oak with visible medullary ray fleck',
   },
   'Brown Maple': {
-    color: 'medium golden brown maple, often with faint brown mineral streaking',
-    grain: 'very smooth and subtle maple grain, the opposite of strong oak cathedral grain',
-    character: 'quiet even brown maple surface suited to shaker and contemporary tables',
+    color: 'lighter, cooler medium tan to light brown, about #9c836a to #b59e84, with visible darker gray-brown mineral streaks and no red cast',
+    grain: 'fine tight grain, smooth maple figure, the opposite of strong oak cathedral grain',
+    character: 'natural brown maple under a clear coat, quiet even tan surface, never cherry red',
   },
   Cherry: {
-    color: 'warm reddish brown cherry that reads deeper than maple and less gray than walnut',
-    grain: 'deep, wide, flowing cherry grain',
-    character: 'refined cherry hardwood; rustic cherry may show small burls or tiny knots',
+    color: 'warm reddish-brown, salmon to amber when natural, about #b87042 to #c9896a',
+    grain: 'smooth fine grain with subtle figure',
+    character: 'natural cherry under a clear coat; rustic cherry may show small burls or tiny knots',
   },
   Hickory: {
-    color: 'strong light and dark contrast, from creamy sapwood to brown heartwood',
+    color: 'strong light cream to dark brown contrast, from creamy sapwood to brown heartwood',
     grain: 'distinct deep hickory grain with bold light/dark contrast across the boards',
-    character: 'rustic hickory with visible grain variation; burnt hickory reads darker but keeps that contrast',
+    character: 'natural hickory with visible grain variation; burnt hickory reads darker but keeps that contrast',
   },
   Oak: {
-    color: 'golden to medium brown oak, sometimes stained darker',
-    grain: 'strong cathedral grain with large arch patterns typical of red oak',
-    character: 'traditional oak with wide thick grain, not quartersawn ray fleck unless the finish is Quarter-Sawn White Oak',
+    color: 'light tan with pinkish cast, about #c9a888 to #d4b496',
+    grain: 'open cathedral grain with large arch patterns typical of red oak',
+    character: 'natural red oak under a clear coat, not quartersawn ray fleck unless the finish is Quarter-Sawn White Oak',
   },
   'Spalted Maple': {
-    color: 'pale cream to light tan maple',
-    grain: 'smooth maple grain crossed by dark spalting lines',
+    color: 'pale cream maple, about #e8dcc8 to #c7b5a0',
+    grain: 'smooth maple grain crossed by dark spalt lines',
     character: 'spalted maple with natural black zone lines, distinct from plain brown maple',
   },
   'Rustic / Reclaimed': {
@@ -78,11 +78,21 @@ function chairInstruction(note) {
   return 'Place ONLY the dining table. Do not bring in extra chairs from the catalog photo. Keep the customer existing chairs, or leave natural space around the table if none are present.';
 }
 
+function isRaisedTable(options = {}) {
+  const text = `${options.tableTitle || ''} ${options.tableHandle || ''}`.toLowerCase();
+  return /\b(pub|bar|counter)\b/.test(text);
+}
+
+function roomPhotoLabel(provider) {
+  return provider === 'xai' ? '<IMAGE_0>' : 'the first image';
+}
+
 export function finishPrompt(finishLabel, note, options = {}) {
   const finish = String(finishLabel || '').trim() || 'the wood and stain shown';
   const extra = String(note || '').trim();
   const provider = options.provider === 'xai' ? 'xai' : 'openai';
   const catalogPhoto = provider === 'xai' ? '<IMAGE_1>' : 'the second image';
+  const roomPhoto = roomPhotoLabel(provider);
   const lines = provider === 'xai'
     ? [
       'Place the solid hardwood dining table from <IMAGE_1> into the dining room shown in <IMAGE_0>.',
@@ -93,6 +103,10 @@ export function finishPrompt(finishLabel, note, options = {}) {
       'Place the solid hardwood dining table from the second image into the dining room shown in the first image.',
       'Keep the exact table shape, legs or base, and proportions from the second image.',
     ];
+  lines.push(`Keep the true catalog proportions and height from ${catalogPhoto}.`);
+  if (isRaisedTable(options)) {
+    lines.push('This catalog table is a pub, bar, or counter table. Keep it at pub height relative to the room, taller than a dining table.');
+  }
   const swatchPhoto = provider === 'xai' ? '<IMAGE_2>' : 'the third image';
   if (!isKeepShownFinish(finish)) {
     const detail = FINISH_DETAILS[finish] || {
@@ -100,7 +114,7 @@ export function finishPrompt(finishLabel, note, options = {}) {
       grain: `${finish} grain`,
       character: `${finish} character`,
     };
-    lines.push(`FINISH PRIORITY: Change the table wood and stain to ${finish}. Color: ${detail.color}. Grain: ${detail.grain}. Character: ${detail.character}. Match ${swatchPhoto}, the finish reference swatch, for color, grain, and character. Recolor and regrain the wood. Do not keep the catalog photo wood color, grain, or stain when they differ from ${finish}. Keep the catalog table shape, joinery, and base.`);
+    lines.push(`FINISH PRIORITY: Change the table wood and stain to ${finish}. Color: ${detail.color}. Grain: ${detail.grain}. Character: ${detail.character}. Match ${swatchPhoto}, the finish reference swatch, for color, grain, and character. The chosen ${finish} finish REPLACES the catalog photo's stain entirely. The catalog photo's color is not a reference for color when a new finish is picked. Recolor and regrain the wood. Do not keep the catalog photo wood color, grain, or stain when they differ from ${finish}. Keep the catalog table shape, joinery, and base.`);
   }
   lines.push(`Preserve every real structural feature of the catalog table's base from the catalog photo in ${catalogPhoto}, including solid wood or black metal/steel panels when present in the catalog photo.`);
   lines.push('Keep exact 3D front-to-back depth and authentic through-beam / mortise-and-tenon joinery: when a stretcher beam passes through a leg frame or panel and protrudes on the outer face, keep that exact outer-face protrusion and never flip, double, or float the end block on the inner face.');
@@ -111,10 +125,11 @@ export function finishPrompt(finishLabel, note, options = {}) {
       ? 'Keep the wood species, grain, and stain finish shown on the table in <IMAGE_1>.'
       : 'Keep the wood species, grain, and stain finish shown on the table in the second image.');
   } else {
-    lines.push(`Apply the ${finish} finish described above to every wood surface of the table.`);
+    lines.push(`Apply the ${finish} finish described above to every wood surface of the table. The wood species applies ONLY to the table.`);
   }
   lines.push('Match the room lighting, shadows, and floor perspective.');
   lines.push(chairInstruction(extra));
+  lines.push(`The room photo in ${roomPhoto} must stay pixel-faithful everywhere outside the table and its contact shadow. Never recolor, retexture, or replace floors, walls, baseboards, rugs, or decor.`);
   lines.push('Keep the rest of the room as it is. Do not add extra tables.');
   if (extra) lines.push(`Shopper note: ${extra}`);
   return lines.join(' ');
@@ -309,7 +324,11 @@ export async function editRoomImage(env, input) {
     const base = String(env.OPENAI_API_BASE || DEFAULT_OPENAI_BASE).replace(/\/+$/, '');
     const model = String(input.model || env.OPENAI_IMAGE_MODEL || DEFAULT_OPENAI_MODEL).trim() || DEFAULT_OPENAI_MODEL;
     const quality = resolveOpenAIQuality(input.quality, env);
-    const prompt = finishPrompt(input.finishLabel, input.note, { provider: 'openai' });
+    const prompt = finishPrompt(input.finishLabel, input.note, {
+      provider: 'openai',
+      tableTitle: input.tableTitle,
+      tableHandle: input.tableHandle,
+    });
     const form = buildOpenAIForm({
       model,
       prompt,
@@ -334,7 +353,11 @@ export async function editRoomImage(env, input) {
   const base = String(env.XAI_API_BASE || DEFAULT_XAI_BASE).replace(/\/+$/, '');
   const model = String(env.XAI_IMAGE_MODEL || DEFAULT_XAI_MODEL).trim() || DEFAULT_XAI_MODEL;
   const quality = resolveOpenAIQuality(input.quality, env);
-  const prompt = finishPrompt(input.finishLabel, input.note, { provider: 'xai' });
+  const prompt = finishPrompt(input.finishLabel, input.note, {
+    provider: 'xai',
+    tableTitle: input.tableTitle,
+    tableHandle: input.tableHandle,
+  });
   const payload = buildEditPayload({
     model,
     prompt,

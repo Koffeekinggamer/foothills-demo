@@ -17,38 +17,38 @@ export const WOOD_FINISHES = [
 
 export const FINISH_DETAILS = {
   'natural-walnut': {
-    color: 'rich chocolate brown with hints of black, gray, and a warm natural walnut tone',
+    color: 'chocolate brown natural walnut, about #4a3328 to #5e4334, never pale oak, maple, or cherry red',
     grain: 'usually straight walnut grain with a medium texture and moderate natural luster',
-    character: 'dark American walnut, sometimes rustic live edge figure, never pale oak or maple',
+    character: 'dark American walnut under a clear coat, sometimes rustic live edge figure',
   },
   'quarter-sawn-white-oak': {
-    color: 'warm tan to medium brown white oak',
-    grain: 'tight deep grain with quarter sawn ray fleck, also called tiger stripes, as horizontal flakes across the boards',
-    character: 'mission style quartersawn white oak with visible medullary ray fleck',
+    color: 'golden light tan to honey, about #c4a472 to #d2b07e, NOT orange-brown',
+    grain: 'tight quartersawn grain with prominent ray fleck, also called tiger stripes, as flakes across the boards',
+    character: 'natural quartersawn white oak with visible medullary ray fleck',
   },
   'brown-maple': {
-    color: 'medium golden brown maple, often with faint brown mineral streaking',
-    grain: 'very smooth and subtle maple grain, the opposite of strong oak cathedral grain',
-    character: 'quiet even brown maple surface suited to shaker and contemporary tables',
+    color: 'lighter, cooler medium tan to light brown, about #9c836a to #b59e84, with visible darker gray-brown mineral streaks and no red cast',
+    grain: 'fine tight grain, smooth maple figure, the opposite of strong oak cathedral grain',
+    character: 'natural brown maple under a clear coat, quiet even tan surface, never cherry red',
   },
   cherry: {
-    color: 'warm reddish brown cherry that reads deeper than maple and less gray than walnut',
-    grain: 'deep, wide, flowing cherry grain',
-    character: 'refined cherry hardwood; rustic cherry may show small burls or tiny knots',
+    color: 'warm reddish-brown, salmon to amber when natural, about #b87042 to #c9896a',
+    grain: 'smooth fine grain with subtle figure',
+    character: 'natural cherry under a clear coat; rustic cherry may show small burls or tiny knots',
   },
   hickory: {
-    color: 'strong light and dark contrast, from creamy sapwood to brown heartwood',
+    color: 'strong light cream to dark brown contrast, from creamy sapwood to brown heartwood',
     grain: 'distinct deep hickory grain with bold light/dark contrast across the boards',
-    character: 'rustic hickory with visible grain variation; burnt hickory reads darker but keeps that contrast',
+    character: 'natural hickory with visible grain variation; burnt hickory reads darker but keeps that contrast',
   },
   oak: {
-    color: 'golden to medium brown oak, sometimes stained darker',
-    grain: 'strong cathedral grain with large arch patterns typical of red oak',
-    character: 'traditional oak with wide thick grain, not quartersawn ray fleck unless the finish is Quarter-Sawn White Oak',
+    color: 'light tan with pinkish cast, about #c9a888 to #d4b496',
+    grain: 'open cathedral grain with large arch patterns typical of red oak',
+    character: 'natural red oak under a clear coat, not quartersawn ray fleck unless the finish is Quarter-Sawn White Oak',
   },
   'spalted-maple': {
-    color: 'pale cream to light tan maple',
-    grain: 'smooth maple grain crossed by dark spalting lines',
+    color: 'pale cream maple, about #e8dcc8 to #c7b5a0',
+    grain: 'smooth maple grain crossed by dark spalt lines',
     character: 'spalted maple with natural black zone lines, distinct from plain brown maple',
   },
   'rustic-reclaimed': {

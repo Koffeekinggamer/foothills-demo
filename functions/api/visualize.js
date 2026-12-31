@@ -138,6 +138,8 @@ export async function handleVisualize(context) {
     swatchDataUrl,
     finishLabel: finish,
     note: noted.note,
+    tableTitle: table.title,
+    tableHandle: handle,
     model: preview.model,
     quality: preview.quality,
   });

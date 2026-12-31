@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import sharp from 'sharp';
 import { finishesForTable, offeredFinishIds, WOOD_FINISHES } from '../src/data/visualizer.mjs';
 import { TABLE_FINISH_IDS, finishAllowed } from '../functions/_lib/table-woods.js';
+import { FINISH_SWATCH } from '../functions/_lib/visualize-validate.js';
 
 const catalog = JSON.parse(readFileSync(new URL('../src/data/catalog.json', import.meta.url), 'utf8'));
 const KEEP = 'as-shown';
@@ -76,4 +79,52 @@ test('finish labels stay free of em dashes and en dashes', () => {
   for (const finish of WOOD_FINISHES) {
     assert.equal(/[\u2013\u2014]/.test(finish.label), false, finish.id);
   }
+});
+
+async function swatchAverage(finishId) {
+  const file = FINISH_SWATCH[finishId];
+  const path = fileURLToPath(new URL(`../public/${file}`, import.meta.url));
+  const { data, info } = await sharp(path).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  const n = info.width * info.height;
+  for (let i = 0; i < data.length; i += info.channels) {
+    r += data[i];
+    g += data[i + 1];
+    b += data[i + 2];
+  }
+  return { r: r / n, g: g / n, b: b / n, hex: `#${[r, g, b].map((v) => Math.round(v / n).toString(16).padStart(2, '0')).join('')}` };
+}
+
+test('swatch average colors match natural species tones, and Brown Maple differs from Cherry', async () => {
+  const maple = await swatchAverage('brown-maple');
+  const cherry = await swatchAverage('cherry');
+  const qswo = await swatchAverage('quarter-sawn-white-oak');
+  const walnut = await swatchAverage('natural-walnut');
+  const oak = await swatchAverage('oak');
+  const spalted = await swatchAverage('spalted-maple');
+  const hickory = await swatchAverage('hickory');
+
+  assert.ok(maple.r >= 160 && maple.r <= 210, `brown maple R ${maple.r.toFixed(1)} ${maple.hex}`);
+  assert.ok(maple.g >= 140 && maple.g <= 190, `brown maple G ${maple.g.toFixed(1)} ${maple.hex}`);
+  assert.ok(maple.b >= 110 && maple.b <= 170, `brown maple B ${maple.b.toFixed(1)} ${maple.hex}`);
+  assert.ok(maple.r - maple.g < 35, `brown maple red cast ${maple.hex}`);
+  assert.ok(maple.r + maple.g + maple.b > cherry.r + cherry.g + cherry.b, 'brown maple should be lighter than cherry');
+
+  assert.ok(cherry.r >= 160 && cherry.r <= 215, `cherry R ${cherry.r.toFixed(1)} ${cherry.hex}`);
+  assert.ok(cherry.g >= 90 && cherry.g <= 155, `cherry G ${cherry.g.toFixed(1)} ${cherry.hex}`);
+  assert.ok(cherry.b >= 55 && cherry.b <= 125, `cherry B ${cherry.b.toFixed(1)} ${cherry.hex}`);
+  assert.ok(cherry.r - cherry.g >= 40, `cherry should read warm reddish ${cherry.hex}`);
+
+  const mapleCherryGap = Math.hypot(maple.r - cherry.r, maple.g - cherry.g, maple.b - cherry.b);
+  assert.ok(mapleCherryGap >= 40, `brown maple and cherry averages too close: ${maple.hex} vs ${cherry.hex}`);
+
+  assert.ok(qswo.r >= 180 && qswo.g >= 150 && qswo.b >= 100, `QSWO should be golden light tan to honey, got ${qswo.hex}`);
+  assert.ok(qswo.r - qswo.b < 110, `QSWO should not be orange-brown, got ${qswo.hex}`);
+
+  assert.ok(walnut.r <= 120 && walnut.g <= 90 && walnut.b <= 70, `walnut should be chocolate brown, got ${walnut.hex}`);
+  assert.ok(oak.r >= 170 && oak.g >= 130, `oak should be light tan, got ${oak.hex}`);
+  assert.ok(spalted.r >= 190 && spalted.g >= 175, `spalted maple should be pale cream, got ${spalted.hex}`);
+  assert.ok(hickory.r >= 160, `hickory should keep light cream contrast, got ${hickory.hex}`);
 });
