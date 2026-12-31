@@ -56,7 +56,7 @@ test('source pages link See It in My Space from home, nav, and dining table prod
   assert.match(page, /role="dialog"/);
   assert.match(page, /aria-modal="true"/);
   assert.match(page, /Generate room preview/);
-  assert.match(page, /of 4/);
+  assert.equal(page.includes('viz-step__kicker'), false);
   assert.match(page, /35 to 40 seconds/);
   assert.match(page, /viz-progress-nav__bar/);
   assert.match(page, /id="viz-camera-capture"[^>]*accept="image\/jpeg,image\/png,image\/webp"/);
@@ -182,12 +182,40 @@ test('Playwright: product query, overflow, and nav stay intact at 360, 390, 1280
         const cardWidths = await page.locator('.viz-pick').evaluateAll((els) => els.filter((el) => !el.closest('li')?.hidden).map((el) => el.getBoundingClientRect().width));
         assert.ok(cardWidths.length >= 8, 'featured picker cards');
         assert.ok(cardWidths.every((cardWidth) => cardWidth >= 130), `390px picker cards too narrow: ${cardWidths.join(',')}`);
-        const titleWidth = await page.locator('[data-viz-title]').evaluate((el) => el.getBoundingClientRect().width);
-        assert.ok(titleWidth >= 240, `390px selected title width ${titleWidth}`);
-        await page.locator('[data-step="table"] h2').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+        await page.evaluate(() => window.scrollTo(0, 0));
+        const actionHidden = await page.locator('.actionbar').evaluate((el) => getComputedStyle(el).display === 'none');
+        assert.equal(actionHidden, true, '390px table step hides the site action bar');
+        const filterTops = await page.locator('[data-viz-filters] .chip').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
+        assert.ok(filterTops.length >= 4, 'shape filters and More filters are present');
+        assert.ok(filterTops.every((top) => Math.abs(top - filterTops[0]) <= 1), `filter chips stay on one row: ${filterTops.join(',')}`);
+        const filterRow = await page.locator('[data-viz-filters] .viz-filters__row').evaluate((el) => ({
+          client: el.clientWidth,
+          scroll: el.scrollWidth,
+          overflowX: getComputedStyle(el).overflowX,
+        }));
+        assert.ok(filterRow.overflowX === 'auto' || filterRow.overflowX === 'scroll', 'filter row scrolls horizontally');
+        const dockBox = await page.locator('[data-viz-dock]').boundingBox();
         const firstCard = await page.locator('.viz-pick').first().boundingBox();
-        assert.ok(firstCard && firstCard.y >= 0 && firstCard.y < 844, `390px table cards start in the first screen, y=${firstCard && firstCard.y}`);
+        assert.ok(firstCard && dockBox && firstCard.y >= 0 && firstCard.y + firstCard.height <= dockBox.y + 1, `390px first table card row sits above the sticky button, card=${firstCard && firstCard.y}+${firstCard && firstCard.height} dock=${dockBox && dockBox.y}`);
+        await page.locator('.viz-pick[data-handle="arts-crafts-pub-table"]').click();
         await page.getByRole('button', { name: 'Continue to wood' }).first().click();
+        await page.evaluate(() => window.scrollTo(0, 0));
+        const woodDock = await page.locator('[data-viz-dock]').boundingBox();
+        const firstSwatches = await page.locator('[data-finish-id]:not([hidden])').evaluateAll((els) => els.slice(0, 3).map((el) => {
+          const box = el.getBoundingClientRect();
+          const label = el.querySelector('span');
+          const labelBox = label.getBoundingClientRect();
+          return { bottom: box.bottom, labelBottom: labelBox.bottom, labelHeight: labelBox.height, text: label.textContent };
+        }));
+        assert.equal(firstSwatches.length, 3, 'wood step shows a first row of three swatches');
+        assert.ok(woodDock && firstSwatches.every((row) => row.labelBottom <= woodDock.y + 1), `390px first wood swatch row sits above the sticky button: ${JSON.stringify(firstSwatches)} dock=${woodDock && woodDock.y}`);
+        const oakFit = await page.locator('[data-finish-id="quarter-sawn-white-oak"] span').evaluate((el) => {
+          const style = getComputedStyle(el);
+          return { text: el.textContent, height: el.getBoundingClientRect().height, line: parseFloat(style.lineHeight) || 16, clip: el.scrollHeight - el.clientHeight };
+        });
+        assert.equal(oakFit.text, 'Quarter-Sawn White Oak');
+        assert.ok(oakFit.height <= oakFit.line * 2 + 2, `Quarter-Sawn White Oak stays within 2 lines, height=${oakFit.height}`);
+        assert.ok(oakFit.clip <= 1, 'Quarter-Sawn White Oak is not truncated');
         const checked = await page.locator('input[name="finish"]:checked').getAttribute('value');
         assert.equal(checked, 'as-shown');
         await page.locator('[data-viz-goto="photo"]').click();
@@ -262,6 +290,8 @@ test('loading and result keep one primary action and the preview controls reacha
     const lead = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await lead.goto(`${server.origin}/see-it-in-my-space?product=${OTHER}&mockResult=1`, { waitUntil: 'load' });
     await lead.locator('[data-viz-lead]').waitFor({ state: 'visible' });
+    const resultAction = await lead.locator('.actionbar').evaluate((el) => getComputedStyle(el).display !== 'none');
+    assert.equal(resultAction, true, 'result step brings the site action bar back');
     const nameField = await lead.locator('#viz-name').boundingBox();
     assert.ok(nameField && nameField.height > 20, 'lead name field stays visible on the result step');
     await lead.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));

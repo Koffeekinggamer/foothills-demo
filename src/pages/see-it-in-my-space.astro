@@ -77,7 +77,6 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
 
     <ol class="viz-steps" role="list">
       <li class="viz-step is-current" data-step="photo">
-        <p class="viz-step__kicker"><span class="tnum">1</span> of 4</p>
         <h2 class="h3">Add your room photo</h2>
         <p class="muted">A clear photo of the dining area is enough. Phone photos work well.</p>
         <div class="btn-row viz-photo-actions">
@@ -104,7 +103,6 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
       </li>
 
       <li class="viz-step" data-step="table" hidden>
-        <p class="viz-step__kicker"><span class="tnum">2</span> of 4</p>
         <h2 class="h3">Choose your table</h2>
         <div class="viz-selected" data-viz-selected>
           {selected && <CatalogImg file={selected.image} alt={selected.alt || selected.title} width={selected.image_w} height={selected.image_h} variant={selectedCard?.card ? 'card' : (selected.thumb ? 'thumb' : 'full')} thumb={selected.thumb} card={selectedCard?.card} sizes="160px" />}
@@ -119,19 +117,23 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
             <input class="input" id="viz-table-search" type="search" data-viz-search autocomplete="off" placeholder="Search tables" />
           </div>
           <div class="viz-filters" data-viz-filters>
-            {shapeOpts.length > 1 && (
-              <div class="chips viz-filters__row" role="group" aria-label="Table shape">
-                <button class="chip" type="button" data-viz-filter="shape" data-value="" aria-pressed="true">All shapes</button>
-                {shapeOpts.map((shape) => (
-                  <button class="chip" type="button" data-viz-filter="shape" data-value={shape} aria-pressed="false">{shape === 'round' ? 'Round' : 'Rectangular'}</button>
-                ))}
-              </div>
-            )}
+            <div class="chips viz-filters__row" role="group" aria-label="Table filters">
+              {shapeOpts.length > 1 && (
+                <>
+                  <button class="chip" type="button" data-viz-filter="shape" data-value="" aria-pressed="true">All shapes</button>
+                  {shapeOpts.map((shape) => (
+                    <button class="chip" type="button" data-viz-filter="shape" data-value={shape} aria-pressed="false">{shape === 'round' ? 'Round' : 'Rectangular'}</button>
+                  ))}
+                </>
+              )}
+              {(baseOpts.length > 0 || styleOpts.length > 0) && (
+                <button class="chip" type="button" data-viz-more-filters aria-expanded="false" aria-controls="viz-more-filters">More filters</button>
+              )}
+            </div>
           </div>
         </div>
         {(baseOpts.length > 0 || styleOpts.length > 0) && (
-          <details class="viz-more-filters">
-            <summary>More filters</summary>
+          <div class="viz-more-filters" id="viz-more-filters" hidden>
             {baseOpts.length > 0 && (
               <div class="chips viz-filters__row" role="group" aria-label="Base type">
                 <button class="chip" type="button" data-viz-filter="base" data-value="" aria-pressed="true">All bases</button>
@@ -148,7 +150,7 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
                 ))}
               </div>
             )}
-          </details>
+          </div>
         )}
         <p class="viz-picker__label" id="viz-picker-label" aria-live="polite"><span data-viz-count>{picker.length}</span> dining tables</p>
         <ul class="viz-picker" role="list" aria-labelledby="viz-picker-label">
@@ -170,7 +172,6 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
       </li>
 
       <li class="viz-step" data-step="wood" hidden>
-        <p class="viz-step__kicker"><span class="tnum">3</span> of 4</p>
         <h2 class="h3">Choose wood and stain</h2>
         <p class="muted">Keep the wood shown on this table, or pick a species offered for it.</p>
         <div class="viz-wood">
@@ -206,7 +207,6 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
       </li>
 
       <li class="viz-step" data-step="generate" hidden>
-        <p class="viz-step__kicker"><span class="tnum">4</span> of 4</p>
         <h2 class="h3">Your room preview</h2>
         <p class="muted">This usually takes 35 to 40 seconds.</p>
         <div class="viz-generate">

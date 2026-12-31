@@ -534,7 +534,7 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
 /* See It in My Space */
 .viz { padding-top: 0; }
 .viz, .page-visualizer .wrap { min-width: 0; max-width: 100%; }
-.viz-progress-nav { margin-bottom: var(--sp-6); }
+.viz-progress-nav { margin-bottom: var(--sp-4); }
 .viz-progress-nav__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-2); }
 .viz-progress-nav__btn { display: grid; gap: var(--sp-2); align-content: start; width: 100%; min-height: 2.75rem; padding: 0; border: 0; background: transparent; color: var(--text-muted); font-size: var(--fs-xs); font-weight: var(--fw-medium); cursor: pointer; text-align: left; }
 .viz-progress-nav__bar { display: block; height: 3px; border-radius: var(--r-pill); background: var(--c-line); }
@@ -548,7 +548,6 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
 .viz-step[hidden] { display: none; }
 .viz-step.is-entering { animation: viz-step-in var(--dur-2) var(--ease-out); }
 @keyframes viz-step-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.viz-step__kicker { font-size: var(--fs-xs); letter-spacing: var(--ls-eyebrow); text-transform: uppercase; color: var(--text-muted); margin-bottom: var(--sp-3); }
 .viz-step .h3 { margin-bottom: var(--sp-3); }
 .viz-step .h3:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .viz-step .h3:focus:not(:focus-visible) { outline: none; }
@@ -571,12 +570,11 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
 .viz-selected__title { font-family: var(--font-serif); font-size: var(--fs-h4); margin-bottom: var(--sp-1); }
 .viz-toolbar { display: grid; gap: var(--sp-3); margin: var(--sp-4) 0 var(--sp-3); }
 .viz-search { margin: 0; }
-.viz-filters { display: grid; gap: var(--sp-3); margin-bottom: 0; justify-items: start; }
-.viz-filters .chip { min-height: 2.75rem; cursor: pointer; border-color: var(--c-line-strong); }
-.viz-more-filters { border: 0; justify-self: start; margin: 0 0 var(--sp-2); }
-.viz-more-filters summary { display: inline-flex; align-items: center; width: max-content; min-height: 2.75rem; padding: 0 var(--sp-4); border: 1px solid var(--c-line-strong); border-radius: var(--r-pill); cursor: pointer; font-size: var(--fs-small); font-weight: var(--fw-medium); color: var(--c-ink); list-style: none; }
-.viz-more-filters summary::-webkit-details-marker { display: none; }
-.viz-more-filters[open] { display: grid; gap: var(--sp-3); }
+.viz-filters { display: grid; gap: var(--sp-3); margin-bottom: 0; justify-items: stretch; min-width: 0; }
+.viz-filters .chip { min-height: 2.75rem; cursor: pointer; border-color: var(--c-line-strong); flex: none; }
+.viz-filters__row { margin-bottom: 0; }
+.viz-more-filters { display: grid; gap: var(--sp-3); margin: 0 0 var(--sp-2); }
+.viz-more-filters[hidden] { display: none; }
 .viz-picker__label { font-size: var(--fs-small); font-weight: var(--fw-medium); margin: var(--sp-4) 0 var(--sp-3); }
 .viz-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4); width: 100%; max-width: 100%; min-width: 0; }
 .viz-picker li[hidden] { display: none; }
@@ -594,7 +592,7 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
 .viz-swatch[hidden] { display: none; }
 .viz-swatch img, .viz-swatch__keep { width: 4.25rem; height: 4.25rem; object-fit: cover; background: var(--c-linen); border-radius: var(--r-pill); box-shadow: 0 0 0 1px var(--c-line); }
 .viz-swatch input { position: absolute; opacity: 0; pointer-events: none; }
-.viz-swatch span { font-size: var(--fs-xs); line-height: 1.35; color: var(--c-ink); }
+.viz-swatch span { display: block; width: 100%; max-width: 100%; font-size: var(--fs-xs); line-height: 1.3; color: var(--c-ink); text-align: center; white-space: normal; overflow-wrap: break-word; }
 .viz-swatch:has(input:checked) img, .viz-swatch:has(input:checked) .viz-swatch__keep,
 .viz-swatch[aria-pressed="true"] img, .viz-swatch[aria-pressed="true"] .viz-swatch__keep { box-shadow: 0 0 0 2px var(--c-paper), 0 0 0 4px var(--accent); }
 .viz-swatch:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 8px; }
@@ -698,21 +696,43 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
   .viz-render__shimmer { background: rgba(250, 248, 244, .28); }
 }
 @media (max-width: 767px) {
-  .page-visualizer .page-hero { padding-block: var(--sp-3) var(--sp-2); }
+  .page-visualizer .page-hero { padding-block: var(--sp-2) var(--sp-2); }
   .page-visualizer .page-hero .lede,
   .page-visualizer .page-hero .eyebrow,
   .page-visualizer .crumbs { display: none; }
   .page-visualizer .page-hero h1 { font-size: var(--fs-h3); }
-  .viz-progress-nav { margin-bottom: var(--sp-4); }
+  .page-visualizer .viz { padding-block: var(--sp-2) var(--sp-5); }
+  .viz-progress-nav { margin-bottom: var(--sp-3); }
   .viz-step { padding: 0; }
-  .viz-step__kicker { margin-bottom: var(--sp-2); }
+  .viz-step[data-step="table"] { overflow: visible; }
+  .viz-step .h3 { margin-bottom: var(--sp-2); }
+  .viz-step[data-step="table"] > .viz-selected { display: none; }
+  .viz-selected { margin: var(--sp-3) 0; }
+  .viz-selected--wood { margin-top: var(--sp-3); }
+  .viz-toolbar { margin: var(--sp-3) 0 var(--sp-2); }
+  .viz-pick img { aspect-ratio: 3 / 2; }
+  .viz-pick span:not(.viz-pick__check) { padding: var(--sp-2) var(--sp-3); }
+  .viz-filters__row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    margin-inline: calc(var(--gutter) * -1);
+    padding: 2px var(--gutter);
+    -webkit-overflow-scrolling: touch;
+  }
+  .viz-filters__row::-webkit-scrollbar { display: none; }
+  .viz-picker__label { margin: var(--sp-2) 0 var(--sp-2); }
+  .viz-finish { margin: var(--sp-3) 0 var(--sp-3); }
   .viz-drop { min-height: 6.5rem; margin-top: var(--sp-4); }
   .viz-thumb img { max-height: min(34vh, 15rem); }
   .viz-step-actions .btn--secondary { width: auto; justify-content: flex-start; padding-inline: 0; border-color: transparent; background: transparent; }
   .viz-preview-wait,
   .viz-render__frame { max-height: min(34vh, 15.5rem); }
   .viz-slider { max-height: min(42vh, 18.5rem); }
-  .viz-finish__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .viz-finish__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3) var(--sp-2); }
+  .viz-swatch { padding: var(--sp-1) 0; }
+  .viz-swatch span { min-height: 2.6em; }
   .viz-selected { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); gap: var(--sp-3); align-items: center; padding: var(--sp-2) var(--sp-3); }
   .viz-selected img { width: 3.5rem; height: 2.75rem; max-height: none; }
   .viz-selected__title { line-height: 1.3; font-size: var(--fs-small); }
@@ -722,11 +742,23 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
   .viz-step-actions [data-viz-cancel] { display: none; }
   .viz-dock {
     display: block; position: fixed; left: 0; right: 0; z-index: calc(var(--z-actionbar) + 1);
-    bottom: calc(var(--actionbar-h) + env(safe-area-inset-bottom, 0px));
+    bottom: env(safe-area-inset-bottom, 0px);
     padding: var(--sp-3) var(--gutter); background: var(--c-paper); border-top: 1px solid var(--c-line); box-shadow: var(--shadow-3);
   }
   .viz-dock[hidden] { display: none; }
-  .page-visualizer.has-actionbar { padding-bottom: calc(var(--actionbar-h) + 4.75rem + env(safe-area-inset-bottom, 0px)); }
+  .page-visualizer.has-actionbar { padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); }
+  .page-visualizer.is-viz-result .viz-dock {
+    bottom: calc(var(--actionbar-h) + env(safe-area-inset-bottom, 0px));
+  }
+  .page-visualizer.is-viz-result.has-actionbar {
+    padding-bottom: calc(var(--actionbar-h) + 4.75rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (max-width: 1023px) {
+  body.page-visualizer:not(.is-viz-result) .actionbar { display: none; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  body.page-visualizer.has-actionbar:not(.is-viz-result) { padding-bottom: 0; }
 }
 @media (min-width: 768px) {
   .page-visualizer .page-hero { padding-block: var(--sp-4) var(--sp-3); }

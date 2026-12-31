@@ -346,6 +346,7 @@ export function bootVisualizer() {
       const reached = ['photo', 'table', 'wood', 'generate'].indexOf(flow.reached || 'photo');
       btn.disabled = order.indexOf(id) > reached;
     });
+    document.body.classList.toggle('is-viz-result', !!flow.hasPreview);
     updateDock();
     if (flow.step === 'generate') {
       const genWidget = generateScope() && generateScope().querySelector('[data-turnstile][data-action="room_visualizer"]');
@@ -1012,6 +1013,15 @@ export function bootVisualizer() {
     searchEl.addEventListener('input', function () {
       filters.query = searchEl.value || '';
       applyFilters();
+    });
+  }
+  const moreFiltersBtn = root.querySelector('[data-viz-more-filters]');
+  const moreFiltersPanel = root.querySelector('#viz-more-filters');
+  if (moreFiltersBtn && moreFiltersPanel) {
+    moreFiltersBtn.addEventListener('click', function () {
+      const open = moreFiltersPanel.hidden;
+      moreFiltersPanel.hidden = !open;
+      moreFiltersBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
     });
   }
   root.querySelectorAll('[data-viz-filter]').forEach(function (btn) {
