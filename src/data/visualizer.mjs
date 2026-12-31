@@ -182,3 +182,42 @@ export function visualizerPickerHandles(collectionProductHandles) {
   }
   return picked.slice(0, 12);
 }
+
+/** Full dining table list for the visualizer, featured pieces first. */
+export function visualizerTableHandles(collectionProductHandles) {
+  const featured = visualizerPickerHandles(collectionProductHandles);
+  const rest = collectionProductHandles.filter((handle) => !featured.includes(handle));
+  return [...featured, ...rest];
+}
+
+function tableHaystack(product) {
+  return [
+    product?.handle,
+    product?.title,
+    product?.type,
+    product?.wood,
+    ...(product?.tags || []),
+  ].join(' ').toLowerCase();
+}
+
+export function tableFacets(product) {
+  const text = tableHaystack(product);
+  const shape = /\bround\b/.test(text) ? 'round' : 'rectangular';
+  let base = 'other';
+  if (/\btrestle\b/.test(text)) base = 'trestle';
+  else if (/\bpedestal\b/.test(text)) base = 'pedestal';
+  else if (/\bdouble[- ]base\b/.test(text)) base = 'double-base';
+  else if (/\bleg\b/.test(text)) base = 'leg';
+  const styles = [];
+  if (/\blive[- ]edge\b/.test(text)) styles.push('live-edge');
+  if (/\breclaimed\b/.test(text)) styles.push('reclaimed');
+  if (/\bpub\b/.test(text) || String(product?.type || '') === 'Pub Table') styles.push('pub');
+  return { shape, base, styles };
+}
+
+export function tableMatchesQuery(product, query) {
+  const tokens = String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
+  if (!tokens.length) return true;
+  const hay = tableHaystack(product);
+  return tokens.every((token) => hay.includes(token));
+}

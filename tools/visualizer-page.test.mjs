@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { visualizerPickerHandles } from '../src/data/visualizer.mjs';
+import { visualizerPickerHandles, visualizerTableHandles } from '../src/data/visualizer.mjs';
 import { DINING_TABLE_HANDLES } from '../src/data/featured-dining.mjs';
 import { auditImgs } from './check-alts.mjs';
 
@@ -25,12 +25,15 @@ function distFile(rel) {
   return existsSync(nested) ? nested : '';
 }
 
-test('the visualizer picker starts with the homepage dining tables and stays within 12 pieces', () => {
-  const handles = visualizerPickerHandles(catalog.collections['dining-tables'].products);
+test('the visualizer lists every dining table, with the homepage pieces first', () => {
+  const collection = catalog.collections['dining-tables'].products;
+  const featured = visualizerPickerHandles(collection);
+  const handles = visualizerTableHandles(collection);
   assert.deepEqual(handles.slice(0, 4), DINING_TABLE_HANDLES);
-  assert.ok(handles.length >= 8 && handles.length <= 12);
+  assert.equal(handles.length, collection.length);
+  assert.deepEqual(featured.slice(0, 4), DINING_TABLE_HANDLES);
   for (const handle of handles) {
-    assert.equal(catalog.collections['dining-tables'].products.includes(handle), true, handle);
+    assert.equal(collection.includes(handle), true, handle);
   }
 });
 
@@ -53,6 +56,8 @@ test('source pages link See It in My Space from home, nav, and dining table prod
   assert.match(page, /role="dialog"/);
   assert.match(page, /aria-modal="true"/);
   assert.match(page, /Generate room preview/);
+  assert.match(page, /of 4/);
+  assert.match(page, /35 to 40 seconds/);
   const finishes = read('src/data/visualizer.mjs');
   assert.match(finishes, /Keep table's shown wood & stain/);
   assert.match(finishes, /Natural Walnut/);
@@ -63,11 +68,13 @@ test('source pages link See It in My Space from home, nav, and dining table prod
   assert.match(headers, /camera=\(self\)/);
   assert.equal(headers.includes('interest-cohort'), false);
   assert.equal(headers.includes('camera=()'), false);
-  const client = read('public/visualizer.js');
-  assert.match(client, /setCameraNote\(""\)/);
+  const client = read('src/scripts/visualizer-client.js');
+  assert.match(client, /setCameraNote\(''\)/);
+  assert.match(client, /35 to 40 seconds|progressCopy/);
+  assert.equal(/15 to 20/.test(client), false);
   assert.match(finishes, /Quarter-Sawn White Oak/);
   assert.match(finishes, /Painted \/ Two-Tone/);
-  assert.equal(DASH.test(page + home + pdp + finishes), false);
+  assert.equal(DASH.test(page + home + pdp + finishes + client), false);
 });
 
 test('built visualizer and dining table pages keep the entry points, with no dash or alt issues', {
@@ -89,6 +96,7 @@ test('built visualizer and dining table pages keep the entry points, with no das
   assert.match(viz, /aria-modal="true"/);
   assert.match(viz, /data-viz-camera/);
   assert.match(viz, /data-viz-catalog/);
+  assert.match(viz, /35 to 40 seconds/);
   assert.match(viz, new RegExp(OTHER));
   assert.match(pdp, /See It in My Space/);
   assert.match(pdp, new RegExp(`/see-it-in-my-space\\?product=${TABLE}`));
@@ -105,6 +113,7 @@ test('Playwright: product query, overflow, and nav stay intact at 360, 390, 1280
   const { chromium } = await import('playwright-core');
   const server = await startStatic();
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
   try {
     for (const width of [360, 390, 1280, 1440]) {
       const page = await browser.newPage({ viewport: { width, height: width < 800 ? 844 : 900 } });
@@ -136,31 +145,40 @@ test('Playwright: product query, overflow, and nav stay intact at 360, 390, 1280
           assert.equal(await dialog.isHidden(), true);
         }
       }
+      await page.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+      await page.locator('[data-viz-thumb]').waitFor({ state: 'visible' });
+      await page.getByRole('button', { name: 'Continue to table' }).first().click();
       const selectedSrc = await page.locator('[data-viz-selected] img').evaluate((img) => `${img.getAttribute('src') || ''} ${img.getAttribute('srcset') || ''}`);
       assert.match(selectedSrc, /xavier-trestle-table/);
       assert.equal(selectedSrc.includes('almanzo-amish-extendable-top-reclaimed-wood-dining-table'), false);
       const visibleFinishes = async () => page.locator('[data-finish-id]:not([hidden])').evaluateAll((els) => els.map((el) => el.getAttribute('data-finish-id')));
-      assert.deepEqual(await visibleFinishes(), ['as-shown', 'natural-walnut']);
-      await page.locator('[data-handle="asheville-leg-table"]').click();
+      await page.locator('.viz-pick[data-handle="asheville-leg-table"]').click();
+      await page.getByRole('button', { name: 'Continue to wood' }).first().click();
       assert.deepEqual(await visibleFinishes(), ['as-shown']);
-      await page.locator('[data-handle="arts-crafts-pub-table"]').click();
+      await page.getByRole('button', { name: 'Back to table' }).click();
+      await page.locator('.viz-pick[data-handle="arts-crafts-pub-table"]').click();
+      await page.getByRole('button', { name: 'Continue to wood' }).first().click();
       assert.deepEqual(await visibleFinishes(), ['as-shown', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'oak']);
-      await page.locator('[data-handle="xavier-trestle-table"]').click();
+      await page.getByRole('button', { name: 'Back to table' }).click();
+      await page.locator('.viz-pick[data-handle="xavier-trestle-table"]').click();
       if (width === 390) {
-        const cardWidths = await page.locator('.viz-pick').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
+        const cardWidths = await page.locator('.viz-pick').evaluateAll((els) => els.filter((el) => !el.closest('li')?.hidden).map((el) => el.getBoundingClientRect().width));
         assert.ok(cardWidths.length >= 8, 'featured picker cards');
         assert.ok(cardWidths.every((cardWidth) => cardWidth >= 130), `390px picker cards too narrow: ${cardWidths.join(',')}`);
         const titleWidth = await page.locator('[data-viz-title]').evaluate((el) => el.getBoundingClientRect().width);
         assert.ok(titleWidth >= 240, `390px selected title width ${titleWidth}`);
+        await page.getByRole('button', { name: 'Continue to wood' }).first().click();
         const checked = await page.locator('input[name="finish"]:checked').getAttribute('value');
         assert.equal(checked, 'as-shown');
+        await page.locator('[data-viz-goto="photo"]').click();
         await page.evaluate(() => {
           const note = document.querySelector('[data-viz-camera-note]');
           note.hidden = false;
           note.textContent = 'The camera could not start. Choose a photo from your files instead.';
         });
-        const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
-        await page.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+        await page.locator('#viz-photo').evaluate((el) => { el.value = ''; });
+        await page.setInputFiles('#viz-photo', { name: 'room-2.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+        await page.locator('[data-viz-camera-note]').waitFor({ state: 'hidden' });
         await page.locator('[data-viz-thumb]').waitFor({ state: 'visible' });
         assert.equal(await page.locator('[data-viz-camera-note]').isHidden(), true);
       }
