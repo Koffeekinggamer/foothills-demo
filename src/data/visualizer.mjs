@@ -3,6 +3,29 @@ import { speciesFinishIds } from './table-species.mjs';
 
 export const KEEP_FINISH_ID = 'as-shown';
 
+/** Insert a missing space before a glued Amish token, as in WestinAmish. */
+export function normalizeCatalogText(value) {
+  return String(value || '').replace(/([A-Za-z0-9])Amish\b/g, '$1 Amish').replace(/\s+/g, ' ').trim();
+}
+
+/** Card, summary, and result name: normalized title without a leading Amish prefix. */
+export function visualizerDisplayName(title) {
+  return normalizeCatalogText(title).replace(/^Amish\s+/i, '').trim();
+}
+
+/** Photo alt for the picker: drop SKU, Dimensions, and with Top fragments. */
+export function visualizerAlt(alt, title) {
+  const text = normalizeCatalogText(alt || title || '')
+    .replace(/\bSKU\b/gi, ' ')
+    .replace(/\bDimensions\b/gi, ' ')
+    .replace(/\bwith Top\b/gi, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s+,/g, ',')
+    .replace(/[,\s]+$/g, '')
+    .trim();
+  return text || visualizerDisplayName(title);
+}
+
 export const WOOD_FINISHES = [
   { id: 'as-shown', label: "Keep table's shown wood & stain" },
   { id: 'natural-walnut', label: 'Natural Walnut' },

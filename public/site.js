@@ -484,12 +484,26 @@
   document.querySelectorAll("[data-header-search]").forEach(function (root) {
     var input = root.querySelector("[data-header-search-input]");
     var hint = root.querySelector("[data-header-search-hint]");
-    var items = Array.prototype.slice.call(root.querySelectorAll("[data-header-search-hint-item]"));
-    if (!input || !items.length) return;
+    var item = root.querySelector("[data-header-search-hint-item]");
+    var hints = String((root.querySelector("[data-header-search-hints]") || {}).getAttribute("data-header-search-hints") || "").split("|").filter(Boolean);
+    if (!input || !item || !hints.length) return;
     var i = 0;
     var timer = null;
+    var swapTimer = 0;
     function show(index) {
-      items.forEach(function (el, idx) { el.classList.toggle("is-active", idx === index); });
+      item.classList.remove("is-leaving");
+      item.classList.add("is-active");
+      item.textContent = hints[index] || hints[0];
+    }
+    function swap(index) {
+      item.classList.remove("is-active");
+      item.classList.add("is-leaving");
+      if (swapTimer) window.clearTimeout(swapTimer);
+      swapTimer = window.setTimeout(function () {
+        item.textContent = hints[index] || hints[0];
+        item.classList.remove("is-leaving");
+        item.classList.add("is-active");
+      }, 180);
     }
     function busy() {
       return Boolean(input.value && input.value.trim()) || document.activeElement === input;
@@ -501,7 +515,7 @@
     function hideHints() {
       root.classList.add("is-typing");
       if (hint) hint.hidden = true;
-      items.forEach(function (el) { el.classList.remove("is-active"); });
+      item.classList.remove("is-active");
     }
     function showHints() {
       root.classList.remove("is-typing");
@@ -510,8 +524,8 @@
     }
     function tick() {
       if (busy()) { stop(); hideHints(); return; }
-      i = (i + 1) % items.length;
-      show(i);
+      i = (i + 1) % hints.length;
+      swap(i);
     }
     function start() {
       stop();

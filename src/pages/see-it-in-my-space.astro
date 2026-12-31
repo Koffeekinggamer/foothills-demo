@@ -8,7 +8,7 @@ import Turnstile from '../components/Turnstile.astro';
 import { withBase } from '../data/url';
 import { COLLECTIONS, PRODUCTS } from '../data/catalog';
 import { imageFlag } from '../data/image-flags.mjs';
-import { WOOD_FINISHES, finishesForTable, swatchPath, tableFacets, visualizerTableHandles } from '../data/visualizer.mjs';
+import { WOOD_FINISHES, finishesForTable, swatchPath, tableFacets, visualizerAlt, visualizerDisplayName, visualizerTableHandles } from '../data/visualizer.mjs';
 import { SITE } from '../data/site';
 import { breadcrumbLd, pageTitle } from '../data/seo.mjs';
 
@@ -20,14 +20,16 @@ const catalog = picker.map((piece) => {
   const flag = piece.image?.startsWith('catalog/') ? imageFlag(piece.handle) : { card: false };
   const stem = String(piece.image || '').replace(/\.webp$/i, '');
   const card = !!flag.card || existsSync(join(process.cwd(), 'public', `${stem}-320.webp`));
+  const displayName = visualizerDisplayName(piece.title);
   return {
     handle: piece.handle,
-    title: piece.title,
+    title: displayName,
+    rawTitle: piece.title,
     image: piece.image,
     width: piece.image_w || 960,
     height: piece.image_h || 720,
     href: withBase(`/products/${piece.handle}`),
-    alt: piece.alt || piece.title,
+    alt: visualizerAlt(piece.alt, piece.title),
     thumb: !!piece.thumb,
     card,
     finishes: finishesForTable(piece).map((finish) => finish.id),
@@ -39,9 +41,9 @@ const catalog = picker.map((piece) => {
     wood: piece.wood || '',
   };
 });
-const selected = picker[0];
-const selectedCard = catalog[0];
-const selectedFinishes = new Set(finishesForTable(selected).map((finish) => finish.id));
+const selected = null;
+const selectedCard = null;
+const selectedFinishes = new Set(['as-shown']);
 const shapeOpts = [...new Set(catalog.map((row) => row.shape))];
 const baseOpts = [...new Set(catalog.map((row) => row.base))].filter((base) => base !== 'other');
 const styleOpts = [...new Set(catalog.flatMap((row) => row.styles))];
@@ -105,10 +107,10 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
       <li class="viz-step" data-step="table" hidden>
         <h2 class="h3">Choose your table</h2>
         <div class="viz-selected" data-viz-selected>
-          {selected && <CatalogImg file={selected.image} alt={selected.alt || selected.title} width={selected.image_w} height={selected.image_h} variant={selectedCard?.card ? 'card' : (selected.thumb ? 'thumb' : 'full')} thumb={selected.thumb} card={selectedCard?.card} sizes="160px" />}
+          <img data-viz-selected-img alt="Selected dining table" width="160" height="120" decoding="async" hidden />
           <div>
-            <p class="viz-selected__title" data-viz-title>{selected?.title}</p>
-            <a class="textlink" data-viz-product-link href={selected ? withBase(`/products/${selected.handle}`) : withBase('/collections/dining-tables')}>View this table</a>
+            <p class="viz-selected__title" data-viz-title></p>
+            <a class="textlink" data-viz-product-link href={withBase('/collections/dining-tables')}>View this table</a>
           </div>
         </div>
         <div class="viz-toolbar">
@@ -155,10 +157,10 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
         <p class="viz-picker__label" id="viz-picker-label" aria-live="polite"><span data-viz-count>{picker.length}</span> dining tables</p>
         <ul class="viz-picker" role="list" aria-labelledby="viz-picker-label">
           {catalog.map((piece) => (
-            <li data-viz-card data-handle={piece.handle} data-shape={piece.shape} data-base={piece.base} data-styles={piece.styles.join(' ')} data-search={`${piece.title} ${piece.handle} ${piece.type} ${piece.wood} ${(piece.tags || []).join(' ')}`.toLowerCase()}>
-              <button class="viz-pick" type="button" data-handle={piece.handle} aria-pressed={piece.handle === selected?.handle ? 'true' : 'false'}>
-                <CatalogImg file={piece.image} alt={piece.alt || piece.title} width={piece.image_w} height={piece.image_h} variant={piece.card ? 'card' : 'thumb'} thumb={piece.thumb} card={piece.card} sizes="(max-width: 767px) 44vw, 180px" />
-                <span>{piece.title.replace(/^Amish\s+/i, '')}</span>
+            <li data-viz-card data-handle={piece.handle} data-shape={piece.shape} data-base={piece.base} data-styles={piece.styles.join(' ')} data-search={`${piece.title} ${piece.rawTitle} ${piece.handle} ${piece.type} ${piece.wood} ${(piece.tags || []).join(' ')}`.toLowerCase()}>
+              <button class="viz-pick" type="button" data-handle={piece.handle} aria-pressed="false" aria-label={piece.title}>
+                <CatalogImg file={piece.image} alt={piece.alt} width={piece.width} height={piece.height} variant={piece.card ? 'card' : 'thumb'} thumb={piece.thumb} card={piece.card} sizes="(max-width: 767px) 44vw, 180px" />
+                <span>{piece.title}</span>
                 <span class="viz-pick__check" aria-hidden="true"></span>
               </button>
             </li>
@@ -167,7 +169,7 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
         <p class="muted" data-viz-empty role="status" hidden>No tables match that search. Clear a filter or try another name.</p>
         <div class="btn-row viz-step-actions">
           <button class="btn btn--secondary" type="button" data-viz-back="photo">Back to photo</button>
-          <button class="btn" type="button" data-viz-next="wood">Continue to wood</button>
+          <button class="btn" type="button" data-viz-next="wood" disabled>Continue to wood</button>
         </div>
       </li>
 
@@ -176,9 +178,9 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
         <p class="muted">Keep the wood shown on this table, or pick a species offered for it.</p>
         <div class="viz-wood">
         <div class="viz-selected viz-selected--wood" data-viz-wood-selected>
-          {selected && <CatalogImg file={selected.image} alt={selected.alt || selected.title} width={selected.image_w} height={selected.image_h} variant={selectedCard?.card ? 'card' : (selected.thumb ? 'thumb' : 'full')} thumb={selected.thumb} card={selectedCard?.card} sizes="160px" />}
+          <img data-viz-wood-img alt="Selected dining table" width="320" height="240" decoding="async" hidden />
           <div>
-            <p class="viz-selected__title" data-viz-wood-title>{selected?.title}</p>
+            <p class="viz-selected__title" data-viz-wood-title></p>
             <p class="muted">Selected table</p>
           </div>
         </div>
@@ -191,8 +193,8 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
                 <label class="viz-swatch" data-finish-id={finish.id} aria-label={finish.label} hidden={!selectedFinishes.has(finish.id)}>
                   <input type="radio" name="finish" value={finish.id} checked={finish.id === 'as-shown'} />
                   {swatch
-                    ? <img src={withBase(`/${swatch}`)} alt={`${finish.label} wood swatch`} width="256" height="256" loading="lazy" decoding="async" />
-                    : <img data-viz-keep-swatch src={selectedCard?.card || selectedCard?.thumb ? withBase(`/${String(selectedCard.image || '').replace(/\.webp$/i, '')}${selectedCard?.card ? '-320' : '-480'}.webp`) : withBase(`/${selectedCard?.image || ''}`)} alt="Shown wood and stain on this table" width="44" height="44" decoding="async" />}
+                    ? <img src={withBase(`/${swatch}`)} alt={`${finish.label} wood swatch`} width="256" height="256" loading="eager" decoding="async" />
+                    : <img data-viz-keep-swatch alt="Shown wood and stain on this table" width="44" height="44" decoding="async" hidden />}
                   <span>{finish.id === 'as-shown' ? 'As shown' : finish.label}</span>
                 </label>
               );
@@ -233,6 +235,13 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
                 <canvas data-viz-canvas width="1280" height="960" aria-label="Watermarked room preview with the selected dining table"></canvas>
               </div>
               <span class="viz-slider__handle" aria-hidden="true"></span>
+              <span class="viz-slider__rerender" data-viz-rerender hidden>
+                <span class="viz-render__shimmer" aria-hidden="true"></span>
+                <span class="viz-render__caption">
+                  <span class="viz-render__copy" data-viz-rerender-copy>Preparing your photo and table.</span>
+                  <span class="viz-elapsed tnum" data-viz-rerender-elapsed></span>
+                </span>
+              </span>
               <label class="sr-only" for="viz-compare">Compare your room and the preview</label>
               <input id="viz-compare" class="viz-slider__range" data-viz-compare type="range" min="0" max="100" value="50" />
             </div>
@@ -260,12 +269,12 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
         <Turnstile action="room_visualizer" />
         <div class="btn-row viz-step-actions">
           <button class="btn btn--secondary" type="button" data-viz-back="wood">Back to wood</button>
-          <button class="btn" type="button" data-viz-generate>Generate room preview</button>
+          <button class="btn" type="button" data-viz-generate disabled>Generate room preview</button>
           <button class="btn btn--secondary" type="button" data-viz-cancel hidden>Cancel</button>
           <button class="btn" type="button" data-viz-retry hidden>Try again</button>
         </div>
         <div class="viz-summary" data-viz-summary>
-          <p><span class="muted">Table</span> <span data-viz-summary-table>{selected?.title}</span></p>
+          <p><span class="muted">Table</span> <span data-viz-summary-table></span></p>
           <p><span class="muted">Wood</span> <span data-viz-summary-wood>As shown</span></p>
         </div>
         <details class="viz-note">

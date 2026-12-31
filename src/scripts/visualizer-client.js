@@ -24,7 +24,6 @@ import {
   selectFinish,
   selectTable as selectTableState,
   startRender,
-  tryAnotherWood as tryAnotherWoodState,
 } from '../data/visualizer-flow.mjs';
 import { WOOD_FINISHES } from '../data/visualizer.mjs';
 
@@ -47,7 +46,7 @@ export function bootVisualizer() {
   const params = new URLSearchParams(window.location.search);
   let flow = createFlowState({ handles: handles, product: params.get('product') || '' });
   let photo = null;
-  let selected = byHandle[flow.table] || catalog[0] || null;
+  let selected = flow.table ? (byHandle[flow.table] || null) : null;
   let previewClean = '';
   let previewMime = 'image/jpeg';
   let abort = null;
@@ -76,8 +75,8 @@ export function bootVisualizer() {
   const photoError = root.querySelector('[data-viz-photo-error]');
   const titleEl = root.querySelector('[data-viz-title]');
   const linkEl = root.querySelector('[data-viz-product-link]');
-  const selectedImg = root.querySelector('[data-viz-selected] img');
-  const woodSelectedImg = root.querySelector('[data-viz-wood-selected] img');
+  const selectedImg = root.querySelector('[data-viz-selected-img]') || root.querySelector('[data-viz-selected] img');
+  const woodSelectedImg = root.querySelector('[data-viz-wood-img]') || root.querySelector('[data-viz-wood-selected] img');
   const woodTitleEl = root.querySelector('[data-viz-wood-title]');
   const noteEl = root.querySelector('#viz-note');
   const generateBtn = root.querySelector('[data-viz-generate]');
@@ -114,6 +113,13 @@ export function bootVisualizer() {
   const summaryTable = root.querySelector('[data-viz-summary-table]');
   const summaryWood = root.querySelector('[data-viz-summary-wood]');
   const retryWoods = root.querySelector('[data-viz-retry-woods]');
+  const rerenderEl = root.querySelector('[data-viz-rerender]');
+  const rerenderCopy = root.querySelector('[data-viz-rerender-copy]');
+  const rerenderElapsed = root.querySelector('[data-viz-rerender-elapsed]');
+  const generateHint = root.querySelector('[data-step="generate"] > .muted');
+  let turnstileReady = false;
+  let pendingGenerate = null;
+  let tokenWatch = 0;
 
   function asset(path) {
     return base + String(path || '').replace(/^\//, '');
@@ -151,12 +157,49 @@ export function bootVisualizer() {
     const el = (scope || root).querySelector('[data-turnstile]');
     const id = el && el.getAttribute('data-widget-id');
     if (id && window.turnstile) window.turnstile.reset(id);
+    if (!scope || scope === generateScope() || (scope.querySelector && scope.querySelector('[data-action="room_visualizer"]'))) {
+      markTurnstileReady(!generateWidget());
+    }
   }
 
   function turnstileNodes(scope) {
     if (!scope) return [];
     if (scope.hasAttribute && scope.hasAttribute('data-turnstile')) return [scope];
     return Array.prototype.slice.call(scope.querySelectorAll('[data-turnstile]'));
+  }
+
+  function generateWidget() {
+    const scope = generateScope();
+    return scope ? scope.querySelector('[data-turnstile][data-action="room_visualizer"]') : null;
+  }
+
+  function markTurnstileReady(ready) {
+    turnstileReady = !!ready;
+    updateDock();
+    if (turnstileReady && pendingGenerate !== null) {
+      const finish = pendingGenerate === true ? undefined : pendingGenerate;
+      pendingGenerate = null;
+      runGenerate(finish);
+    }
+  }
+
+  function syncTurnstileReady() {
+    const widget = generateWidget();
+    if (!widget) {
+      markTurnstileReady(true);
+      return;
+    }
+    markTurnstileReady(!!turnstileToken(generateScope()));
+  }
+
+  function watchTurnstileToken() {
+    if (tokenWatch) return;
+    tokenWatch = window.setInterval(function () {
+      if (flow.step !== 'generate' || flow.rendering) return;
+      const token = turnstileToken(generateScope());
+      if (token && !turnstileReady) markTurnstileReady(true);
+      if (!token && turnstileReady && generateWidget()) markTurnstileReady(false);
+    }, 200);
   }
 
   function renderTurnstileNode(el) {
@@ -170,8 +213,15 @@ export function bootVisualizer() {
     const theme = el.getAttribute('data-theme');
     if (action) opts.action = action;
     if (theme) opts.theme = theme;
+    if (el.getAttribute('data-action') === 'room_visualizer') {
+      opts.callback = function () { markTurnstileReady(true); };
+      opts['expired-callback'] = function () { markTurnstileReady(false); };
+      opts['error-callback'] = function () { markTurnstileReady(false); };
+      opts['timeout-callback'] = function () { markTurnstileReady(false); };
+    }
     const id = window.turnstile.render(el, opts);
     if (id) el.setAttribute('data-widget-id', String(id));
+    if (el.getAttribute('data-action') === 'room_visualizer') syncTurnstileReady();
   }
 
   function ensureTurnstile(scope) {
@@ -180,6 +230,9 @@ export function bootVisualizer() {
 
   function remountTurnstile(scope) {
     if (!scope) return;
+    if (scope === generateScope() || (scope.getAttribute && scope.getAttribute('data-action') === 'room_visualizer') || (scope.querySelector && scope.querySelector('[data-action="room_visualizer"]'))) {
+      markTurnstileReady(!generateWidget());
+    }
     if (window.turnstile) {
       turnstileNodes(scope).forEach(function (el) {
         const id = el.getAttribute('data-widget-id');
@@ -190,6 +243,7 @@ export function bootVisualizer() {
       });
     }
     ensureTurnstile(scope);
+    watchTurnstileToken();
   }
 
   function honeypotValue(scope) {
@@ -237,7 +291,7 @@ export function bootVisualizer() {
         img.width = 256;
         img.height = 256;
         img.decoding = 'async';
-        img.loading = 'lazy';
+        img.loading = 'eager';
         btn.appendChild(img);
       } else if (selected) {
         const img = document.createElement('img');
@@ -263,7 +317,7 @@ export function bootVisualizer() {
   }
 
   function updateSummary() {
-    if (summaryTable && selected) summaryTable.textContent = selected.title;
+    if (summaryTable) summaryTable.textContent = selected ? selected.title : '';
     if (summaryWood) {
       const finishId = currentFinish();
       summaryWood.textContent = finishId === 'as-shown' ? 'As shown' : (FINISH_LABEL[finishId] || 'As shown');
@@ -282,17 +336,22 @@ export function bootVisualizer() {
     if (selectedImg) {
       selectedImg.src = sized;
       selectedImg.alt = row.alt || row.title;
+      selectedImg.hidden = false;
       selectedImg.removeAttribute('srcset');
       selectedImg.removeAttribute('sizes');
     }
     if (woodSelectedImg) {
       woodSelectedImg.src = sized;
       woodSelectedImg.alt = row.alt || row.title;
+      woodSelectedImg.hidden = false;
       woodSelectedImg.removeAttribute('srcset');
       woodSelectedImg.removeAttribute('sizes');
     }
     if (woodTitleEl) woodTitleEl.textContent = row.title;
-    if (keepSwatch) keepSwatch.src = sized;
+    if (keepSwatch) {
+      keepSwatch.src = sized;
+      keepSwatch.hidden = false;
+    }
     root.querySelectorAll('[data-handle]').forEach(function (btn) {
       if (btn.classList.contains('viz-pick') || btn.hasAttribute('data-handle')) {
         if (btn.classList.contains('viz-pick')) {
@@ -332,8 +391,21 @@ export function bootVisualizer() {
       el.classList.remove('is-entering');
       el.hidden = !on;
       if (on && focusHeading) {
-        void el.offsetWidth;
-        el.classList.add('is-entering');
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!reduce) {
+          void el.offsetWidth;
+          el.classList.add('is-entering');
+          const clearEnter = function () {
+            el.classList.remove('is-entering');
+            el.style.opacity = '1';
+          };
+          el.addEventListener('animationend', clearEnter, { once: true });
+          window.setTimeout(clearEnter, 400);
+        } else {
+          el.style.opacity = '1';
+        }
+      } else if (on) {
+        el.style.opacity = '1';
       }
     });
     root.querySelectorAll('[data-viz-goto]').forEach(function (btn) {
@@ -348,10 +420,12 @@ export function bootVisualizer() {
     });
     document.body.classList.toggle('is-viz-result', !!flow.hasPreview);
     updateDock();
+    document.body.classList.toggle('is-viz-flow', !flow.hasPreview);
     if (flow.step === 'generate') {
-      const genWidget = generateScope() && generateScope().querySelector('[data-turnstile][data-action="room_visualizer"]');
+      const genWidget = generateWidget();
       remountTurnstile(genWidget);
     }
+    syncDockMetrics();
     if (!focusHeading) return;
     const heading = root.querySelector('[data-step="' + flow.step + '"] h2');
     if (heading && typeof heading.focus === 'function') {
@@ -365,33 +439,69 @@ export function bootVisualizer() {
     syncStepUi(true);
   }
 
+  function waitingForToken() {
+    return flow.step === 'generate' && !flow.rendering && !flow.hasPreview && !!generateWidget() && !turnstileReady;
+  }
+
   function dockLabel() {
     if (flow.rendering) return 'Cancel';
     if (flow.step === 'photo') return 'Continue to table';
     if (flow.step === 'table') return 'Continue to wood';
     if (flow.step === 'wood') return 'Continue to preview';
+    if (waitingForToken()) return 'Getting ready';
     if (flow.error && flow.error.retry) return 'Try again';
     if (flow.hasPreview) return 'Get the full photo';
     return 'Generate room preview';
   }
 
+  function syncGenerateControls() {
+    const waiting = waitingForToken();
+    const errored = !!(flow.error && flow.error.retry && !flow.rendering && !flow.hasPreview);
+    if (generateBtn) {
+      generateBtn.hidden = errored || flow.rendering || flow.hasPreview;
+      generateBtn.disabled = flow.rendering || waiting || !(flow.photoReady && flow.table);
+      generateBtn.textContent = waiting ? 'Getting ready' : 'Generate room preview';
+    }
+    if (retryBtn) {
+      retryBtn.hidden = !errored;
+      retryBtn.disabled = waiting;
+      retryBtn.textContent = waiting ? 'Getting ready' : 'Try again';
+    }
+  }
+
+  function syncDockMetrics() {
+    const mobile = window.matchMedia('(max-width: 767px)').matches;
+    if (!mobile || !dock || dock.hidden) {
+      document.body.style.setProperty('--viz-dock-h', '0px');
+      return;
+    }
+    const height = Math.ceil(dock.getBoundingClientRect().height);
+    document.body.style.setProperty('--viz-dock-h', height + 'px');
+    document.documentElement.style.setProperty('--viz-dock-h', height + 'px');
+  }
+
   function updateDock() {
     if (!dockBtn) return;
     dockBtn.textContent = dockLabel();
+    syncGenerateControls();
     if (flow.rendering) {
       dockBtn.disabled = false;
-      return;
+    } else if (flow.step === 'generate') {
+      dockBtn.disabled = waitingForToken() || !(flow.photoReady && flow.table);
+    } else {
+      dockBtn.disabled = !canAdvance(flow);
     }
-    if (flow.step === 'generate') dockBtn.disabled = !(flow.photoReady && flow.table);
-    else dockBtn.disabled = !canAdvance(flow);
     const next = root.querySelector('[data-viz-next="table"]');
     if (next) next.disabled = !flow.photoReady;
+    const woodNext = root.querySelector('[data-viz-next="wood"]');
+    if (woodNext) woodNext.disabled = !flow.table;
     if (dock) {
       const submit = leadCard && !leadCard.hidden ? leadCard.querySelector('[type="submit"]') : null;
       const box = submit ? submit.getBoundingClientRect() : null;
       const leadOnScreen = !!(box && box.height > 0 && box.top < window.innerHeight - 12 && box.bottom > 72);
       dock.hidden = !!(leadOnScreen && flow.hasPreview && !flow.rendering);
     }
+    syncDockMetrics();
   }
 
   function canvasToBlob(canvasEl, type, quality) {
@@ -684,18 +794,27 @@ export function bootVisualizer() {
     if (waitCopy) waitCopy.hidden = true;
   }
 
+  function scrollPreviewIntoView() {
+    const target = (previewWrap && !previewWrap.hidden) ? previewWrap : renderEl;
+    if (!target || typeof target.scrollIntoView !== 'function') return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+  }
+
   function setBusy(busy) {
-    if (generateBtn) generateBtn.disabled = busy;
+    const rerender = !!(busy && flow.hasPreview && previewWrap && !previewWrap.hidden);
     if (cancelBtn) cancelBtn.hidden = !busy;
-    if (retryBtn) retryBtn.hidden = busy || !(flow.error && flow.error.retry);
     if (progressEl) progressEl.hidden = !busy;
     if (elapsedEl) elapsedEl.hidden = !busy;
-    if (renderEl) renderEl.hidden = !busy;
-    if (busy && renderPhoto && photo && photo.dataUrl) {
+    if (renderEl) renderEl.hidden = !busy || rerender;
+    if (rerenderEl) rerenderEl.hidden = !rerender;
+    if (busy && renderPhoto && photo && photo.dataUrl && !rerender) {
       renderPhoto.src = photo.dataUrl;
     }
     if (previewWait) previewWait.hidden = busy || !!(previewWrap && !previewWrap.hidden);
+    if (generateHint) generateHint.hidden = false;
     root.classList.toggle('is-busy', busy);
+    root.classList.toggle('is-rerendering', rerender);
     updateDock();
   }
 
@@ -710,16 +829,25 @@ export function bootVisualizer() {
     stopProgressClock();
     renderStarted = Date.now();
     let lastStage = '';
+    let lastAnnounced = -1;
     const tick = function () {
       const elapsed = Date.now() - renderStarted;
+      const seconds = Math.floor(elapsed / 1000);
       const copy = progressCopy(elapsed);
       const stage = copy.split('. This preview')[0];
-      if (stage !== lastStage) {
+      const stageChanged = stage !== lastStage;
+      if (stageChanged) {
         lastStage = stage;
-        setStatus(copy);
         if (renderCopy) renderCopy.textContent = stage;
+        if (rerenderCopy) rerenderCopy.textContent = stage;
       }
-      if (elapsedEl) elapsedEl.textContent = Math.floor(elapsed / 1000) + ' seconds elapsed';
+      if (seconds === 0 || stageChanged || seconds - lastAnnounced >= 10) {
+        lastAnnounced = seconds;
+        setStatus(copy);
+      }
+      const elapsedCopy = seconds + ' seconds elapsed';
+      if (elapsedEl) elapsedEl.textContent = elapsedCopy;
+      if (rerenderElapsed) rerenderElapsed.textContent = elapsedCopy;
     };
     tick();
     progressTimer = window.setInterval(tick, 1000);
@@ -741,6 +869,8 @@ export function bootVisualizer() {
       const input = root.querySelector('input[name="finish"][value="' + finishOverride + '"]');
       if (input && !input.disabled) input.checked = true;
       flow = selectFinish(flow, finishOverride, offeredFinishes());
+      renderRetryWoods(offeredFinishes());
+      updateSummary();
     } else {
       flow = selectFinish(flow, currentFinish(), offeredFinishes());
     }
@@ -749,7 +879,16 @@ export function bootVisualizer() {
     const timer = window.setTimeout(function () { if (abort) abort.abort(); }, RENDER_TIMEOUT_MS);
     setBusy(true);
     startProgressClock();
+    if (flow.hasPreview) scrollPreviewIntoView();
     if (retryBtn) retryBtn.hidden = true;
+    if (generateBtn) generateBtn.hidden = true;
+    if (generateWidget() && !turnstileToken(generateScope())) {
+      pendingGenerate = finishOverride || true;
+      remountTurnstile(generateWidget());
+      window.clearTimeout(timer);
+      abort = null;
+      return;
+    }
     try {
       const res = await fetch(root.getAttribute('data-visualize'), {
         method: 'POST',
@@ -770,7 +909,8 @@ export function bootVisualizer() {
         const mapped = classifyVisualizerError({ status: res.status, error: payload.error, code: payload.code });
         flow = markRenderFailed(flow, mapped);
         setStatus(mapped.message, true);
-        if (retryBtn) retryBtn.hidden = !mapped.retry;
+        remountTurnstile(generateWidget());
+        updateDock();
         return;
       }
       previewMime = payload.mime || 'image/jpeg';
@@ -802,12 +942,13 @@ export function bootVisualizer() {
         flow = markRenderFailed(flow, mapped);
         setStatus(mapped.message, true);
       }
-      if (retryBtn) retryBtn.hidden = !(flow.error && flow.error.retry);
+      remountTurnstile(generateWidget());
+      updateDock();
     } finally {
       window.clearTimeout(timer);
       stopProgressClock();
       setBusy(false);
-      resetTurnstile(generateScope());
+      if (!flow.hasPreview) remountTurnstile(generateWidget());
       abort = null;
     }
   }
@@ -1046,37 +1187,73 @@ export function bootVisualizer() {
       const btn = e.target.closest('[data-retry-finish]');
       if (!btn || flow.rendering) return;
       const id = btn.getAttribute('data-retry-finish');
-      flow = tryAnotherWoodState(flow, id, offeredFinishes());
+      const input = root.querySelector('input[name="finish"][value="' + id + '"]');
+      if (input && !input.disabled) input.checked = true;
+      flow = selectFinish(flow, id, offeredFinishes());
+      renderRetryWoods(offeredFinishes());
+      updateSummary();
+      remountTurnstile(generateWidget());
+      scrollPreviewIntoView();
       runGenerate(id);
     });
   }
   if (dockBtn) {
     dockBtn.addEventListener('click', function () {
       if (flow.rendering) {
+        pendingGenerate = null;
         if (abort) abort.abort();
+        else {
+          flow = markRenderFailed(flow, classifyVisualizerError({ aborted: true }));
+          setBusy(false);
+          stopProgressClock();
+          setStatus(flow.error.message);
+        }
         return;
       }
       if (flow.step === 'photo') setStep('table');
       else if (flow.step === 'table') setStep('wood');
       else if (flow.step === 'wood') setStep('generate');
       else if (flow.hasPreview && leadCard && !leadCard.hidden) leadCard.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-      else runGenerate();
+      else if (waitingForToken()) {
+        pendingGenerate = true;
+        updateDock();
+      } else runGenerate();
     });
   }
 
   if (selected) selectTable(selected.handle);
+  else {
+    root.querySelectorAll('.viz-pick[data-handle]').forEach(function (btn) {
+      btn.setAttribute('aria-pressed', 'false');
+    });
+  }
   applyFilters();
   syncStepUi(false);
+  watchTurnstileToken();
   window.addEventListener('scroll', updateDock, { passive: true });
-  window.addEventListener('resize', updateDock);
+  window.addEventListener('resize', function () {
+    updateDock();
+    syncDockMetrics();
+  });
 
   if (cancelBtn) {
     cancelBtn.addEventListener('click', function () {
       if (abort) abort.abort();
     });
   }
-  if (retryBtn) retryBtn.addEventListener('click', function () { runGenerate(); });
-  if (generateBtn) generateBtn.addEventListener('click', function () { runGenerate(); });
+  if (retryBtn) retryBtn.addEventListener('click', function () {
+    remountTurnstile(generateWidget());
+    if (waitingForToken() || (generateWidget() && !turnstileToken(generateScope()))) {
+      pendingGenerate = true;
+      updateDock();
+      return;
+    }
+    runGenerate();
+  });
+  if (generateBtn) generateBtn.addEventListener('click', function () {
+    if (waitingForToken()) return;
+    runGenerate();
+  });
 
   if (compareRange) {
     compareRange.addEventListener('input', function () { setCompare(compareRange.value); });

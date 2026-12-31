@@ -11,7 +11,7 @@ const TURNSTILE_ERROR = 'We could not verify that submission. Please try again, 
 export function createFlowState({ handles = [], product = '' } = {}) {
   const allowed = handles.filter(Boolean);
   const wanted = String(product || '').toLowerCase();
-  const table = allowed.includes(wanted) ? wanted : (allowed[0] || '');
+  const table = allowed.includes(wanted) ? wanted : '';
   return {
     step: 'photo',
     reached: 'photo',

@@ -15,7 +15,7 @@ import {
   startRender,
   tryAnotherWood,
 } from '../src/data/visualizer-flow.mjs';
-import { tableFacets, tableMatchesQuery } from '../src/data/visualizer.mjs';
+import { tableFacets, tableMatchesQuery, visualizerAlt, visualizerDisplayName } from '../src/data/visualizer.mjs';
 
 const TABLES = [
   'almanzo-amish-extendable-top-reclaimed-wood-dining-table',
@@ -26,7 +26,7 @@ const TABLES = [
 test('the flow starts on Photo, and a PDP product query preselects the table', () => {
   const blank = createFlowState({ handles: TABLES });
   assert.equal(blank.step, 'photo');
-  assert.equal(blank.table, TABLES[0]);
+  assert.equal(blank.table, '');
   assert.equal(blank.finish, 'as-shown');
   const deep = createFlowState({ handles: TABLES, product: 'Xavier-Trestle-Table' });
   assert.equal(deep.step, 'photo');
@@ -156,4 +156,14 @@ test('table search and facets use title, tags, and type already on the catalog r
   assert.equal(tableFacets(round).shape, 'round');
   assert.equal(tableFacets(round).base, 'pedestal');
   assert.equal(tableFacets(pub).styles.includes('pub'), true);
+});
+
+test('visualizer names stay consistent and catalog alts drop SKU fragments', () => {
+  assert.equal(visualizerDisplayName('Amish Arts and Crafts Pub Table'), 'Arts and Crafts Pub Table');
+  assert.equal(visualizerDisplayName('WestinAmish Pedestal Table'), 'Westin Amish Pedestal Table');
+  assert.equal(visualizerDisplayName('Almanzo Amish Extendable Top Reclaimed Wood Dining Table'), 'Almanzo Amish Extendable Top Reclaimed Wood Dining Table');
+  assert.equal(visualizerAlt('Amish Single Pedestal Solid Top Round Table in Brown Maple with Wood with Antique Slate stain SKU', 'Amish Single Pedestal Solid Top Round Table'), 'Amish Single Pedestal Solid Top Round Table in Brown Maple with Wood with Antique Slate stain');
+  assert.equal(visualizerAlt('Old Traditions Amish Table in Reclaimed Barnwood with Top', 'Old Traditions Amish Table'), 'Old Traditions Amish Table in Reclaimed Barnwood');
+  assert.match(visualizerAlt('Frontier Amish Shaker Leg Table in Rustic Cherry with Wood, Sealy Low Sheen Finish Dimensions', ''), /Shaker Leg Table/);
+  assert.equal(/SKU|Dimensions|with Top/i.test(visualizerAlt('Harvest Amish Solid Wood Leg Table in Oak with Wood with Asbury stain Dimensions', '')), false);
 });

@@ -532,6 +532,8 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
 .book-flow:has([data-person-panel="michael-holladay"].is-active) + .book-flow__call { display: none; }
 
 /* See It in My Space */
+html:has(body.page-visualizer) { scroll-padding-bottom: calc(var(--viz-dock-h, 4.75rem) + 1.5rem); }
+html:has(body.page-visualizer.is-viz-result) { scroll-padding-bottom: calc(var(--actionbar-h) + var(--viz-dock-h, 4.75rem) + 1.5rem); }
 .viz { padding-top: 0; }
 .viz, .page-visualizer .wrap { min-width: 0; max-width: 100%; }
 .viz-progress-nav { margin-bottom: var(--sp-4); }
@@ -544,7 +546,7 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
 .viz-progress-nav__btn:disabled { cursor: default; opacity: .55; }
 .viz-progress-nav__label { display: flex; gap: var(--sp-1); align-items: baseline; }
 .viz-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-5); }
-.viz-step { padding: 0; border: 0; background: transparent; overflow: hidden; }
+.viz-step { padding: 0; border: 0; background: transparent; overflow: hidden; opacity: 1; }
 .viz-step[hidden] { display: none; }
 .viz-step.is-entering { animation: viz-step-in var(--dur-2) var(--ease-out); }
 @keyframes viz-step-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -566,7 +568,9 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
 .viz-step[data-step="photo"]:has([data-viz-thumb]:not([hidden])) .viz-photo-actions { display: none; }
 .viz-selected { display: flex; gap: var(--sp-3); align-items: center; margin: var(--sp-4) 0; padding: var(--sp-2) var(--sp-3); background: var(--c-linen); border-radius: 12px; }
 .viz-selected--wood { margin-top: var(--sp-5); }
-.viz-selected img { width: 4.5rem; height: 3.25rem; object-fit: contain; background: var(--c-paper); flex: none; border-radius: 6px; }
+.viz-selected img { width: 4.5rem; height: 3.25rem; object-fit: contain; background: var(--c-white); flex: none; border-radius: 6px; }
+.viz-selected img[hidden],
+.viz-swatch img[hidden] { display: none; }
 .viz-selected__title { font-family: var(--font-serif); font-size: var(--fs-h4); margin-bottom: var(--sp-1); }
 .viz-toolbar { display: grid; gap: var(--sp-3); margin: var(--sp-4) 0 var(--sp-3); }
 .viz-search { margin: 0; }
@@ -576,10 +580,11 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
 .viz-more-filters { display: grid; gap: var(--sp-3); margin: 0 0 var(--sp-2); }
 .viz-more-filters[hidden] { display: none; }
 .viz-picker__label { font-size: var(--fs-small); font-weight: var(--fw-medium); margin: var(--sp-4) 0 var(--sp-3); }
-.viz-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4); width: 100%; max-width: 100%; min-width: 0; }
+.viz-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4); width: 100%; max-width: 100%; min-width: 0; align-items: stretch; }
+.viz-picker li { display: flex; min-width: 0; }
 .viz-picker li[hidden] { display: none; }
-.viz-pick { position: relative; display: grid; gap: 0; width: 100%; min-height: 2.75rem; padding: 0; overflow: hidden; border: 1px solid var(--c-line); border-radius: 12px; background: var(--c-white); box-shadow: 0 10px 24px -18px rgba(31, 29, 26, .32); text-align: left; cursor: pointer; transition: border-color var(--dur-1) var(--ease-std), box-shadow var(--dur-1) var(--ease-std); }
-.viz-pick img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; background: var(--c-linen); }
+.viz-pick { position: relative; display: grid; grid-template-rows: auto 1fr; gap: 0; width: 100%; height: 100%; min-height: 2.75rem; padding: 0; overflow: hidden; border: 1px solid var(--c-line); border-radius: 12px; background: var(--c-white); box-shadow: 0 10px 24px -18px rgba(31, 29, 26, .32); text-align: left; cursor: pointer; transition: border-color var(--dur-1) var(--ease-std), box-shadow var(--dur-1) var(--ease-std); }
+.viz-pick img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; background: var(--c-white); }
 .viz-pick span:not(.viz-pick__check) { padding: var(--sp-3); font-size: var(--fs-small); line-height: 1.35; }
 .viz-pick__check { position: absolute; top: var(--sp-2); right: var(--sp-2); display: none; width: 1.5rem; height: 1.5rem; border-radius: var(--r-pill); background: var(--accent); }
 .viz-pick__check::after { content: ""; display: block; width: .4rem; height: .7rem; margin: .28rem auto 0; border: solid var(--on-accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
@@ -597,7 +602,8 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
 .viz-swatch[aria-pressed="true"] img, .viz-swatch[aria-pressed="true"] .viz-swatch__keep { box-shadow: 0 0 0 2px var(--c-paper), 0 0 0 4px var(--accent); }
 .viz-swatch:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 8px; }
 .viz-swatch--btn { width: 100%; }
-.viz-summary { display: grid; gap: var(--sp-2); margin: var(--sp-5) 0 0; padding: var(--sp-4); background: var(--c-linen); border-radius: 12px; }
+.viz-summary { display: grid; gap: var(--sp-3); margin: var(--sp-5) 0 0; padding: var(--sp-4); background: var(--c-linen); border-radius: 12px; }
+.viz-summary p { display: grid; grid-template-columns: 4.25rem minmax(0, 1fr); gap: var(--sp-4); align-items: baseline; margin: 0; }
 .viz-generate { display: grid; gap: var(--sp-5); }
 .viz-generate__side { min-width: 0; }
 .viz-status { margin-top: var(--sp-4); font-size: var(--fs-small); min-height: 3.2em; }
@@ -629,6 +635,11 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
 .viz-slider { --viz-split: 50%; position: relative; aspect-ratio: 4 / 3; background: var(--c-linen); border: 1px solid var(--c-line); border-radius: 12px; overflow: hidden; }
 .viz-slider img, .viz-slider canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .viz-slider__after { position: absolute; inset: 0; clip-path: inset(0 0 0 50%); }
+.viz-slider__rerender { position: absolute; inset: 0; z-index: 2; display: none; }
+.viz-slider__rerender[hidden] { display: none; }
+.viz.is-rerendering .viz-slider__rerender { display: block; }
+.viz.is-rerendering .viz-slider__handle,
+.viz.is-rerendering .viz-slider__range { visibility: hidden; }
 .viz-slider__handle { position: absolute; top: 0; bottom: 0; left: var(--viz-split); width: 2px; background: var(--c-white); box-shadow: 0 0 0 1px rgba(31, 29, 26, .18); transform: translateX(-50%); pointer-events: none; }
 .viz-slider__handle::after { content: ""; position: absolute; top: 50%; left: 50%; width: 2.25rem; height: 2.25rem; border: 2px solid var(--c-white); border-radius: var(--r-pill); background: var(--accent); box-shadow: 0 6px 16px -8px rgba(31, 29, 26, .55); transform: translate(-50%, -50%); }
 .viz-slider[data-mode="before"] .viz-slider__handle,
@@ -660,7 +671,6 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
 .viz.is-busy [data-step="generate"] [data-viz-back="wood"],
 .viz.is-busy [data-step="generate"] [data-viz-generate],
 .viz:has([data-viz-preview]:not([hidden])) [data-step="generate"] [data-viz-back="wood"],
-.viz.is-busy [data-step="generate"] > .muted,
 .viz.is-busy .viz-progress { display: none; }
 .viz.is-busy [data-viz-status]:not(.is-error) {
   position: absolute;
@@ -691,7 +701,8 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
 .viz-dock { display: none; }
 .feat-links { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); align-items: center; }
 @media (prefers-reduced-motion: reduce) {
-  .viz-step.is-entering, .viz-progress__bar, .viz-render__shimmer { animation: none; }
+  .viz-step, .viz-step.is-entering { opacity: 1; animation: none; transform: none; }
+  .viz-progress__bar, .viz-render__shimmer { animation: none; }
   .viz-progress__bar { width: 100%; transform: none; }
   .viz-render__shimmer { background: rgba(250, 248, 244, .28); }
 }
@@ -712,16 +723,14 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
   .viz-toolbar { margin: var(--sp-3) 0 var(--sp-2); }
   .viz-pick img { aspect-ratio: 3 / 2; }
   .viz-pick span:not(.viz-pick__check) { padding: var(--sp-2) var(--sp-3); }
+  .viz-filters .chip { padding-inline: 0.55rem; }
   .viz-filters__row {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-    margin-inline: calc(var(--gutter) * -1);
-    padding: 2px var(--gutter);
-    -webkit-overflow-scrolling: touch;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    overflow: visible;
+    margin-inline: 0;
+    padding: 2px 0;
   }
-  .viz-filters__row::-webkit-scrollbar { display: none; }
   .viz-picker__label { margin: var(--sp-2) 0 var(--sp-2); }
   .viz-finish { margin: var(--sp-3) 0 var(--sp-3); }
   .viz-drop { min-height: 6.5rem; margin-top: var(--sp-4); }
@@ -739,20 +748,28 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
   .viz-next-actions .btn { flex: 1 1 auto; }
   .viz-step-actions [data-viz-next],
   .viz-step-actions [data-viz-generate],
-  .viz-step-actions [data-viz-cancel] { display: none; }
+  .viz-step-actions [data-viz-cancel],
+  .viz-step-actions [data-viz-retry] { display: none; }
   .viz-dock {
     display: block; position: fixed; left: 0; right: 0; z-index: calc(var(--z-actionbar) + 1);
     bottom: env(safe-area-inset-bottom, 0px);
     padding: var(--sp-3) var(--gutter); background: var(--c-paper); border-top: 1px solid var(--c-line); box-shadow: var(--shadow-3);
   }
   .viz-dock[hidden] { display: none; }
-  .page-visualizer.has-actionbar { padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); }
+  .page-visualizer.has-actionbar,
+  .page-visualizer {
+    padding-bottom: calc(var(--viz-dock-h, 4.75rem) + 1.5rem + env(safe-area-inset-bottom, 0px));
+  }
   .page-visualizer.is-viz-result .viz-dock {
     bottom: calc(var(--actionbar-h) + env(safe-area-inset-bottom, 0px));
   }
   .page-visualizer.is-viz-result.has-actionbar {
-    padding-bottom: calc(var(--actionbar-h) + 4.75rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(var(--actionbar-h) + var(--viz-dock-h, 4.75rem) + 1.5rem + env(safe-area-inset-bottom, 0px));
   }
+  .viz-dock { background: var(--c-paper); }
+}
+@media (min-width: 1024px) {
+  body.page-visualizer:not(.is-viz-result) .podium-facade { display: none; }
 }
 @media (max-width: 1023px) {
   body.page-visualizer:not(.is-viz-result) .actionbar { display: none; }

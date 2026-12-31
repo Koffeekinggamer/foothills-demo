@@ -10,8 +10,8 @@ const HINTS = ['Dining tables', 'Bedroom sets', 'Couches', 'Office desks', 'Outd
     <span class="header-search__field">
       <input class="header-search__input" type="text" name="q" autocomplete="off" enterkeyhint="search" placeholder="Search furniture..." aria-label="Search furniture, couches, and sofas" data-header-search-input />
       <span class="header-search__hint" data-header-search-hint aria-hidden="true">
-        <span class="header-search__hint-rotate">
-          {HINTS.map((term, i) => <span class:list={['header-search__hint-item', { 'is-active': i === 0 }]} data-header-search-hint-item>{term}</span>)}
+        <span class="header-search__hint-rotate" data-header-search-hints={HINTS.join('|')}>
+          <span class="header-search__hint-item is-active" data-header-search-hint-item>{HINTS[0]}</span>
         </span>
       </span>
     </span>

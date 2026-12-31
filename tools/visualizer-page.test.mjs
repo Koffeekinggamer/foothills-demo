@@ -80,6 +80,8 @@ test('source pages link See It in My Space from home, nav, and dining table prod
   assert.equal(headers.includes('camera=()'), false);
   const client = read('src/scripts/visualizer-client.js');
   assert.match(client, /setCameraNote\(''\)/);
+  assert.match(client, /Getting ready/);
+  assert.match(page, /visualizerDisplayName|Arts and Crafts/);
   assert.match(client, /35 to 40 seconds|progressCopy/);
   assert.equal(/15 to 20/.test(client), false);
   assert.match(finishes, /Quarter-Sawn White Oak/);
@@ -204,15 +206,13 @@ test('Playwright: product query, overflow, and nav stay intact at 360, 390, 1280
         await page.evaluate(() => window.scrollTo(0, 0));
         const actionHidden = await page.locator('.actionbar').evaluate((el) => getComputedStyle(el).display === 'none');
         assert.equal(actionHidden, true, '390px table step hides the site action bar');
-        const filterTops = await page.locator('[data-viz-filters] .chip').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
-        assert.ok(filterTops.length >= 4, 'shape filters and More filters are present');
-        assert.ok(filterTops.every((top) => Math.abs(top - filterTops[0]) <= 1), `filter chips stay on one row: ${filterTops.join(',')}`);
-        const filterRow = await page.locator('[data-viz-filters] .viz-filters__row').evaluate((el) => ({
-          client: el.clientWidth,
-          scroll: el.scrollWidth,
-          overflowX: getComputedStyle(el).overflowX,
+        const filterBoxes = await page.locator('[data-viz-filters] .chip').evaluateAll((els) => els.map((el) => {
+          const box = el.getBoundingClientRect();
+          return { text: el.textContent, left: box.left, right: box.right };
         }));
-        assert.ok(filterRow.overflowX === 'auto' || filterRow.overflowX === 'scroll', 'filter row scrolls horizontally');
+        const view = page.viewportSize();
+        assert.ok(filterBoxes.length >= 4, 'shape filters and More filters are present');
+        assert.ok(view && filterBoxes.every((box) => box.left >= 0 && box.right <= view.width + 1), `filter chips stay inside the 390px screen: ${JSON.stringify(filterBoxes)}`);
         const dockBox = await page.locator('[data-viz-dock]').boundingBox();
         const firstCard = await page.locator('.viz-pick').first().boundingBox();
         assert.ok(firstCard && dockBox && firstCard.y >= 0 && firstCard.y + firstCard.height <= dockBox.y + 1, `390px first table card row sits above the sticky button, card=${firstCard && firstCard.y}+${firstCard && firstCard.height} dock=${dockBox && dockBox.y}`);
@@ -288,7 +288,21 @@ test('loading and result keep one primary action and the preview controls reacha
     assert.equal(visibleCancels, 1, 'mobile loading shows one Cancel action');
     const statusBox = await mobile.locator('[data-viz-status]').boundingBox();
     assert.ok(!statusBox || statusBox.height <= 2, 'mobile loading does not repeat the status sentence');
+    const hintVisible = await mobile.locator('[data-step="generate"] > .muted').evaluate((el) => {
+      const style = getComputedStyle(el);
+      return style.display !== 'none' && style.visibility !== 'hidden' && /35 to 40 seconds/.test(el.textContent || '');
+    });
+    assert.equal(hintVisible, true, 'loading keeps the 35 to 40 seconds hint visible');
     await mobile.close();
+
+    const blank = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await blank.goto(`${server.origin}/see-it-in-my-space`, { waitUntil: 'load' });
+    await blank.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64') });
+    await blank.getByRole('button', { name: 'Continue to table' }).click();
+    const pressed = await blank.locator('.viz-pick[aria-pressed="true"]').count();
+    assert.equal(pressed, 0, 'no table is preselected without a product query');
+    assert.equal(await blank.getByRole('button', { name: 'Continue to wood' }).first().isDisabled(), true);
+    await blank.close();
 
     const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await desktop.goto(`${server.origin}/see-it-in-my-space?product=${OTHER}&mockLoading=1`, { waitUntil: 'load' });
