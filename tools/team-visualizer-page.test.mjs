@@ -45,6 +45,22 @@ test('the team visualizer page is staff-only, noindex, and lists Furniture plus 
   assert.equal(TEAM_TABS[1].enabled, false);
   assert.match(page, /TEAM_TABS/);
   assert.deepEqual(stainsForSpecies('natural-walnut'), ['natural']);
+  assert.deepEqual(stainsForSpecies('rustic-walnut'), ['natural']);
+  assert.match(page, /TABLE_STAINS/);
+  assert.match(page, /stainsForSpecies/);
+});
+
+test('team client code never includes the tester secret', () => {
+  const files = [
+    'src/scripts/team-visualizer-client.js',
+    'src/pages/team/visualizer.astro',
+    'src/layouts/Team.astro',
+  ];
+  for (const rel of files) {
+    const text = read(rel);
+    assert.equal(text.includes('VISUALIZER_TESTER_SECRET'), false, rel);
+    assert.equal(text.includes('X-Visualizer-Tester-Secret'), false, rel);
+  }
 });
 
 test('the team visualizer stays out of the sitemap and off the public site', () => {
@@ -87,6 +103,8 @@ test('team pages and APIs are private, uncached, and noindex', () => {
   assert.match(headers, /Cache-Control: private, no-store/);
   assert.match(headers, /X-Robots-Tag: noindex, nofollow/);
   assert.match(headers, /\/api\/team\/\*/);
+  assert.match(headers, /\/team\n(?:.*\n)*?  ! Cache-Control\n  Cache-Control: private, no-store/);
+  assert.match(headers, /\/team\/\*\n(?:.*\n)*?  ! Cache-Control\n  Cache-Control: private, no-store/);
 });
 
 test('Pages Functions include the team APIs and the built team page stays noindex', { skip: !existsSync(join(root, 'dist/team/visualizer.html')) && 'run npm run build first' }, () => {

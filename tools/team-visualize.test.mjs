@@ -3,6 +3,8 @@ import { generateKeyPairSync, sign } from 'node:crypto';
 import test from 'node:test';
 import { handleTeamSpend } from '../functions/api/team/spend.js';
 import { handleTeamVisualize } from '../functions/api/team/visualize.js';
+import { memoryLimits } from '../functions/_lib/visualize-memory-limits.js';
+import { etParts } from '../workers/visualizer-limits/src/ledger.js';
 
 const JPEG_B64 = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
 const HANDLE = 'arts-crafts-pub-table';
@@ -48,58 +50,46 @@ function memoryKv() {
   };
 }
 
-function memoryLedger({ spentUsd = 0, failReserve = false, dailyCount = 0 } = {}) {
-  const reservations = new Map();
-  let spent = spentUsd;
-  let daily = dailyCount;
-  let seq = 0;
-  let chain = Promise.resolve();
-  const lock = (fn) => {
-    const run = chain.then(fn, fn);
-    chain = run.then(() => {}, () => {});
-    return run;
-  };
+function fakeLimits(reserveBody, { status = 200, commitBody = { ok: true }, commitStatus = 200 } = {}) {
+  const ops = [];
   return {
-    reservations,
-    get spentUsd() { return spent; },
-    get dailyCount() { return daily; },
-    reserve(payload) {
-      return lock(async () => {
-        if (failReserve) return { ok: false, code: 'unavailable' };
-        const dailyReq = payload?.daily;
-        if (dailyReq && daily >= Number(dailyReq.limit || 60)) {
-          return { ok: false, code: 'daily_limit', dailyCount: daily, dailyLimit: dailyReq.limit };
-        }
-        const cost = Number(payload?.estimatedCostUsd) || 0;
-        if (spent + cost > 480) {
-          return { ok: false, code: 'budget', spentUsd: spent, budgetUsd: 500, stopAtUsd: 480 };
-        }
-        const reservationId = `r${++seq}`;
-        reservations.set(reservationId, { cost, daily: !!dailyReq });
-        spent += cost;
-        if (dailyReq) daily += 1;
-        return { ok: true, reservationId, spentUsd: spent, budgetUsd: 500, stopAtUsd: 480, dailyCount: daily };
-      });
-    },
-    commit({ reservationId }) {
-      return lock(async () => {
-        reservations.delete(reservationId);
-        return { ok: true, spentUsd: spent, budgetUsd: 500, stopAtUsd: 480 };
-      });
-    },
-    release({ reservationId }) {
-      return lock(async () => {
-        const held = reservations.get(reservationId);
-        reservations.delete(reservationId);
-        spent = Math.max(0, spent - (held?.cost || 0));
-        if (held?.daily) daily = Math.max(0, daily - 1);
-        return { ok: true, spentUsd: spent, dailyCount: daily };
-      });
-    },
-    async status() {
-      return { ok: true, spentUsd: spent, budgetUsd: 500, stopAtUsd: 480, monthKey: '2027-01' };
+    ops,
+    idFromName(name) { return String(name || 'visualizer-spend'); },
+    get() {
+      return {
+        async fetch(input) {
+          const url = new URL(typeof input === 'string' ? input : input.url);
+          const op = url.pathname.replace(/^\//, '');
+          ops.push(op);
+          if (op === 'reserve') {
+            return new Response(JSON.stringify(reserveBody), {
+              status,
+              headers: { 'content-type': 'application/json' },
+            });
+          }
+          if (op === 'commit') {
+            return new Response(JSON.stringify(commitBody), {
+              status: commitStatus,
+              headers: { 'content-type': 'application/json' },
+            });
+          }
+          return new Response(JSON.stringify({ ok: true }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          });
+        },
+      };
     },
   };
+}
+
+function seedTeamDaily(limits, email, count) {
+  const dayKey = etParts().dayKey;
+  limits.state.teamDaily[`${email}:${dayKey}`] = count;
+}
+
+function reservationRows(limits) {
+  return Object.values(limits.state.reservations);
 }
 
 function body(extra = {}) {
@@ -118,7 +108,7 @@ function baseEnv(extra = {}) {
     CF_ACCESS_TEAM_DOMAIN: TEAM_DOMAIN,
     CF_ACCESS_AUD: AUD,
     VISUALIZER_KV: memoryKv(),
-    VISUALIZER_LIMITS: memoryLedger(),
+    VISUALIZER_LIMITS: memoryLimits(),
     PUBLIC_SITE_MODE: 'production',
     ...extra,
   };
@@ -127,7 +117,7 @@ function baseEnv(extra = {}) {
 let fetchDepth = 0;
 const originalFetch = globalThis.fetch;
 
-function installTeamFetch(calls) {
+function installTeamFetch(calls, { openaiTimeout = false, openaiInvalid = false, missingCatalog = false } = {}) {
   fetchDepth += 1;
   globalThis.fetch = async (target, init) => {
     const href = String(target);
@@ -139,12 +129,26 @@ function installTeamFetch(calls) {
       });
     }
     if (href.endsWith('/catalog/arts-crafts-pub-table.webp') || href.includes('/swatches/') || href.includes('/stains/')) {
+      if (missingCatalog && href.includes('/catalog/')) {
+        return new Response('missing', { status: 404 });
+      }
       return new Response(Uint8Array.from([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]), {
         status: 200,
         headers: { 'content-type': 'image/webp' },
       });
     }
     if (href === 'https://api.openai.com/v1/images/edits') {
+      if (openaiTimeout) {
+        const err = new Error('aborted');
+        err.name = 'AbortError';
+        throw err;
+      }
+      if (openaiInvalid) {
+        return new Response(JSON.stringify({ data: [{}] }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
       return new Response(JSON.stringify({ data: [{ b64_json: JPEG_B64 }] }), {
         status: 200,
         headers: { 'content-type': 'application/json' },
@@ -159,14 +163,25 @@ function restoreTeamFetch() {
   if (fetchDepth === 0) globalThis.fetch = originalFetch;
 }
 
-async function postTeam(fields, env, { jwt = staffJwt(), headers = {}, path = '/api/team/visualize', omitOrigin = false, rawBody, streamBody = false } = {}) {
+async function postTeam(fields, env, {
+  jwt = staffJwt(),
+  headers = {},
+  path = '/api/team/visualize',
+  omitOrigin = false,
+  rawBody,
+  streamBody = false,
+  host = 'https://foothillsamishfurniture.com',
+  openaiTimeout = false,
+  openaiInvalid = false,
+  missingCatalog = false,
+} = {}) {
   const calls = [];
-  installTeamFetch(calls);
+  installTeamFetch(calls, { openaiTimeout, openaiInvalid, missingCatalog });
   try {
     const requestHeaders = {
       accept: 'application/json',
       'content-type': 'application/json',
-      origin: 'https://foothillsamishfurniture.com',
+      origin: host,
       ...headers,
     };
     if (omitOrigin) delete requestHeaders.origin;
@@ -190,7 +205,7 @@ async function postTeam(fields, env, { jwt = staffJwt(), headers = {}, path = '/
     } else if (payloadBody !== undefined) {
       requestInit.body = payloadBody;
     }
-    const request = new Request(`https://foothillsamishfurniture.com${path}`, requestInit);
+    const request = new Request(`${host}${path}`, requestInit);
     const handler = path.endsWith('/spend') ? handleTeamSpend : handleTeamVisualize;
     const response = await handler({ request, env });
     const payload = await response.json();
@@ -226,7 +241,9 @@ test('production fails closed when the spend ledger binding is missing', async (
 });
 
 test('the monthly stop refuses a new team render', async () => {
-  const env = baseEnv({ VISUALIZER_LIMITS: memoryLedger({ spentUsd: 480 }) });
+  const limits = memoryLimits();
+  limits.state.monthSpentMicros = 480_000_000;
+  const env = baseEnv({ VISUALIZER_LIMITS: limits });
   const { status, payload, calls } = await postTeam(body(), env);
   assert.equal(status, 429);
   assert.match(payload.error, /month|spend|paused|budget/i);
@@ -278,6 +295,16 @@ test('walnut stain other than Natural is rejected', async () => {
   assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
 });
 
+test('rustic walnut stain other than Natural is rejected', async () => {
+  const { status, payload, calls } = await postTeam(body({
+    finish: 'rustic-walnut',
+    stain: 'onyx',
+  }), baseEnv());
+  assert.equal(status, 400);
+  assert.match(payload.error, /stain|natural|walnut/i);
+  assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
+});
+
 test('spend status fails closed in production when the ledger binding is missing', async () => {
   const env = baseEnv({ VISUALIZER_LIMITS: undefined });
   const { status, payload } = await postTeam({}, env, { path: '/api/team/spend' });
@@ -314,7 +341,9 @@ test('unset, empty, and unknown site modes still require the tester secret befor
 });
 
 test('five parallel team renders at 59 of 60 allow exactly one success', async () => {
-  const env = baseEnv({ VISUALIZER_LIMITS: memoryLedger({ dailyCount: 59 }) });
+  const limits = memoryLimits();
+  seedTeamDaily(limits, STAFF, 59);
+  const env = baseEnv({ VISUALIZER_LIMITS: limits });
   const results = await Promise.all(Array.from({ length: 5 }, () => postTeam(body(), env)));
   const passed = results.filter((row) => row.status === 200);
   const blocked = results.filter((row) => row.status === 429);
@@ -337,11 +366,183 @@ test('a team POST without an Origin header is rejected', async () => {
 });
 
 test('spend status reports month-to-date spend against the $500 budget', async () => {
-  const env = baseEnv({ VISUALIZER_LIMITS: memoryLedger({ spentUsd: 12.5 }) });
+  const limits = memoryLimits();
+  limits.state.monthSpentMicros = 12_500_000;
+  const env = baseEnv({ VISUALIZER_LIMITS: limits });
   const { status, payload } = await postTeam({}, env, { path: '/api/team/spend' });
   assert.equal(status, 200);
   assert.equal(payload.ok, true);
   assert.equal(payload.spentUsd, 12.5);
   assert.equal(payload.budgetUsd, 500);
   assert.equal(payload.stopAtUsd, 480);
+});
+
+test('a tripped quota circuit pauses team renders with quota_paused', async () => {
+  const limits = memoryLimits();
+  limits.state.circuitUntil = Date.now() + 60_000;
+  limits.state.circuitReason = 'quota';
+  const { status, payload, calls } = await postTeam(body(), baseEnv({ VISUALIZER_LIMITS: limits }));
+  assert.equal(status, 503);
+  assert.equal(payload.ok, false);
+  assert.equal(payload.code, 'quota_paused');
+  assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
+});
+
+test('team reserve uses the Durable Object day and does not send a client dayKey', async () => {
+  const limits = memoryLimits();
+  const seen = [];
+  const inner = limits.get(limits.idFromName('visualizer-spend'));
+  limits.get = () => ({
+    fetch(input, init) {
+      const request = typeof input === 'string' ? new Request(input, init) : input;
+      return request.clone().json().then((payload) => {
+        seen.push(payload);
+        return inner.fetch(request);
+      });
+    },
+  });
+  const { status } = await postTeam(body(), baseEnv({ VISUALIZER_LIMITS: limits }));
+  assert.equal(status, 200);
+  const reserve = seen.find((row) => row && row.daily);
+  assert.ok(reserve);
+  assert.equal(reserve.daily.key, STAFF);
+  assert.equal(reserve.daily.limit, 60);
+  assert.equal(Object.hasOwn(reserve.daily, 'dayKey'), false);
+  assert.equal(reserve.clientId, 'team-app');
+});
+
+test('a reservation without a reservationId fails closed before the provider', async () => {
+  const env = baseEnv({ VISUALIZER_LIMITS: fakeLimits({ ok: true, dailyCount: 1 }) });
+  const { status, payload, calls } = await postTeam(body(), env);
+  assert.equal(status, 503);
+  assert.equal(payload.ok, false);
+  assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
+});
+
+test('a ledger success body on a non-OK HTTP status fails closed', async () => {
+  const env = baseEnv({
+    VISUALIZER_LIMITS: fakeLimits({ ok: true, reservationId: 'r1', dailyCount: 1 }, { status: 500 }),
+  });
+  const { status, calls } = await postTeam(body(), env);
+  assert.equal(status, 503);
+  assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
+});
+
+test('a team dailyCount above the staff limit fails closed', async () => {
+  const env = baseEnv({
+    VISUALIZER_LIMITS: fakeLimits({ ok: true, reservationId: 'r1', dailyCount: 61 }),
+  });
+  const { status, calls } = await postTeam(body(), env);
+  assert.equal(status, 503);
+  assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
+});
+
+test('preview hosts require the tester secret even when PUBLIC_SITE_MODE is production', async () => {
+  const env = baseEnv({
+    PUBLIC_SITE_MODE: 'production',
+    VISUALIZER_TESTER_SECRET: 'preview-secret',
+  });
+  const blocked = await postTeam(body(), env, { host: 'https://foothills-site.pages.dev' });
+  assert.equal(blocked.status, 403);
+  assert.equal(blocked.calls.includes('https://api.openai.com/v1/images/edits'), false);
+
+  const allowed = await postTeam(body(), env, {
+    host: 'https://foothills-site.pages.dev',
+    headers: { 'X-Visualizer-Tester-Secret': 'preview-secret' },
+  });
+  assert.equal(allowed.status, 200);
+});
+
+test('a non-main Pages branch requires the tester secret even when PUBLIC_SITE_MODE is production', async () => {
+  const env = baseEnv({
+    PUBLIC_SITE_MODE: 'production',
+    CF_PAGES_BRANCH: 'cursor/team-room-visualizer-1b2f',
+    VISUALIZER_TESTER_SECRET: 'preview-secret',
+  });
+  const blocked = await postTeam(body(), env);
+  assert.equal(blocked.status, 403);
+  assert.equal(blocked.calls.includes('https://api.openai.com/v1/images/edits'), false);
+});
+
+test('a provider timeout commits the team reservation as spent', async () => {
+  const limits = memoryLimits();
+  const { status } = await postTeam(body(), baseEnv({ VISUALIZER_LIMITS: limits }), { openaiTimeout: true });
+  assert.equal(status, 504);
+  const render = reservationRows(limits).find((row) => row.kind === 'render');
+  assert.equal(render.status, 'committed');
+  assert.equal(limits.state.monthReservedMicros, 0);
+  assert.ok(limits.state.monthSpentMicros >= 200_000);
+});
+
+test('invalid provider output commits the team reservation as spent', async () => {
+  const limits = memoryLimits();
+  const { status, payload } = await postTeam(body(), baseEnv({ VISUALIZER_LIMITS: limits }), { openaiInvalid: true });
+  assert.equal(status, 502);
+  assert.equal(payload.code, 'invalid_response');
+  const render = reservationRows(limits).find((row) => row.kind === 'render');
+  assert.equal(render.status, 'committed');
+});
+
+test('a missing image key releases the team reservation', async () => {
+  const limits = memoryLimits();
+  const env = baseEnv({ VISUALIZER_LIMITS: limits, OPENAI_API_KEY: '' });
+  const { status, payload } = await postTeam(body(), env);
+  assert.equal(status, 503);
+  assert.equal(payload.code, 'not_configured');
+  const render = reservationRows(limits).find((row) => row.kind === 'render');
+  assert.equal(render.status, 'released');
+  assert.equal(limits.state.monthSpentMicros, 0);
+});
+
+test('a post-call provider exception commits the team reservation as spent', async () => {
+  const limits = memoryLimits();
+  const env = baseEnv({ VISUALIZER_LIMITS: limits });
+  const calls = [];
+  installTeamFetch(calls);
+  const original = globalThis.fetch;
+  globalThis.fetch = async (target, init) => {
+    if (String(target) === 'https://api.openai.com/v1/images/edits') {
+      throw new Error('provider exploded');
+    }
+    return original(target, init);
+  };
+  try {
+    const request = new Request('https://foothillsamishfurniture.com/api/team/visualize', {
+      method: 'POST',
+      headers: {
+        accept: 'application/json',
+        'content-type': 'application/json',
+        origin: 'https://foothillsamishfurniture.com',
+        'Cf-Access-Jwt-Assertion': staffJwt(),
+      },
+      body: JSON.stringify(body()),
+    });
+    const response = await handleTeamVisualize({ request, env });
+    assert.equal(response.status, 502);
+  } finally {
+    restoreTeamFetch();
+  }
+  const render = reservationRows(limits).find((row) => row.kind === 'render');
+  assert.equal(render.status, 'committed');
+});
+
+test('a malformed commit response does not silently succeed the team ledger write', async () => {
+  const limits = fakeLimits(
+    { ok: true, reservationId: 'r1', dailyCount: 1 },
+    { commitBody: { spentUsd: 0.2 }, commitStatus: 200 },
+  );
+  const { status, payload } = await postTeam(body(), baseEnv({ VISUALIZER_LIMITS: limits }));
+  assert.equal(status, 200);
+  assert.equal(payload.ok, true);
+  assert.equal(limits.ops.includes('commit'), true);
+  assert.equal(limits.ops.includes('release'), false);
+});
+
+test('a catalog fetch failure before the provider releases the team reservation', async () => {
+  const limits = memoryLimits();
+  const { status } = await postTeam(body(), baseEnv({ VISUALIZER_LIMITS: limits }), { missingCatalog: true });
+  assert.equal(status, 502);
+  const render = reservationRows(limits).find((row) => row.kind === 'render');
+  assert.equal(render.status, 'released');
+  assert.equal(limits.state.monthSpentMicros, 0);
 });

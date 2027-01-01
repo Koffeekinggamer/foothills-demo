@@ -4,10 +4,15 @@ export const STAFF_EMAIL_DOMAINS = ['foothillsamishfurniture.com', 'millerbilt.c
 
 const UNAUTH = { ok: false, status: 401, error: 'Staff sign-in is required.' };
 const JWKS_TTL_MS = 10 * 60 * 1000;
+const JWKS_FORCE_MIN_MS = 60 * 1000;
 const jwksCache = new Map();
+const jwksInflight = new Map();
+const jwksForcedAt = new Map();
 
 export function resetTeamJwksCache() {
   jwksCache.clear();
+  jwksInflight.clear();
+  jwksForcedAt.clear();
 }
 
 function teamIssuer(domain) {
@@ -64,6 +69,12 @@ function cacheTtlMs(header) {
   return Math.min(seconds * 1000, JWKS_TTL_MS);
 }
 
+function cachedKeys(issuer) {
+  const hit = jwksCache.get(issuer);
+  if (hit && hit.expiresAt > Date.now()) return hit.keys;
+  return null;
+}
+
 async function fetchJwks(issuer, fetchImpl) {
   const res = await fetchImpl(`${issuer}/cdn-cgi/access/certs`, {
     headers: { Accept: 'application/json' },
@@ -81,9 +92,27 @@ async function fetchJwks(issuer, fetchImpl) {
 }
 
 async function loadJwks(issuer, fetchImpl, { force = false } = {}) {
-  const hit = jwksCache.get(issuer);
-  if (!force && hit && hit.expiresAt > Date.now()) return hit.keys;
-  return fetchJwks(issuer, fetchImpl);
+  if (!force) {
+    const hit = cachedKeys(issuer);
+    if (hit) return hit;
+  } else {
+    const last = jwksForcedAt.get(issuer) || 0;
+    if (Date.now() - last < JWKS_FORCE_MIN_MS) {
+      const hit = cachedKeys(issuer) || jwksCache.get(issuer)?.keys;
+      if (hit) return hit;
+      throw new Error('jwks');
+    }
+    jwksForcedAt.set(issuer, Date.now());
+  }
+
+  const pending = jwksInflight.get(issuer);
+  if (pending) return pending;
+
+  const request = fetchJwks(issuer, fetchImpl).finally(() => {
+    if (jwksInflight.get(issuer) === request) jwksInflight.delete(issuer);
+  });
+  jwksInflight.set(issuer, request);
+  return request;
 }
 
 function keysForKid(keys, kid) {
@@ -124,7 +153,12 @@ export async function verifyTeamAccess(request, env, { fetchImpl = fetch, now = 
   if (!candidates.length) return UNAUTH;
 
   const signed = new TextEncoder().encode(`${parts[0]}.${parts[1]}`);
-  const signature = decodePart(parts[2]);
+  let signature;
+  try {
+    signature = decodePart(parts[2]);
+  } catch {
+    return UNAUTH;
+  }
   let verified = false;
   for (const jwk of candidates) {
     try {

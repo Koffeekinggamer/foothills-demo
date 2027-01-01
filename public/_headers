@@ -24,11 +24,13 @@
   Cache-Control: no-store
 
 /team
+  ! Cache-Control
   Cache-Control: private, no-store
   X-Robots-Tag: noindex, nofollow
   Vary: Cookie
 
 /team/*
+  ! Cache-Control
   Cache-Control: private, no-store
   X-Robots-Tag: noindex, nofollow
   Vary: Cookie

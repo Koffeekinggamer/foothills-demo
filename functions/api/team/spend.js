@@ -1,6 +1,7 @@
 import { verifyTeamAccess } from '../../_lib/team-access.js';
-import { LEDGER_BUDGET_USD, LEDGER_STOP_USD, TEAM_PAUSED, readLedgerStatus } from '../../_lib/visualize-ledger.js';
+import { TEAM_PAUSED, readLedgerStatus } from '../../_lib/visualize-budget.js';
 import { json } from '../../_lib/visualize-validate.js';
+import { LEDGER_BUDGET_USD, LEDGER_STOP_USD } from '../../../workers/visualizer-limits/src/ledger.js';
 
 export async function handleTeamSpend(context) {
   const { request, env } = context;

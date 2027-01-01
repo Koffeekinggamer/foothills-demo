@@ -1,4 +1,4 @@
-/** Swappable image edit adapter. OpenAI is the default. xAI is used only when VISUALIZER_PROVIDER is explicitly xai. */
+/** Swappable image edit adapter. OpenAI is the default. xAI is the fallback. */
 
 export const DEFAULT_OPENAI_BASE = 'https://api.openai.com';
 export const DEFAULT_OPENAI_MODEL = 'gpt-image-2.6-sunburst';
@@ -147,7 +147,12 @@ export function finishPrompt(finishLabel, note, options = {}) {
 
 export function resolveProvider(env) {
   const forced = String(env?.VISUALIZER_PROVIDER || '').trim().toLowerCase();
+  const openaiKey = String(env?.OPENAI_API_KEY || '').trim();
+  const xaiKey = String(env?.XAI_API_KEY || '').trim();
   if (forced === 'xai') return 'xai';
+  if (forced === 'openai') return 'openai';
+  if (openaiKey) return 'openai';
+  if (xaiKey) return 'xai';
   return 'openai';
 }
 
