@@ -126,7 +126,7 @@ export function finishPrompt(finishLabel, note, options = {}) {
     const matchSwatch = stainPrompt
       ? `Keep the ${finish} species grain and character.`
       : `Match ${swatchPhoto}, the finish reference swatch, for color, grain, and character.`;
-    lines.push(`FINISH PRIORITY: Change the table wood and stain to ${finish}. Color: ${detail.color}. Grain: ${detail.grain}. Character: ${detail.character}. ${matchSwatch} The chosen ${finish} finish REPLACES the catalog photo's stain entirely. The catalog photo's color is not a reference for color when a new finish is picked. Recolor and regrain the wood. Do not keep the catalog photo wood color, grain, or stain when they differ from ${finish}. Keep the catalog table shape, joinery, and base.`);
+    lines.push(`FINISH PRIORITY: Change the table wood and stain to ${finish}. Color: ${detail.color}. Grain: ${detail.grain}. Character: ${detail.character}. ${matchSwatch} The chosen ${finish} finish REPLACES the catalog photo's stain entirely. The catalog photo's color is not a reference for color when a new finish is picked. Recolor and regrain the wood. Do not keep the catalog photo wood color, grain, or stain when they differ from ${finish}. Keep the exact table geometry, silhouette, base type, leg and pedestal count, and proportions from the table reference image. Change only the wood color and finish. Do not add, remove, or reshape legs, pedestals, aprons, or tops.`);
     if (stainPrompt) {
       if (!stainHasChip) {
         lines.push(`STAIN PRIORITY: Apply ${stainLabel || 'the chosen stain'} to the ${finish} table. ${stainPrompt} ${swatchPhoto} is the ${finish} species swatch, not a stain chip. Do not invent a color from the stain name. Keep the ${finish} species grain.`);

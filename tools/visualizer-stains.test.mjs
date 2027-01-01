@@ -98,7 +98,11 @@ test('Michaels on cherry reads differently from Cappuccino on brown maple', () =
   assert.match(weatherwood, /muted gray brown/i);
   assert.match(weatherwood, /#695c43/);
   assert.match(stainPromptFor('cherry', 'antique-mahogany'), /#6a4a2c/);
-  assert.equal(DASH.test(michaelsCherry + cappuccinoMaple + onyx + black + weatherwood), false);
+  const qswoNatural = stainById('natural').speciesNotes['quarter-sawn-white-oak'];
+  assert.match(qswoNatural, /golden honey/i);
+  assert.match(qswoNatural, /ray fleck/i);
+  assert.equal(/medium gray brown/i.test(qswoNatural), false);
+  assert.equal(DASH.test(michaelsCherry + cappuccinoMaple + onyx + black + weatherwood + qswoNatural), false);
 });
 
 test('species then stain taps produce one render', async () => {
