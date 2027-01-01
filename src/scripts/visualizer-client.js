@@ -98,6 +98,7 @@ export function bootVisualizer() {
   const progressEl = root.querySelector('[data-viz-progress]');
   const elapsedEl = root.querySelector('[data-viz-elapsed]');
   const previewWrap = root.querySelector('[data-viz-preview]');
+  const previewAside = root.querySelector('[data-viz-preview-aside]');
   const previewWait = root.querySelector('[data-viz-preview-wait]');
   const roomStill = root.querySelector('[data-viz-room-still]');
   const waitCopy = root.querySelector('[data-viz-wait-copy]');
@@ -883,6 +884,11 @@ export function bootVisualizer() {
     if (waitCopy) waitCopy.hidden = true;
   }
 
+  function setPreviewShown(shown) {
+    if (previewWrap) previewWrap.hidden = !shown;
+    if (previewAside) previewAside.hidden = !shown;
+  }
+
   function scrollPreviewIntoView() {
     const target = (previewWrap && !previewWrap.hidden) ? previewWrap : renderEl;
     if (!target || typeof target.scrollIntoView !== 'function') return;
@@ -1109,7 +1115,7 @@ export function bootVisualizer() {
         beforeImg.width = rendered.naturalWidth;
         beforeImg.height = rendered.naturalHeight;
       }
-      previewWrap.hidden = false;
+      setPreviewShown(true);
       if (previewWait) previewWait.hidden = true;
       leadCard.hidden = false;
       unlock.hidden = true;
@@ -1215,7 +1221,7 @@ export function bootVisualizer() {
     img.onload = function () {
       drawWatermark(img);
       if (beforeImg) beforeImg.src = photo.dataUrl;
-      previewWrap.hidden = false;
+      setPreviewShown(true);
       if (previewWait) previewWait.hidden = true;
       leadCard.hidden = false;
       remountTurnstile(leadForm);
@@ -1330,7 +1336,7 @@ export function bootVisualizer() {
       idle.hidden = false;
       drop.classList.remove('has-file');
       if (fileInput) fileInput.value = '';
-      previewWrap.hidden = true;
+      setPreviewShown(false);
       if (previewWait) previewWait.hidden = false;
       if (roomStill) roomStill.hidden = true;
       if (waitCopy) waitCopy.hidden = false;

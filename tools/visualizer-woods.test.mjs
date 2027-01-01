@@ -159,6 +159,18 @@ async function swatchAverage(finishId) {
   return { r: r / n, g: g / n, b: b / n, hex: `#${[r, g, b].map((v) => Math.round(v / n).toString(16).padStart(2, '0')).join('')}` };
 }
 
+async function swatchLumaSpread(finishId) {
+  const file = FINISH_SWATCH[finishId];
+  const path = fileURLToPath(new URL(`../public/${file}`, import.meta.url));
+  const { data, info } = await sharp(path).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const lum = [];
+  for (let i = 0; i < data.length; i += info.channels) {
+    lum.push(0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]);
+  }
+  lum.sort((a, b) => a - b);
+  return lum[Math.floor(lum.length * 0.9)] - lum[Math.floor(lum.length * 0.1)];
+}
+
 test('swatch average colors match natural species tones, and Brown Maple differs from Cherry', async () => {
   const maple = await swatchAverage('brown-maple');
   const cherry = await swatchAverage('cherry');
@@ -192,5 +204,8 @@ test('swatch average colors match natural species tones, and Brown Maple differs
   assert.ok(oak.r > walnut.r, `oak should be lighter than walnut, got oak ${oak.hex} walnut ${walnut.hex}`);
   assert.ok(oak.r >= 170 && oak.g >= 130, `oak should be light tan, got ${oak.hex}`);
   assert.ok(spalted.r >= 190 && spalted.g >= 175, `spalted maple should be pale cream, got ${spalted.hex}`);
-  assert.ok(hickory.r >= 160, `hickory should keep light cream contrast, got ${hickory.hex}`);
+  assert.ok(hickory.r >= 160 && hickory.g >= 110 && hickory.b >= 60, `hickory should stay light honey, got ${hickory.hex}`);
+  assert.ok(hickory.r > hickory.g && hickory.g > hickory.b, `hickory should stay honey, got ${hickory.hex}`);
+  const hickorySpread = await swatchLumaSpread('hickory');
+  assert.ok(hickorySpread >= 40, `hickory should keep pale sapwood and tan heartwood contrast, spread ${hickorySpread.toFixed(1)}`);
 });

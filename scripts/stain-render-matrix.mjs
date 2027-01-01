@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-/** Render Natural, Michaels, Onyx, and Weatherwood on Brown Maple and Cherry.
+/** Render Natural, Michaels, Onyx, and Weatherwood on Brown Maple and Cherry,
+ *  plus Natural on Hickory.
  *  Usage: OPENAI_API_KEY=... node scripts/stain-render-matrix.mjs path/to/room.jpg [out-dir]
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -64,42 +65,45 @@ async function main() {
   const tablePath = 'public/catalog/arts-crafts-pub-table.webp';
   const tableDataUrl = toDataUrl('image/webp', await loadBytes(tablePath));
   const tiles = [];
-
+  const jobs = [];
   for (const speciesId of SPECIES) {
-    for (const stainId of STAINS) {
-      const stain = stainById(stainId);
-      const stainChip = stainChipPath(speciesId, stainId);
-      const chipPath = stainChip || `swatches/${speciesId}.webp`;
-      const chipDataUrl = toDataUrl('image/webp', await loadBytes(join('public', chipPath)));
-      const finishLabel = LABELS[speciesId];
-      const result = await editRoomImage(process.env, {
-        roomDataUrl,
-        tableDataUrl,
-        swatchDataUrl: chipDataUrl,
-        finishLabel,
-        stainLabel: stainId === 'natural' ? '' : `${finishLabel}, ${stain.label}${stain.code ? ` ${stain.code}` : ''}`,
-        stainPrompt: stainId === 'natural' ? '' : stainPromptFor(speciesId, stainId),
-        stainType: stain.type,
-        stainHasChip: Boolean(stainChip),
-        tableTitle: 'Arts and Crafts Pub Table',
-        tableHandle: 'arts-crafts-pub-table',
-      });
-      if (!result.ok) {
-        throw new Error(`${speciesId} ${stainId}: ${result.error || 'render failed'}`);
-      }
-      const jpeg = Buffer.from(result.b64, 'base64');
-      const file = join(outDir, `${speciesId}-${stainId}.jpg`);
-      await writeFile(file, jpeg);
-      tiles.push(await labelTile(jpeg, `${finishLabel} / ${stain.label}`));
-      console.log('wrote', file);
+    for (const stainId of STAINS) jobs.push({ speciesId, stainId });
+  }
+  jobs.push({ speciesId: 'hickory', stainId: 'natural' });
+
+  for (const { speciesId, stainId } of jobs) {
+    const stain = stainById(stainId);
+    const stainChip = stainChipPath(speciesId, stainId);
+    const chipPath = stainChip || `swatches/${speciesId}.webp`;
+    const chipDataUrl = toDataUrl('image/webp', await loadBytes(join('public', chipPath)));
+    const finishLabel = LABELS[speciesId];
+    const result = await editRoomImage(process.env, {
+      roomDataUrl,
+      tableDataUrl,
+      swatchDataUrl: chipDataUrl,
+      finishLabel,
+      stainLabel: stainId === 'natural' ? '' : `${finishLabel}, ${stain.label}${stain.code ? ` ${stain.code}` : ''}`,
+      stainPrompt: stainId === 'natural' ? '' : stainPromptFor(speciesId, stainId),
+      stainType: stain.type,
+      stainHasChip: Boolean(stainChip),
+      tableTitle: 'Arts and Crafts Pub Table',
+      tableHandle: 'arts-crafts-pub-table',
+    });
+    if (!result.ok) {
+      throw new Error(`${speciesId} ${stainId}: ${result.error || 'render failed'}`);
     }
+    const jpeg = Buffer.from(result.b64, 'base64');
+    const file = join(outDir, `${speciesId}-${stainId}.jpg`);
+    await writeFile(file, jpeg);
+    tiles.push(await labelTile(jpeg, `${finishLabel} / ${stain.label}`));
+    console.log('wrote', file);
   }
 
   const tileMeta = await sharp(tiles[0]).metadata();
   const tileW = tileMeta.width;
   const tileH = tileMeta.height;
   const cols = STAINS.length;
-  const rows = SPECIES.length;
+  const rows = Math.ceil(tiles.length / cols);
   const sheet = sharp({
     create: {
       width: cols * tileW,

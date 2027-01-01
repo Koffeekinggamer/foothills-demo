@@ -67,9 +67,9 @@ export const FINISH_DETAILS = {
     character: 'natural cherry under a clear coat; rustic cherry may show small burls or tiny knots',
   },
   hickory: {
-    color: 'strong light cream to dark brown contrast, from creamy sapwood to brown heartwood',
-    grain: 'distinct deep hickory grain with bold light/dark contrast across the boards',
-    character: 'natural hickory with visible grain variation; burnt hickory reads darker but keeps that contrast',
+    color: 'light honey to pale cream sapwood, about #b1814c, with contrasting tan and brown heartwood streaks. The table stays light honey. This is not a dark brown stain.',
+    grain: 'high contrast hickory grain, pale cream boards beside tan and brown heartwood streaks',
+    character: 'natural hickory under a clear coat, matching the PCL Natural Hickory chip. Sapwood stays pale cream to light honey, and heartwood streaks stay tan to brown.',
   },
   oak: {
     color: 'light tan with pinkish cast, about #c9a888 to #d4b496',

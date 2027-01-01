@@ -85,7 +85,10 @@ test('a chosen species or stain reaches a priority finish block with color, grai
   assert.match(oak, /ray fleck|tiger stripe/i);
 
   const hickory = finishPrompt('Hickory', '');
-  assert.match(hickory, /light\/dark contrast|light and dark/i);
+  assert.match(hickory, /light honey to pale cream/i);
+  assert.match(hickory, /heartwood streaks/i);
+  assert.match(hickory, /not a dark brown stain/i);
+  assert.match(hickory, /PCL Natural Hickory chip/i);
 
   const reclaimed = finishPrompt('Rustic / Reclaimed', '');
   assert.match(reclaimed, /nail holes|barnwood|reclaimed/i);
@@ -123,7 +126,11 @@ test('natural species prompts use calibrated color and grain, and replace the ca
   assert.match(qswo, /ray fleck/i);
 
   const hickory = finishPrompt('Hickory', '');
-  assert.match(hickory, /light cream to dark brown/i);
+  assert.match(hickory, /light honey to pale cream sapwood/i);
+  assert.match(hickory, /#b1814c/i);
+  assert.match(hickory, /tan and brown heartwood streaks/i);
+  assert.match(hickory, /not a dark brown stain/i);
+  assert.equal(/dark brown contrast|brown heartwood/i.test(hickory), false);
 
   const walnut = finishPrompt('Natural Walnut', '');
   assert.match(walnut, /medium golden brown/i);

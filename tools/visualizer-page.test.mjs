@@ -86,6 +86,9 @@ test('source pages link See It in My Space from home, nav, and dining table prod
   assert.match(finishes, /Natural Walnut/);
   assert.match(finishes, /Rustic Walnut/);
   assert.match(finishes, /Hickory/);
+  assert.match(finishes, /light honey to pale cream sapwood/);
+  assert.match(finishes, /not a dark brown stain/);
+  assert.match(read('src/styles/demo.css'), /\.viz:has\(\[data-viz-preview\]:not\(\[hidden\]\)\) \.viz-generate \{\s*grid-template-columns: minmax\(0, 1\.35fr\) minmax\(16rem, 22rem\);/);
   assert.match(finishes, /Rustic \/ Reclaimed/);
   assert.match(page, /data-finish-ids|finishesForTable|offeredFinishIds/);
   assert.match(page, /Choose wood & stain/);
@@ -347,6 +350,7 @@ test('loading and result keep one primary action and the preview controls reacha
     await desktop.locator('[data-step="generate"] h2').evaluate((el) => el.scrollIntoView({ block: 'start' }));
     const loadingCopy = await desktop.locator('[data-viz-render-copy]').boundingBox();
     assert.ok(loadingCopy && loadingCopy.y + loadingCopy.height <= 900, 'desktop loading message stays in the first screen');
+    await assertSummaryBesidePreview(desktop, '.viz-render__frame', 'loading');
     await desktop.close();
 
     const result = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -355,6 +359,18 @@ test('loading and result keep one primary action and the preview controls reacha
     await result.locator('[data-step="generate"] h2').evaluate((el) => el.scrollIntoView({ block: 'start' }));
     const slider = await result.locator('[data-viz-slider]').boundingBox();
     assert.ok(slider && slider.y + Math.min(slider.height, 48) <= 900, 'desktop result keeps the compare control on the first screen');
+    await assertSummaryBesidePreview(result, '[data-viz-slider]', 'result');
+    const resultPreview = await result.locator('[data-viz-slider]').boundingBox();
+    await result.evaluate(() => {
+      window.fetch = () => new Promise(() => {});
+    });
+    await result.locator('[data-retry-finish="hickory"]').click();
+    await result.locator('.viz.is-rerendering').waitFor({ state: 'attached' });
+    await assertSummaryBesidePreview(result, '[data-viz-slider]', 're-render');
+    const rerenderPreview = await result.locator('[data-viz-slider]').boundingBox();
+    assert.ok(resultPreview && rerenderPreview, 're-render keeps the preview frame');
+    assert.ok(Math.abs(resultPreview.width - rerenderPreview.width) <= 1, 're-render keeps the preview width');
+    assert.ok(Math.abs(resultPreview.height - rerenderPreview.height) <= 1, 're-render keeps the preview height');
     await result.close();
 
     const lead = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -551,6 +567,14 @@ test('Table step keeps Continue visible on the selected card and in a sticky bar
     server.close();
   }
 });
+
+async function assertSummaryBesidePreview(page, previewSelector, state) {
+  const preview = await page.locator(previewSelector).first().boundingBox();
+  const summary = await page.locator('[data-viz-summary]').boundingBox();
+  assert.ok(preview && summary, `${state} shows the preview and the table summary`);
+  assert.ok(summary.x >= preview.x + preview.width - 2, `${state} keeps the summary in the right column beside the preview`);
+  assert.ok(summary.y < preview.y + preview.height, `${state} keeps the summary beside the preview, not below it`);
+}
 
 async function clickContinueToWood(page) {
   const candidates = [

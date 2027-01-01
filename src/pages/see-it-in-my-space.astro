@@ -284,17 +284,6 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
             </div>
             <p class="muted viz-watermark-note">This preview includes a Foothills watermark. Fill out the information below to receive your hi-res image.</p>
           </div>
-          <div class="viz-preview__aside">
-            <div class="viz-retry-wood">
-              <p class="viz-picker__label" id="viz-retry-wood-label">Try another wood</p>
-              <div class="viz-finish__grid" role="group" aria-labelledby="viz-retry-wood-label" data-viz-retry-woods></div>
-            </div>
-            <div class="viz-next-actions">
-              <a class="btn" href={withBase('/pages/book')} data-track="book_appointment_click" data-cta-location="visualizer">Book a visit</a>
-              <a class="btn btn--secondary" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="visualizer">Call</a>
-              <a class="btn btn--secondary" href={SITE.sms} data-podium data-track="text_us_click" data-cta-location="visualizer">Text us</a>
-            </div>
-          </div>
         </div>
         </div>
         <div class="viz-generate__side">
@@ -302,6 +291,17 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
         <div class="viz-summary" data-viz-summary>
           <p><span class="muted">Table</span> <span data-viz-summary-table></span></p>
           <p><span class="muted">Wood</span> <span data-viz-summary-wood>As shown</span></p>
+        </div>
+        <div class="viz-preview__aside" data-viz-preview-aside hidden>
+          <div class="viz-retry-wood">
+            <p class="viz-picker__label" id="viz-retry-wood-label">Try another wood</p>
+            <div class="viz-finish__grid" role="group" aria-labelledby="viz-retry-wood-label" data-viz-retry-woods></div>
+          </div>
+          <div class="viz-next-actions">
+            <a class="btn" href={withBase('/pages/book')} data-track="book_appointment_click" data-cta-location="visualizer">Book a visit</a>
+            <a class="btn btn--secondary" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="visualizer">Call</a>
+            <a class="btn btn--secondary" href={SITE.sms} data-podium data-track="text_us_click" data-cta-location="visualizer">Text us</a>
+          </div>
         </div>
         <details class="viz-note">
           <summary>Add a note<span class="opt"> (optional)</span></summary>
