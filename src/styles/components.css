@@ -635,7 +635,7 @@ iframe#podium-bubble,
   .partner-card:hover .partner-card__go { transform: translate(2px, -2px); }
 }
 @media (min-width: 768px) {
-  .partner-grid { grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
+  .partner-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .partner-grid--solo { grid-template-columns: minmax(0, 46rem); }
   .partner-grid--solo .partner-card {
     grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);

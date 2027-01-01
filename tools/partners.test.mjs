@@ -24,6 +24,13 @@ const ADDED = [
     href: 'https://www.myvintagehomes.com/',
   },
   {
+    name: 'Bridgeman Builders',
+    category: 'Builder',
+    location: 'Landrum, SC',
+    description: 'Our recommended contractor for new home builds and large remodel projects in the South Carolina Upstate and in North Carolina.',
+    href: 'https://ig.me/m/bridgeman_builders',
+  },
+  {
     name: 'Brittanya Tammearu Interiors',
     category: 'Interior designer',
     location: 'Charleston, Greenville & Asheville',
@@ -56,7 +63,7 @@ test('PARTNERS starts with Touchstone Electric as a one-object record', () => {
     const blob = [partner.name, partner.category, partner.location, partner.description, partner.logoAlt].join('\n');
     assert.equal(DASH.test(blob), false, partner.name);
   }
-  assert.equal(PARTNERS.some((partner) => partner.name === 'Bridgeman Builders'), false);
+  assert.equal(PARTNERS.some((partner) => partner.logo === 'vintage-homes.webp'), false);
   for (const expected of ADDED) {
     const partner = PARTNERS.find((item) => item.name === expected.name);
     assert.ok(partner, expected.name);
@@ -106,7 +113,7 @@ test('homepage Partner Network sits after Visit and links Touchstone Electric', 
     assert.match(main, new RegExp(`href="${expected.href}"`));
     assert.match(main, new RegExp(expected.location.replaceAll('&', '&amp;')));
   }
-  assert.equal(main.includes('Bridgeman Builders'), false);
+  assert.match(main, /Bridgeman Builders/);
 });
 
 test('cabinetry page Partner Network lists the added partners', { skip: !existsSync(cabinetry) && 'run npm run build first' }, () => {
@@ -119,7 +126,7 @@ test('cabinetry page Partner Network lists the added partners', { skip: !existsS
     assert.match(main, new RegExp(`href="${expected.href}"`));
   }
   const cards = [...main.matchAll(/<a\b[^>]*class="[^"]*partner-card[^"]*"[^>]*>[\s\S]*?<\/a>/g)];
-  assert.ok(cards.length >= 3, 'cabinetry Partner Network is missing partner cards');
+  assert.ok(cards.length >= 4, 'cabinetry Partner Network is missing partner cards');
   for (const card of cards) {
     const img = card[0].match(/<img\b[^>]*>/);
     assert.ok(img, 'partner card is missing a logo image');

@@ -28,8 +28,17 @@ export const PARTNERS: Partner[] = [
     location: 'North Charleston, SC',
     description: 'Full-service residential construction company building custom homes in the greater Charleston area.',
     href: 'https://www.myvintagehomes.com/',
-    logo: 'vintage-homes.webp',
+    logo: 'vintage-homes.jpg',
     logoAlt: 'Vintage Homes logo',
+  },
+  {
+    name: 'Bridgeman Builders',
+    category: 'Builder',
+    location: 'Landrum, SC',
+    description: 'Our recommended contractor for new home builds and large remodel projects in the South Carolina Upstate and in North Carolina.',
+    href: 'https://ig.me/m/bridgeman_builders',
+    logo: 'bridgeman-builders.jpg',
+    logoAlt: 'Bridgeman Builders logo',
   },
   {
     name: 'Brittanya Tammearu Interiors',
