@@ -2,10 +2,10 @@
   "fetched_at": "2026-12-15T00:42:13.506Z",
   "source": "https://foothillsamishfurniture.com",
   "live_products": 1973,
-  "product_pages": 1931,
+  "product_pages": 1924,
   "collections": 51,
   "alt_shopify": 0,
-  "alt_generated": 1931,
+  "alt_generated": 1924,
   "images_missing": 0,
   "image_bytes": 108821182,
   "excluded": [
@@ -116,12 +116,12 @@
     {
       "handle": "living-room-collections",
       "shopify_count": 53,
-      "fetched": 40
+      "fetched": 39
     },
     {
       "handle": "living-room-chairs-recliners",
       "shopify_count": 256,
-      "fetched": 83
+      "fetched": 81
     },
     {
       "handle": "chests-trunks",
@@ -151,7 +151,7 @@
     {
       "handle": "ottomans",
       "shopify_count": 169,
-      "fetched": 96
+      "fetched": 94
     },
     {
       "handle": "rockers-gliders",
@@ -161,7 +161,7 @@
     {
       "handle": "sofas-loveseats",
       "shopify_count": 198,
-      "fetched": 45
+      "fetched": 43
     },
     {
       "handle": "tv-stands-media-consoles",
@@ -171,7 +171,7 @@
     {
       "handle": "living-room-furniture",
       "shopify_count": 1081,
-      "fetched": 627
+      "fetched": 620
     },
     {
       "handle": "office-furniture-collections",
@@ -246,7 +246,7 @@
     {
       "handle": "smith-brothers-upholstery",
       "shopify_count": 319,
-      "fetched": 247
+      "fetched": 240
     }
   ],
   "unmatched": []

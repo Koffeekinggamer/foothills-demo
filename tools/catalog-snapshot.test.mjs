@@ -52,11 +52,18 @@ const discontinued = [
   'chesapeake-mission-amish-dining-chair',
   'benjamin-amish-dining-chair',
   'arlington-amish-dining-chair',
+  'smith-brothers-chair-961',
+  'smith-brothers-ottoman-961',
+  'smith-brothers-stationary-chair-259',
+  'smith-brothers-ottoman-259',
+  'smith-brothers-sectional-259',
+  'smith-brothers-large-sofa-259',
+  'smith-brothers-259-c-fabric-sectional-559-fabric-swivel-chair',
 ];
 
 test('snapshot matches the public product list, with appointment URLs redirected', () => {
   assert.equal(meta.live_products, 1973);
-  assert.equal(Object.keys(products).length, 1931);
+  assert.equal(Object.keys(products).length, 1924);
   assert.equal(Object.keys(catalog.collections).length, 51);
   for (const c of Object.values(catalog.collections)) {
     assert.equal(c.products.length, c.total, c.handle);
@@ -101,6 +108,6 @@ test('every product image has alt text and a file on this site', () => {
     } else assert.fail(p.handle + ' ' + p.alt_source);
   }
   assert.equal(shopify, 0);
-  assert.equal(generated, 1931);
+  assert.equal(generated, 1924);
   console.log(`alt from Shopify ${shopify}, generated ${generated}`);
 });
