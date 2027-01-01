@@ -1,16 +1,17 @@
 /* See It in My Space: room photo, table picker, wood, preview, and lead gate. */
 import {
-  MAX_SOURCE_BYTES,
-  TARGET_BYTES,
+  JPEG_QUALITY,
+  MAX_UPLOAD_BYTES,
   fitLongEdge,
   isAllowedPhotoType,
-  nextCompressPass,
+  nextFitPass,
   orientationDrawParams,
   orientedSize,
   photoErrorMessage,
   readJpegOrientation,
   readJpegSize,
   shouldApplyExif,
+  shouldLoadHeicConverter,
 } from '../data/visualizer-photo.mjs';
 import {
   canAdvance,
@@ -55,6 +56,14 @@ export function bootVisualizer() {
   const params = new URLSearchParams(window.location.search);
   let flow = createFlowState({ handles: handles, product: params.get('product') || '' });
   let photo = null;
+  let photoCheckSeq = 0;
+  let lastRenderedFinish = '';
+  let pendingPick = '';
+  let photoMustAccept = false;
+  const previewUi = { phase: 'idle', message: '', needsLead: false, retry: false };
+  const WAIT_HINT = 'This usually takes 35 to 40 seconds.';
+  const LEAD_GATE_COPY = 'Fill out the information below to receive your hi-res image and 5 more previews.';
+  const ROOM_PHOTO_ERROR = "Please upload a photo of the room where the table will go, with the floor visible. Photos of people can't be used.";
   let selected = flow.table ? (byHandle[flow.table] || null) : null;
   let previewClean = '';
   let previewMime = 'image/jpeg';
@@ -82,6 +91,9 @@ export function bootVisualizer() {
   const thumb = root.querySelector('[data-viz-thumb]');
   const thumbImg = root.querySelector('[data-viz-thumb-img]');
   const photoError = root.querySelector('[data-viz-photo-error]');
+  const photoReject = root.querySelector('[data-viz-photo-reject]');
+  const photoRejectText = root.querySelector('[data-viz-photo-reject-text]');
+  const changeBtn = root.querySelector('[data-viz-change]');
   const titleEl = root.querySelector('[data-viz-title]');
   const linkEl = root.querySelector('[data-viz-product-link]');
   const selectedImg = root.querySelector('[data-viz-selected-img]') || root.querySelector('[data-viz-selected] img');
@@ -123,10 +135,18 @@ export function bootVisualizer() {
   const summaryTable = root.querySelector('[data-viz-summary-table]');
   const summaryWood = root.querySelector('[data-viz-summary-wood]');
   const retryWoods = root.querySelector('[data-viz-retry-woods]');
+  const remainingEl = root.querySelector('[data-viz-remaining]');
   const rerenderEl = root.querySelector('[data-viz-rerender]');
   const rerenderCopy = root.querySelector('[data-viz-rerender-copy]');
   const rerenderElapsed = root.querySelector('[data-viz-rerender-elapsed]');
-  const generateHint = root.querySelector('[data-step="generate"] > .muted');
+  const generateHint = root.querySelector('[data-viz-generate-hint]') || root.querySelector('[data-step="generate"] > .muted');
+  const gatePanel = root.querySelector('[data-viz-gate]');
+  const gateMessage = root.querySelector('[data-viz-gate-message]');
+  const limitNotice = root.querySelector('[data-viz-limit]');
+  const limitMessage = root.querySelector('[data-viz-limit-message]');
+  const leadTitle = root.querySelector('[data-viz-lead-title]');
+  const leadCopy = root.querySelector('[data-viz-lead-copy]');
+  const leadSubmit = root.querySelector('[data-viz-lead-submit]');
   const turnstileSlot = root.querySelector('[data-viz-render-turnstile]');
   const turnstileHint = root.querySelector('[data-viz-turnstile-hint]');
   let turnstileReady = false;
@@ -162,11 +182,41 @@ export function bootVisualizer() {
     statusEl.classList.toggle('is-error', !!isError);
   }
 
+  function remainingCopy(remaining) {
+    const count = Number(remaining);
+    if (!Number.isFinite(count) || count <= 0) return '';
+    return count === 1 ? '1 preview left' : count + ' previews left';
+  }
+
+  function showRemaining(remaining, unlocked) {
+    if (!remainingEl) return;
+    const count = Number(remaining);
+    const copy = unlocked && count === 0 ? 'No previews left today' : (unlocked ? remainingCopy(remaining) : '');
+    remainingEl.hidden = !copy;
+    remainingEl.textContent = copy;
+  }
+
   function showPhotoError(msg) {
     if (!photoError) return;
     photoError.hidden = !msg;
     photoError.textContent = msg || '';
     if (fileInput) fileInput.setAttribute('aria-invalid', msg ? 'true' : 'false');
+  }
+
+  function setPhotoRejected(rejected) {
+    if (thumb) thumb.classList.toggle('is-rejected', !!rejected);
+    if (photoReject) photoReject.hidden = !rejected;
+    if (photoRejectText && rejected) photoRejectText.textContent = ROOM_PHOTO_ERROR;
+    if (changeBtn) {
+      changeBtn.classList.toggle('btn--secondary', !rejected);
+    }
+    if (fileInput) fileInput.setAttribute('aria-invalid', rejected ? 'true' : 'false');
+    if (rejected) {
+      showPhotoError('');
+      photoMustAccept = true;
+      flow = { ...flow, photoReady: false };
+      syncStepUi(false);
+    }
   }
 
   function currentFinish() {
@@ -326,6 +376,7 @@ export function bootVisualizer() {
     }
     renderRetryWoods(ids);
     updateSummary();
+    if (limitActive()) syncLimitLock(true);
   }
 
   function renderRetryWoods(ids) {
@@ -468,10 +519,15 @@ export function bootVisualizer() {
       if (current) btn.setAttribute('aria-current', 'step');
       else btn.removeAttribute('aria-current');
       const reached = ['photo', 'table', 'wood', 'generate'].indexOf(flow.reached || 'photo');
-      btn.disabled = order.indexOf(id) > reached;
+      const locked = id !== 'photo' && !flow.photoReady;
+      btn.disabled = locked || order.indexOf(id) > reached;
+      if (locked) btn.setAttribute('aria-disabled', 'true');
+      else btn.removeAttribute('aria-disabled');
+      btn.classList.toggle('is-muted', locked);
     });
     document.body.classList.toggle('is-viz-result', !!flow.hasPreview);
     updateDock();
+    syncPreviewUi();
     document.body.classList.toggle('is-viz-flow', !flow.hasPreview);
     if (flow.step === 'generate') {
       if (!turnstileShown && generateWidget() && !currentRenderToken()) remountTurnstile(generateWidget());
@@ -508,15 +564,101 @@ export function bootVisualizer() {
     return PREPARING_COPY;
   }
 
+  function limitActive() {
+    return previewUi.phase === 'limited';
+  }
+
+  function syncLimitLock(limited) {
+    root.classList.toggle('is-limit', !!limited);
+    root.querySelectorAll('.viz-swatch[data-finish-id]').forEach(function (label) {
+      const input = label.querySelector('input');
+      const offered = !label.hidden;
+      if (input) input.disabled = !!limited || !offered;
+      if (limited) label.setAttribute('aria-disabled', 'true');
+      else label.removeAttribute('aria-disabled');
+    });
+    root.querySelectorAll('[data-retry-finish]').forEach(function (btn) {
+      btn.disabled = !!limited;
+      if (limited) btn.setAttribute('aria-disabled', 'true');
+      else btn.removeAttribute('aria-disabled');
+    });
+    root.querySelectorAll('.viz-pick[data-handle], [data-viz-card-continue], [data-viz-table-continue], [data-viz-next="table"], [data-viz-next="wood"], [data-viz-change], [data-viz-take], [data-viz-upload]').forEach(function (btn) {
+      if (limited) {
+        btn.setAttribute('aria-disabled', 'true');
+        if ('disabled' in btn) btn.disabled = true;
+      }
+    });
+    if (!limited) {
+      root.querySelectorAll('.viz-pick[data-handle], [data-viz-card-continue], [data-viz-table-continue], [data-viz-change], [data-viz-take], [data-viz-upload], [data-viz-next="table"], [data-viz-next="wood"]').forEach(function (btn) {
+        btn.removeAttribute('aria-disabled');
+      });
+    }
+  }
+
+  function syncLeadCopy() {
+    const hasRender = !!previewClean;
+    if (leadTitle) leadTitle.textContent = hasRender ? 'Get the full resolution photo' : 'Unlock 5 more previews';
+    if (leadCopy) {
+      leadCopy.textContent = 'Fill out the information below to receive your hi-res image and 5 more previews.';
+    }
+    if (leadSubmit) leadSubmit.textContent = hasRender ? 'Send my photo and quote' : 'Unlock my previews';
+  }
+
+  function scrollNoticeIntoView(target) {
+    if (!target || target.hidden || typeof target.scrollIntoView !== 'function') return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+  }
+
+  function syncPreviewUi() {
+    const rendering = previewUi.phase === 'rendering' || flow.rendering;
+    const gated = !rendering && previewUi.phase === 'gated';
+    const limited = !rendering && previewUi.phase === 'limited';
+    const blocked = !rendering && (gated || previewUi.phase === 'error' || limited);
+    if (generateHint) {
+      const gateCardShowing = gated && previewUi.needsLead;
+      generateHint.hidden = gateCardShowing;
+      generateHint.textContent = !gateCardShowing && blocked && previewUi.message ? previewUi.message : WAIT_HINT;
+    }
+    if (gatePanel) gatePanel.hidden = true;
+    if (gateMessage) gateMessage.textContent = '';
+    if (limitNotice) limitNotice.hidden = !limited;
+    if (limitMessage && limited && previewUi.message) limitMessage.textContent = previewUi.message;
+    if (blocked && previewWait && !(previewWrap && !previewWrap.hidden)) {
+      previewWait.hidden = false;
+      if (waitCopy) {
+        const gateCardShowing = gated && previewUi.needsLead;
+        waitCopy.hidden = gateCardShowing;
+        waitCopy.textContent = gateCardShowing ? '' : previewUi.message;
+      }
+    }
+    syncLimitLock(limited);
+    if (leadCard && !rendering) leadCard.hidden = !previewUi.needsLead || limited;
+    if (gated && previewUi.needsLead) setStatus('');
+    syncLeadCopy();
+    if (retryBtn && !rendering) {
+      retryBtn.hidden = limited || !previewUi.retry;
+      retryBtn.disabled = waitingForToken();
+      retryBtn.textContent = waitingForToken() ? PREPARING_COPY : 'Try again';
+    }
+  }
+
+  function setPreviewUi(next) {
+    previewUi.phase = next.phase || previewUi.phase;
+    previewUi.message = next.message == null ? previewUi.message : next.message;
+    previewUi.needsLead = next.needsLead == null ? previewUi.needsLead : !!next.needsLead;
+    previewUi.retry = next.retry == null ? previewUi.retry : !!next.retry;
+    syncPreviewUi();
+  }
+
   function syncGenerateControls() {
     const waiting = waitingForToken();
-    const errored = !!(flow.error && flow.error.retry && !flow.rendering && !flow.hasPreview);
     if (generateBtn) {
       generateBtn.hidden = true;
     }
     if (changeWoodBtn) changeWoodBtn.hidden = !flow.hasPreview || flow.rendering;
     if (retryBtn) {
-      retryBtn.hidden = !errored;
+      retryBtn.hidden = previewUi.phase === 'limited' || !(previewUi.retry && !flow.rendering);
       retryBtn.disabled = waiting;
       retryBtn.textContent = waiting ? PREPARING_COPY : 'Try again';
     }
@@ -560,9 +702,46 @@ export function bootVisualizer() {
       const submit = leadCard && !leadCard.hidden ? leadCard.querySelector('[type="submit"]') : null;
       const box = submit ? submit.getBoundingClientRect() : null;
       const leadOnScreen = !!(box && box.height > 0 && box.top < window.innerHeight - 12 && box.bottom > 72);
-      dock.hidden = flow.step === 'table' || flow.step === 'wood' || !!(leadOnScreen && flow.hasPreview && !flow.rendering);
+      const mobilePhoto = flow.step === 'photo' && window.matchMedia('(max-width: 767px)').matches;
+      dock.hidden = (!mobilePhoto && (flow.step === 'photo' || flow.step === 'table' || flow.step === 'wood')) || !!(leadOnScreen && flow.hasPreview && !flow.rendering);
     }
     syncDockMetrics();
+    syncPhotoFrameCap();
+    if (limitActive()) syncLimitLock(true);
+  }
+
+  function syncPhotoFrameCap() {
+    const frame = thumb && !thumb.hidden ? thumb.querySelector('.viz-thumb__frame') : null;
+    if (!frame) {
+      root.style.removeProperty('--viz-photo-max-h');
+      return;
+    }
+    const mobile = window.matchMedia('(max-width: 767px)').matches;
+    if (mobile) {
+      const top = frame.getBoundingClientRect().top + window.scrollY;
+      const dockH = dock && !dock.hidden ? Math.ceil(dock.getBoundingClientRect().height) : 0;
+      const changeH = changeBtn && !changeBtn.hidden ? Math.ceil(changeBtn.getBoundingClientRect().height) : 48;
+      const vhCap = window.innerHeight * 0.55;
+      const fitCap = window.innerHeight - top - changeH - 24 - dockH - 8;
+      const cap = Math.max(160, Math.min(vhCap, fitCap));
+      root.style.setProperty('--viz-photo-max-h', Math.round(cap) + 'px');
+      return;
+    }
+    const top = frame.getBoundingClientRect().top + window.scrollY;
+    const actions = root.querySelector('.viz-photo-panel__actions');
+    const actionH = Math.ceil((actions ? actions.getBoundingClientRect().height : 48) + 24);
+    const vhCap = window.innerHeight * 0.6;
+    const fitCap = window.innerHeight - top - actionH - 16;
+    const cap = Math.max(120, Math.min(vhCap, fitCap));
+    root.style.setProperty('--viz-photo-max-h', Math.round(cap) + 'px');
+  }
+
+  function fitThumbToPhoto() {
+    if (!thumbImg || !thumbImg.naturalWidth || !thumbImg.naturalHeight) return;
+    thumbImg.width = thumbImg.naturalWidth;
+    thumbImg.height = thumbImg.naturalHeight;
+    thumbImg.style.aspectRatio = thumbImg.naturalWidth + ' / ' + thumbImg.naturalHeight;
+    syncPhotoFrameCap();
   }
 
   function canvasToBlob(canvasEl, type, quality) {
@@ -611,39 +790,73 @@ export function bootVisualizer() {
     }
   }
 
-  function loadBitmap(file) {
-    if (window.createImageBitmap) {
-      return createImageBitmap(file, { imageOrientation: 'none' }).then(function (bitmap) {
-        return { source: bitmap, raw: true };
-      }).catch(function () {
-        return createImageBitmap(file).then(function (bitmap) {
-          return { source: bitmap, raw: false };
-        });
-      }).catch(function () {
-        return loadHtmlImage(file).then(function (img) {
-          return { source: img, raw: false };
-        });
-      });
+  async function convertHeicFile(file) {
+    const mod = await import('heic2any');
+    const convert = mod.default || mod;
+    const result = await convert({ blob: file, toType: 'image/jpeg', quality: 0.92 });
+    const blob = Array.isArray(result) ? result[0] : result;
+    if (!blob) throw { kind: 'read' };
+    return blob;
+  }
+
+  async function decodeOrientedBitmap(file) {
+    if (!window.createImageBitmap) return null;
+    try {
+      const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      return { source: bitmap, oriented: true, raw: false };
+    } catch (e) {
+      return null;
     }
-    return loadHtmlImage(file).then(function (img) {
-      return { source: img, raw: false };
-    });
+  }
+
+  async function decodeRawBitmap(file) {
+    if (window.createImageBitmap) {
+      try {
+        const bitmap = await createImageBitmap(file, { imageOrientation: 'none' });
+        return { source: bitmap, oriented: false, raw: true };
+      } catch (e) {}
+      try {
+        const bitmap = await createImageBitmap(file);
+        return { source: bitmap, oriented: false, raw: false };
+      } catch (e) {}
+    }
+    const img = await loadHtmlImage(file);
+    return { source: img, oriented: false, raw: false };
+  }
+
+  async function loadPhotoSource(file) {
+    const oriented = await decodeOrientedBitmap(file);
+    if (oriented) {
+      const turn = readJpegOrientation(new Uint8Array(await file.arrayBuffer()));
+      const stored = readJpegSize(new Uint8Array(await file.arrayBuffer()));
+      const bitW = oriented.source.width || 0;
+      const bitH = oriented.source.height || 0;
+      const ignored = stored && turn >= 5 && bitW === stored.width && bitH === stored.height && stored.width !== stored.height;
+      if (!ignored) return oriented;
+      if (oriented.source.close) oriented.source.close();
+    }
+    if (shouldLoadHeicConverter({ type: file.type, name: file.name, nativeDecoded: false })) {
+      const converted = await convertHeicFile(file);
+      const decoded = await decodeOrientedBitmap(converted) || await decodeRawBitmap(converted);
+      return decoded;
+    }
+    return decodeRawBitmap(file);
   }
 
   async function preparePhoto(file) {
     if (!file) throw { kind: 'type' };
     if (!isAllowedPhotoType(file.type, file.name)) throw { kind: 'type' };
-    if (file.size > MAX_SOURCE_BYTES) throw { kind: 'size' };
     const buffer = await file.arrayBuffer();
     const bytes = new Uint8Array(buffer);
     const orientation = readJpegOrientation(bytes);
     const jpegSize = readJpegSize(bytes);
-    const source = new Blob([bytes], { type: file.type || 'image/jpeg' });
-    const loaded = await loadBitmap(source);
+    const source = new Blob([bytes], { type: file.type || 'application/octet-stream' });
+    const named = new File([source], file.name || 'room.jpg', { type: file.type || source.type });
+    const loaded = await loadPhotoSource(named);
     const bitmap = loaded.source;
     const rawW = bitmap.width || bitmap.naturalWidth;
     const rawH = bitmap.height || bitmap.naturalHeight;
-    let applyExif = loaded.raw && shouldApplyExif({
+    let applyExif = !loaded.oriented && loaded.raw && shouldApplyExif({
       orientation: orientation,
       bitmapWidth: rawW,
       bitmapHeight: rawH,
@@ -659,7 +872,7 @@ export function bootVisualizer() {
     const fitted = fitLongEdge(sized.width, sized.height);
     let width = fitted.width;
     let height = fitted.height;
-    let quality = 0.82;
+    let quality = JPEG_QUALITY;
     const canvasEl = document.createElement('canvas');
     const draw = function (w, h) {
       canvasEl.width = w;
@@ -677,20 +890,14 @@ export function bootVisualizer() {
       ctx.restore();
     };
     draw(width, height);
-    const preferWebp = canvasEl.toDataURL('image/webp').indexOf('image/webp') !== -1;
     let blob = null;
-    for (let i = 0; i < 12; i++) {
-      const jpeg = await canvasToBlob(canvasEl, 'image/jpeg', quality);
-      let chosen = jpeg;
-      if (preferWebp) {
-        try {
-          const webp = await canvasToBlob(canvasEl, 'image/webp', quality);
-          if (webp && webp.size < chosen.size) chosen = webp;
-        } catch (e) {}
+    for (let i = 0; i < 6; i++) {
+      blob = await canvasToBlob(canvasEl, 'image/jpeg', quality);
+      const next = nextFitPass({ quality: quality, bytes: blob.size, width: width, height: height, limit: MAX_UPLOAD_BYTES });
+      if (next.done) {
+        if (next.failed) throw { kind: 'size' };
+        break;
       }
-      blob = chosen;
-      const next = nextCompressPass({ quality: quality, bytes: blob.size, width: width, height: height, target: TARGET_BYTES });
-      if (next.done) break;
       quality = next.quality;
       width = next.width;
       height = next.height;
@@ -698,6 +905,7 @@ export function bootVisualizer() {
     }
     if (bitmap.close) bitmap.close();
     if (!blob) throw { kind: 'read' };
+    if (blob.size > MAX_UPLOAD_BYTES) throw { kind: 'size' };
     return blob;
   }
 
@@ -747,24 +955,66 @@ export function bootVisualizer() {
     if (compareRange && String(compareRange.value) !== String(n)) compareRange.value = String(n);
   }
 
+  async function checkUploadedPhoto(seq, current) {
+    const endpoint = root.getAttribute('data-photo-check');
+    if (!endpoint || !current) return;
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Requested-With': 'fetch' },
+        body: JSON.stringify({ image: current.dataUrl, imageType: current.type }),
+      });
+      const payload = await res.json().catch(function () { return {}; });
+      if (seq !== photoCheckSeq || photo !== current) return;
+      if (!res.ok && payload.error === ROOM_PHOTO_ERROR) {
+        current.token = '';
+        flow = { ...flow, photoReady: false };
+        setPhotoRejected(true);
+        setStep('photo');
+        syncStepUi(false);
+        return;
+      }
+      if (payload.ok && payload.token) current.token = payload.token;
+      photoMustAccept = false;
+      flow = markPhotoReady(flow);
+      syncStepUi(false);
+    } catch (err) {
+      if (seq !== photoCheckSeq) return;
+      photoMustAccept = false;
+      flow = markPhotoReady(flow);
+      syncStepUi(false);
+    }
+  }
+
   async function takeFile(file) {
     showPhotoError('');
+    setPhotoRejected(false);
     try {
       const blob = await preparePhoto(file);
       const dataUrl = await blobToDataUrl(blob);
-      photo = { blob: blob, dataUrl: dataUrl, type: blob.type || 'image/jpeg' };
+      photoCheckSeq += 1;
+      const seq = photoCheckSeq;
+      photo = { blob: blob, dataUrl: dataUrl, type: blob.type || 'image/jpeg', token: '', check: null };
+      thumbImg.style.aspectRatio = '';
+      thumbImg.removeAttribute('width');
+      thumbImg.removeAttribute('height');
       thumbImg.src = dataUrl;
-      thumbImg.width = 320;
-      thumbImg.height = 240;
+      if (thumbImg.complete) fitThumbToPhoto();
       showRoomStill(dataUrl);
       thumb.hidden = false;
       idle.hidden = true;
       drop.classList.add('has-file');
+      if (changeBtn) changeBtn.hidden = false;
       thumb.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       setCameraNote('');
       showPhotoError('');
-      flow = markPhotoReady(flow);
+      if (photoMustAccept) {
+        flow = { ...flow, photoReady: false };
+      } else {
+        flow = markPhotoReady(flow);
+      }
       syncStepUi(false);
+      photo.check = checkUploadedPhoto(seq, photo);
     } catch (err) {
       const kind = err && err.kind ? err.kind : 'read';
       showPhotoError(photoErrorMessage(kind === 'blob' ? 'read' : kind));
@@ -873,7 +1123,7 @@ export function bootVisualizer() {
       renderPhoto.src = photo.dataUrl;
     }
     if (previewWait) previewWait.hidden = busy || !!(previewWrap && !previewWrap.hidden);
-    if (generateHint) generateHint.hidden = false;
+    if (!busy) syncPreviewUi();
     root.classList.toggle('is-busy', busy);
     root.classList.toggle('is-rerendering', rerender);
     updateDock();
@@ -934,7 +1184,9 @@ export function bootVisualizer() {
   }
 
   function requestPreview(finishId) {
+    if (limitActive()) return;
     const finish = applyFinish(finishId);
+    pendingPick = finish;
     const widgetPresent = !!generateWidget();
     const tokenReady = !widgetPresent || !!currentRenderToken();
     const plan = planRender(renderGate, finish, { tokenReady: tokenReady, widgetPresent: widgetPresent });
@@ -979,6 +1231,7 @@ export function bootVisualizer() {
   }
 
   function pickWood(finishId) {
+    if (limitActive()) return;
     const noted = noteWoodPick(renderGate, finishId, Date.now(), WOOD_PICK_DEBOUNCE_MS);
     if (!noted.accepted) return;
     renderGate = noted.gate;
@@ -1001,6 +1254,8 @@ export function bootVisualizer() {
       fileInput && fileInput.focus();
       return;
     }
+    if (photo.check) await photo.check;
+    if (!flow.photoReady) return;
     if (!selected) {
       setStatus('Choose a dining table from the Foothills collection.', true);
       setStep('table');
@@ -1015,6 +1270,8 @@ export function bootVisualizer() {
       remountTurnstile(generateWidget());
       return;
     }
+    pendingPick = currentFinish();
+    setPreviewUi({ phase: 'rendering', message: '', needsLead: previewUi.needsLead, retry: false });
     renderGate = { ...renderGate, inFlight: true, queuedFinish: renderGate.queuedFinish };
     flow = startRender(flow);
     setStep('generate');
@@ -1035,6 +1292,7 @@ export function bootVisualizer() {
           note: noteEl ? noteEl.value : '',
           image: photo.dataUrl,
           imageType: photo.type,
+          photoToken: photo.token || '',
           company_website: honeypotValue(generateHoneypotScope()),
           'cf-turnstile-response': currentRenderToken() || turnstileToken(generateScope()),
         }),
@@ -1044,8 +1302,30 @@ export function bootVisualizer() {
       if (!res.ok || !payload.ok) {
         const mapped = classifyVisualizerError({ status: res.status, error: payload.error, code: payload.code });
         flow = markRenderFailed(flow, mapped);
-        setStatus(mapped.message, true);
+        if (!(res.status === 429 && payload.needsLead)) setStatus(mapped.message, true);
+        else setStatus('');
+        if (mapped.message === ROOM_PHOTO_ERROR) {
+          setPhotoRejected(true);
+          setStep('photo');
+        }
+        const gated = res.status === 429 && !!payload.needsLead;
+        const limited = res.status === 429 && !payload.needsLead;
+        setPreviewUi({
+          phase: gated ? 'gated' : limited ? 'limited' : 'error',
+          message: mapped.message || (limited ? previewUi.message : LEAD_GATE_COPY),
+          needsLead: !!payload.needsLead,
+          retry: limited ? false : !!mapped.retry,
+        });
+        if (payload.needsLead && leadCard) {
+          leadCard.hidden = false;
+          remountTurnstile(leadForm);
+        }
+        if (res.status === 429 && lastRenderedFinish) applyFinish(lastRenderedFinish);
+        remountTurnstile(generateWidget());
         updateDock();
+        syncPreviewUi();
+        if (gated) scrollNoticeIntoView(leadCard);
+        if (limited) scrollNoticeIntoView(limitNotice);
         return;
       }
       previewMime = payload.mime || 'image/jpeg';
@@ -1059,12 +1339,28 @@ export function bootVisualizer() {
       }
       previewWrap.hidden = false;
       if (previewWait) previewWait.hidden = true;
-      leadCard.hidden = false;
-      unlock.hidden = true;
-      remountTurnstile(leadForm);
+      if (payload.needsLead) {
+        leadCard.hidden = false;
+        if (unlock) unlock.hidden = true;
+        remountTurnstile(leadForm);
+        showRemaining(payload.remaining, false);
+        setStatus('Fill out the information below to receive your hi-res image and 5 more previews.');
+        setPreviewUi({ phase: 'ready', message: '', needsLead: true, retry: false });
+      } else if (Number(payload.remaining) === 0) {
+        if (leadCard) leadCard.hidden = true;
+        showRemaining(0, true);
+        setStatus('Your preview is ready.');
+        setPreviewUi({ phase: 'ready', message: '', needsLead: false, retry: false });
+      } else {
+        if (leadCard) leadCard.hidden = true;
+        showRemaining(payload.remaining, true);
+        setStatus(remainingCopy(payload.remaining) || 'Your preview is ready.');
+        setPreviewUi({ phase: 'ready', message: '', needsLead: false, retry: false });
+      }
       setCompare(50);
+      lastRenderedFinish = currentFinish();
+      pendingPick = lastRenderedFinish;
       flow = markRenderReady(flow);
-      setStatus('Your preview is ready. Fill out the information below to receive your hi-res image.');
       renderRetryWoods(offeredFinishes());
     } catch (err) {
       const timedOut = err && err.name === 'AbortError' && Date.now() - renderStarted >= RENDER_TIMEOUT_MS - 250;
@@ -1075,9 +1371,11 @@ export function bootVisualizer() {
       } else if (aborted) {
         flow = markRenderFailed(flow, classifyVisualizerError({ aborted: true }));
         setStatus(flow.error.message);
+        setPreviewUi({ phase: 'error', message: flow.error.message, needsLead: previewUi.needsLead, retry: true });
       } else {
         flow = markRenderFailed(flow, mapped);
         setStatus(mapped.message, true);
+        setPreviewUi({ phase: 'error', message: mapped.message, needsLead: previewUi.needsLead, retry: !!mapped.retry });
       }
       updateDock();
     } finally {
@@ -1125,6 +1423,7 @@ export function bootVisualizer() {
     flow = goToStep(flow, 'table');
     flow = goToStep(flow, 'wood');
     flow = startRender(flow);
+    setPreviewUi({ phase: 'rendering', message: '', needsLead: false, retry: false });
     setStep('generate');
     setBusy(true);
     if (params.get('mockPreparing') === '1') {
@@ -1161,6 +1460,7 @@ export function bootVisualizer() {
     actx.fillText('Mock preview with watermark', 64, 120);
     const img = new Image();
     img.onload = function () {
+      previewClean = img.src;
       drawWatermark(img);
       if (beforeImg) beforeImg.src = photo.dataUrl;
       previewWrap.hidden = false;
@@ -1168,6 +1468,7 @@ export function bootVisualizer() {
       leadCard.hidden = false;
       remountTurnstile(leadForm);
       flow = markRenderReady(flow);
+      setPreviewUi({ phase: 'ready', message: '', needsLead: true, retry: false });
       setStep('generate');
       setCompare(50);
       setStatus('Mock result for local screenshots. This is not a live render.');
@@ -1269,14 +1570,21 @@ export function bootVisualizer() {
       if (file) takeFile(file);
     });
   }
-  const changeBtn = root.querySelector('[data-viz-change]');
   if (changeBtn) {
     changeBtn.addEventListener('click', function () {
       photo = null;
+      photoCheckSeq += 1;
+      lastRenderedFinish = '';
+      pendingPick = '';
+      previewClean = '';
+      if (!limitActive()) setPreviewUi({ phase: 'idle', message: '', needsLead: false, retry: false });
       flow = createFlowState({ handles: handles, product: flow.table });
+      showPhotoError('');
+      setPhotoRejected(false);
       thumb.hidden = true;
       idle.hidden = false;
       drop.classList.remove('has-file');
+      if (changeBtn) changeBtn.hidden = true;
       if (fileInput) fileInput.value = '';
       previewWrap.hidden = true;
       if (previewWait) previewWait.hidden = false;
@@ -1312,6 +1620,7 @@ export function bootVisualizer() {
   });
   root.querySelectorAll('[data-viz-goto]').forEach(function (btn) {
     btn.addEventListener('click', function () {
+      if (btn.disabled || btn.getAttribute('aria-disabled') === 'true') return;
       const step = btn.getAttribute('data-viz-goto');
       setStep(step);
     });
@@ -1352,7 +1661,7 @@ export function bootVisualizer() {
     label.addEventListener('click', function () {
       const id = label.getAttribute('data-finish-id');
       const input = label.querySelector('input');
-      if (!id || (input && input.disabled) || flow.step !== 'wood') return;
+      if (!id || (input && input.disabled) || flow.step !== 'wood' || limitActive()) return;
       pickWood(id);
     });
   });
@@ -1365,7 +1674,7 @@ export function bootVisualizer() {
   if (retryWoods) {
     retryWoods.addEventListener('click', function (e) {
       const btn = e.target.closest('[data-retry-finish]');
-      if (!btn) return;
+      if (!btn || btn.disabled || limitActive()) return;
       const id = btn.getAttribute('data-retry-finish');
       const input = root.querySelector('input[name="finish"][value="' + id + '"]');
       if (input && !input.disabled) input.checked = true;
@@ -1403,9 +1712,11 @@ export function bootVisualizer() {
   remountTurnstile(generateWidget());
   watchTurnstileToken();
   window.addEventListener('scroll', updateDock, { passive: true });
+  if (thumbImg) thumbImg.addEventListener('load', fitThumbToPhoto);
   window.addEventListener('resize', function () {
     updateDock();
     syncDockMetrics();
+    syncPhotoFrameCap();
   });
 
   if (cancelBtn) {
@@ -1448,7 +1759,16 @@ export function bootVisualizer() {
   if (leadForm) {
     leadForm.addEventListener('submit', async function (e) {
       e.preventDefault();
-      if (!previewClean || !photo || !selected) return;
+      if (!photo || !selected) {
+        if (leadStatus) {
+          leadStatus.hidden = false;
+          leadStatus.textContent = !photo
+            ? 'Add a room photo before unlocking more previews.'
+            : 'Choose a dining table before unlocking more previews.';
+          leadStatus.classList.add('is-error');
+        }
+        return;
+      }
       const name = leadForm.querySelector('#viz-name');
       const email = leadForm.querySelector('#viz-email');
       let bad = null;
@@ -1464,27 +1784,29 @@ export function bootVisualizer() {
       if (btn) btn.disabled = true;
       if (leadStatus) { leadStatus.hidden = true; }
       try {
-        const previewBlob = await (await fetch(previewClean)).blob();
-        const previewData = await blobToDataUrl(previewBlob);
         const phone = leadForm.querySelector('#viz-phone');
         const opt = leadForm.querySelector('[name=omnisend]');
         const hp = leadForm.querySelector('[name=company_website]');
+        const body = {
+          name: name.value,
+          email: email.value,
+          phone: phone ? phone.value : '',
+          omnisend: !!(opt && opt.checked),
+          company_website: hp ? hp.value : '',
+          'cf-turnstile-response': turnstileToken(leadForm),
+          handle: selected.handle,
+          finish: pendingPick || currentFinish(),
+          note: noteEl ? noteEl.value : '',
+        };
+        if (photo.dataUrl) body.roomImage = photo.dataUrl;
+        if (previewClean) {
+          const previewBlob = await (await fetch(previewClean)).blob();
+          body.previewImage = await blobToDataUrl(previewBlob);
+        }
         const res = await fetch(root.getAttribute('data-lead'), {
           method: 'POST',
           headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Requested-With': 'fetch' },
-          body: JSON.stringify({
-            name: name.value,
-            email: email.value,
-            phone: phone ? phone.value : '',
-            omnisend: !!(opt && opt.checked),
-            company_website: hp ? hp.value : '',
-            'cf-turnstile-response': turnstileToken(leadForm),
-            handle: selected.handle,
-            finish: currentFinish(),
-            note: noteEl ? noteEl.value : '',
-            roomImage: photo.dataUrl,
-            previewImage: previewData,
-          }),
+          body: JSON.stringify(body),
         });
         const payload = await res.json().catch(function () { return {}; });
         if (!res.ok || !payload.ok) {
@@ -1495,10 +1817,16 @@ export function bootVisualizer() {
           }
           return;
         }
-        cleanImg.src = previewClean;
-        unlock.hidden = false;
+        const hadPreview = !!previewClean;
+        if (hadPreview && cleanImg) cleanImg.src = previewClean;
+        if (unlock) unlock.hidden = !hadPreview;
         leadCard.hidden = true;
         if (leadStatus) leadStatus.hidden = true;
+        showRemaining(payload.remaining, true);
+        if (payload.remaining != null) setStatus(remainingCopy(payload.remaining));
+        setPreviewUi({ phase: hadPreview ? 'ready' : 'idle', message: '', needsLead: false, retry: false });
+        const finish = pendingPick || currentFinish();
+        if (!hadPreview || (finish && finish !== lastRenderedFinish)) requestPreview(finish);
       } catch (err) {
         if (leadStatus) {
           leadStatus.hidden = false;

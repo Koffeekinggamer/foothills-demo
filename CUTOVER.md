@@ -44,7 +44,7 @@ Set `PUBLIC_SITE_MODE=staging` until launch, then production. Do not set `PUBLIC
 - robots meta stays `noindex,nofollow`
 - `robots.txt` stays `Disallow: /`
 - does not load GTM, Launchpad, Meta, Nexstar, Omnisend, or the Google tag `AW-17105196132`
-- form posts stay relative (`/api/contact`, `/api/inquiry`, `/api/newsletter`, `/api/testimonial`, `/api/visualize`, `/api/visualize-lead`), so the Pages Functions still run
+- form posts stay relative (`/api/contact`, `/api/inquiry`, `/api/newsletter`, `/api/testimonial`, `/api/visualize`, `/api/visualize-photo`, `/api/visualize-lead`), so the Pages Functions still run
 
 ## Forms (Cloudflare Pages Functions)
 
@@ -55,7 +55,9 @@ Set `PUBLIC_SITE_MODE=staging` until launch, then production. Do not set `PUBLIC
 | Footer newsletter | `POST /api/newsletter` |
 | Review form | `POST /api/testimonial` |
 | Room visualizer preview | `POST /api/visualize` |
+| Room visualizer photo check | `POST /api/visualize-photo` |
 | Room visualizer lead | `POST /api/visualize-lead` |
+| Room visualizer tester reset | `POST /api/visualize-reset` |
 
 Each form has a honeypot (`company_website`) and server-side checks. The browser shows a success or a “please call” message. It does not pretend a send worked.
 
@@ -68,7 +70,8 @@ Set these on the Cloudflare Pages project (runtime env, not `PUBLIC_` build vars
 | `LEAD_TO_EMAIL` | No | Inbox for leads. Defaults to `travis@foothillsamish.com` |
 | `OMNISEND_API_KEY` | Yes, for newsletter | Omnisend API key. Brand id is already `65283f058530cf73f8d2ec72` |
 | `TURNSTILE_SECRET_KEY` | No | Runtime secret. When set, a post without a valid Turnstile token is rejected before any email is sent. When unset, verification is skipped and the lead email still sends. |
-| `OPENAI_API_KEY` | Yes, for room previews | Primary image edit key for `/api/visualize`. Preview hosts without a configured image key return a 503 message. |
+| `OPENAI_API_KEY` | Yes, for room previews | Primary image edit key for `/api/visualize`. The same key classifies the uploaded photo with `gpt-6-luna` at `/api/visualize-photo`. A classifier error fails open. Preview hosts without a configured image key return a 503 message. |
+| `VISUALIZER_TOKEN_SECRET` | Yes, on production and preview | Signs the 1 hour photo verdict token and the unlock cookie. If it is missing, signing falls back to `OPENAI_API_KEY`. |
 | `OPENAI_IMAGE_MODEL` | No | Defaults to `gpt-image-2.6-sunburst`. `gpt-image-1` was shut down on October 23, 2026. |
 | `OPENAI_IMAGE_QUALITY` | No | Defaults to `high`. Sent as `quality` on OpenAI image edits. |
 | `OPENAI_INPUT_FIDELITY` | No | Optional override. When unset, `input_fidelity` is `high` only for `gpt-image-1` and `gpt-image-1.5` and only when the shopper keeps the shown wood and stain. A chosen species or stain sends `low` on those models so the catalog photo color does not stick. GPT-Image-2.x models omit it unless this env is set; a chosen finish still forces `low` if an override is present. |
@@ -77,7 +80,8 @@ Set these on the Cloudflare Pages project (runtime env, not `PUBLIC_` build vars
 | `XAI_IMAGE_MODEL` | No | Defaults to `grok-imagine-image-2.0`. |
 | `XAI_API_BASE` | No | Defaults to `https://api.x.ai`. |
 | `VISUALIZER_PROVIDER` | No | `openai` or `xai`. Defaults to OpenAI when `OPENAI_API_KEY` is set. |
-| `VISUALIZER_KV` | No | Optional KV binding. Caps each IP at 5 renders per UTC day. When unbound, the cap is skipped. |
+| `VISUALIZER_KV` | Yes, for the preview gate | KV binding for the See It in My Space render gate. Each IP gets 1 free preview per UTC day. A successful lead unlocks 5 more, 6 total. When unbound, renders fail closed. |
+| `VISUALIZER_TESTER_SECRET` | Preview deploys only | Shared secret for `POST /api/visualize-reset`. The request must send `X-Visualizer-Tester-Secret`. Production and the `main` branch return 404. |
 
 `PUBLIC_TURNSTILE_SITE_KEY` is a build variable. Set it on production and preview. Create the widget in Managed mode. Each lead form (contact, product inquiry, footer signup, reviews, and the room visualizer) renders that widget only when the sitekey is present at build time. A build without it leaves the forms as they are and does not show an empty widget.
 

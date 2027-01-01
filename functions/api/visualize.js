@@ -1,10 +1,11 @@
 import { checkTurnstile } from '../_lib/deliver.js';
 import { diningTable } from '../_lib/dining-tables.js';
 import { finishAllowed } from '../_lib/table-woods.js';
+import { chargeRender, inspectRenderGate } from '../_lib/visualize-gate.js';
+import { resolveRoomPhoto, ROOM_PHOTO_ERROR } from '../_lib/visualize-room-check.js';
 import { editRoomImage, isKeepShownFinish, toDataUrl } from '../_lib/visualize-provider.js';
 import { honeypotTripped } from '../_lib/validate.js';
 import {
-  clientIp,
   dataUrl,
   FINISH_SWATCH,
   finishLabel,
@@ -13,12 +14,9 @@ import {
   parseImage,
   parseNote,
   sameOrigin,
-  utcDateKey,
 } from '../_lib/visualize-validate.js';
 
-const DAILY_LIMIT = 5;
 const VERIFY_ERROR = 'We could not verify that submission. Please try again, or call the store at (864) 457-2400.';
-const LIMIT_ERROR = "You have reached today's preview limit. Please try again tomorrow, or call (864) 457-2400.";
 const TABLE_ERROR = 'Choose a dining table from the Foothills collection.';
 const FINISH_ERROR = 'Choose a wood species and stain tone.';
 const OFFERED_ERROR = 'Choose a wood species offered for that table.';
@@ -50,16 +48,6 @@ async function readJson(request) {
   } catch {
     return { error: 'We could not read that request.', status: 400 };
   }
-}
-
-async function rateLimit(env, ip) {
-  const kv = env?.VISUALIZER_KV;
-  if (!kv || typeof kv.get !== 'function' || typeof kv.put !== 'function') return { ok: true, skipped: true };
-  const key = `vis:ip:${ip}:${utcDateKey()}`;
-  const current = Number(await kv.get(key) || 0);
-  if (current >= DAILY_LIMIT) return { ok: false };
-  await kv.put(key, String(current + 1), { expirationTtl: 60 * 60 * 24 });
-  return { ok: true, key, count: current + 1 };
 }
 
 async function fetchSiteImage(request, env, path, allowedPrefix) {
@@ -116,8 +104,18 @@ export async function handleVisualize(context) {
   const room = parseImage(body.image || body.roomImage || body.room_image, body.imageType || body.mime);
   if (room.error) return json({ ok: false, error: room.error }, 400);
 
-  const limited = await rateLimit(env, clientIp(request));
-  if (!limited.ok) return json({ ok: false, error: LIMIT_ERROR }, 429);
+  const roomCheck = await resolveRoomPhoto(env, room, body.photoToken || body.roomToken);
+  if (!roomCheck.ok) return json({ ok: false, error: ROOM_PHOTO_ERROR }, 400);
+
+  const gate = await inspectRenderGate(env, request);
+  if (!gate.ok) {
+    return json({
+      ok: false,
+      error: gate.error,
+      remaining: gate.remaining,
+      needsLead: gate.needsLead,
+    }, gate.status);
+  }
 
   const tableImage = await fetchTableImage(request, env, table);
   if (tableImage.error) return json({ ok: false, error: tableImage.error }, 502);
@@ -150,6 +148,7 @@ export async function handleVisualize(context) {
     return json(payload, rendered.status);
   }
 
+  const charged = await chargeRender(env, gate);
   const payload = {
     ok: true,
     handle,
@@ -157,6 +156,8 @@ export async function handleVisualize(context) {
     finish,
     mime: rendered.mime,
     image: rendered.b64,
+    remaining: charged.remaining,
+    needsLead: charged.needsLead,
   };
   if (!isProduction(env)) {
     payload.debug = {

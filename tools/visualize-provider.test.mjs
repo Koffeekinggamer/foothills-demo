@@ -152,6 +152,8 @@ test('the prompt keeps the room pixel-faithful and the catalog table height', ()
     tableHandle: 'arts-crafts-pub-table',
   });
   assert.match(prompt, /pixel-faithful/i);
+  assert.match(prompt, /Do not keep, add, or alter any people/i);
+  assert.match(prompt, /remove them and show only the room/i);
   assert.match(prompt, /outside the table and its contact shadow/i);
   assert.match(prompt, /never recolor, retexture, or replace floors, walls, baseboards, rugs, or decor/i);
   assert.match(prompt, /wood species applies ONLY to the table/i);

@@ -33,11 +33,10 @@ export const FINISH_SWATCH = {
 const TYPE_ERROR = 'Please choose a JPEG, PNG, or WebP image.';
 const SIZE_ERROR = 'That photo is too large. Please choose an image under 4 MB.';
 
-export function json(data, status) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
-  });
+export function json(data, status, extraHeaders) {
+  const headers = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
+  if (extraHeaders && typeof extraHeaders === 'object') Object.assign(headers, extraHeaders);
+  return new Response(JSON.stringify(data), { status, headers });
 }
 
 export function sameOrigin(request) {
