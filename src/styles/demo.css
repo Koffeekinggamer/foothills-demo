@@ -564,6 +564,24 @@ html:has(body.page-visualizer.is-viz-result) { scroll-padding-bottom: calc(var(-
 .viz-thumb { display: grid; gap: var(--sp-4); justify-items: start; width: 100%; }
 .viz-thumb[hidden] { display: none; }
 .viz-thumb img { width: 100%; height: auto; aspect-ratio: 4 / 3; max-height: min(36vh, 16rem); object-fit: cover; background: var(--c-linen); border: 1px solid var(--c-line); border-radius: 12px; }
+.viz-thumb.is-rejected img { opacity: .72; }
+.viz-photo-notice {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: flex-start;
+  width: 100%;
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--c-linen);
+  color: var(--c-ink);
+  border: 1px solid var(--c-line);
+  border-radius: 10px;
+  font-size: var(--fs-small);
+  line-height: 1.45;
+}
+.viz-photo-notice[hidden] { display: none; }
+.viz-photo-notice__icon { flex: none; margin-top: .15rem; color: var(--c-ink); }
+.viz-photo-notice p { margin: 0; color: var(--c-ink); }
 .viz-step[data-step="photo"]:has([data-viz-thumb]:not([hidden])) > .muted,
 .viz-step[data-step="photo"]:has([data-viz-thumb]:not([hidden])) .viz-photo-actions { display: none; }
 .viz-selected { display: flex; gap: var(--sp-3); align-items: center; margin: var(--sp-4) 0; padding: var(--sp-2) var(--sp-3); background: var(--c-linen); border-radius: 12px; }
@@ -736,6 +754,7 @@ html:has(body.page-visualizer.is-viz-result) { scroll-padding-bottom: calc(var(-
   .viz-finish { margin: var(--sp-3) 0 var(--sp-3); }
   .viz-drop { min-height: 6.5rem; margin-top: var(--sp-4); }
   .viz-thumb img { max-height: min(34vh, 15rem); }
+  .viz-thumb.is-rejected img { max-height: min(20vh, 9rem); }
   .viz-step-actions .btn--secondary { width: auto; justify-content: flex-start; padding-inline: 0; border-color: transparent; background: transparent; }
   .viz-preview-wait,
   .viz-render__frame { max-height: min(34vh, 15.5rem); }

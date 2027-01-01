@@ -75,6 +75,9 @@ export function bootVisualizer() {
   const thumb = root.querySelector('[data-viz-thumb]');
   const thumbImg = root.querySelector('[data-viz-thumb-img]');
   const photoError = root.querySelector('[data-viz-photo-error]');
+  const photoReject = root.querySelector('[data-viz-photo-reject]');
+  const photoRejectText = root.querySelector('[data-viz-photo-reject-text]');
+  const changeBtn = root.querySelector('[data-viz-change]');
   const titleEl = root.querySelector('[data-viz-title]');
   const linkEl = root.querySelector('[data-viz-product-link]');
   const selectedImg = root.querySelector('[data-viz-selected-img]') || root.querySelector('[data-viz-selected] img');
@@ -157,6 +160,17 @@ export function bootVisualizer() {
     photoError.hidden = !msg;
     photoError.textContent = msg || '';
     if (fileInput) fileInput.setAttribute('aria-invalid', msg ? 'true' : 'false');
+  }
+
+  function setPhotoRejected(rejected) {
+    if (thumb) thumb.classList.toggle('is-rejected', !!rejected);
+    if (photoReject) photoReject.hidden = !rejected;
+    if (photoRejectText && rejected) photoRejectText.textContent = ROOM_PHOTO_ERROR;
+    if (changeBtn) {
+      changeBtn.classList.toggle('btn--secondary', !rejected);
+    }
+    if (fileInput) fileInput.setAttribute('aria-invalid', rejected ? 'true' : 'false');
+    if (rejected) showPhotoError('');
   }
 
   function currentFinish() {
@@ -716,7 +730,7 @@ export function bootVisualizer() {
       if (!res.ok && payload.error === ROOM_PHOTO_ERROR) {
         current.token = '';
         flow = { ...flow, photoReady: false };
-        showPhotoError(ROOM_PHOTO_ERROR);
+        setPhotoRejected(true);
         setStep('photo');
         syncStepUi(false);
         return;
@@ -729,6 +743,7 @@ export function bootVisualizer() {
 
   async function takeFile(file) {
     showPhotoError('');
+    setPhotoRejected(false);
     try {
       const blob = await preparePhoto(file);
       const dataUrl = await blobToDataUrl(blob);
@@ -957,7 +972,7 @@ export function bootVisualizer() {
         flow = markRenderFailed(flow, mapped);
         setStatus(mapped.message, true);
         if (mapped.message === ROOM_PHOTO_ERROR) {
-          showPhotoError(mapped.message);
+          setPhotoRejected(true);
           setStep('photo');
         }
         if (payload.needsLead && leadCard) {
@@ -1183,13 +1198,13 @@ export function bootVisualizer() {
       if (file) takeFile(file);
     });
   }
-  const changeBtn = root.querySelector('[data-viz-change]');
   if (changeBtn) {
     changeBtn.addEventListener('click', function () {
       photo = null;
       photoCheckSeq += 1;
       flow = createFlowState({ handles: handles, product: flow.table });
       showPhotoError('');
+      setPhotoRejected(false);
       thumb.hidden = true;
       idle.hidden = false;
       drop.classList.remove('has-file');

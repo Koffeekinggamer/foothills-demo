@@ -93,6 +93,12 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
           </div>
           <div class="viz-thumb" data-viz-thumb hidden>
             <img data-viz-thumb-img alt="Your dining room photo" width="320" height="240" decoding="async" />
+            <div class="viz-photo-notice" id="viz-photo-reject" data-viz-photo-reject role="alert" hidden>
+              <svg class="viz-photo-notice__icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
+                <path fill="currentColor" d="M10 2.2 18.4 17H1.6L10 2.2zm0 4.3a.9.9 0 0 0-.9.9v4.1a.9.9 0 1 0 1.8 0V7.4A.9.9 0 0 0 10 6.5zm0 8.1a1.05 1.05 0 1 0 0-2.1 1.05 1.05 0 0 0 0 2.1z"/>
+              </svg>
+              <p data-viz-photo-reject-text>Please upload a photo of the room where the table will go, with the floor visible. Photos of people can't be used.</p>
+            </div>
             <button class="btn btn--secondary" type="button" data-viz-change>Change photo</button>
           </div>
         </div>

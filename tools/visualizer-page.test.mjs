@@ -55,6 +55,9 @@ test('source pages link See It in My Space from home, nav, and dining table prod
   assert.match(base, /\/see-it-in-my-space/);
   assert.match(customize, /See It in My Space/);
   assert.match(page, /Add your room photo/);
+  assert.match(page, /data-viz-photo-reject/);
+  assert.match(page, /role="alert"/);
+  assert.match(page, /Please upload a photo of the room where the table will go, with the floor visible/);
   assert.match(page, /Take a photo/);
   assert.match(page, /Upload a photo/);
   assert.match(page, /capture="environment"/);
