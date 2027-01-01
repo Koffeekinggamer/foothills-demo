@@ -12,10 +12,10 @@ const catalog = JSON.parse(readFileSync(new URL('../src/data/catalog.json', impo
 const KEEP = 'as-shown';
 const SUPPORTED = new Set(WOOD_FINISHES.map((row) => row.id).filter((id) => id !== KEEP));
 const DASH = /[\u2013\u2014]/;
-const WP_STANDARD = ['natural-walnut', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'hickory', 'oak'];
+const WP_STANDARD = ['natural-walnut', 'rustic-walnut', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'hickory', 'oak'];
 const CVO_STANDARD = ['natural-walnut', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'hickory', 'oak'];
 const YODER_STANDARD = ['natural-walnut', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'hickory', 'oak'];
-const ARISTA_STANDARD = ['brown-maple', 'hickory', 'oak', 'rustic-reclaimed'];
+const ARISTA_STANDARD = ['rustic-walnut', 'brown-maple', 'hickory', 'oak', 'rustic-reclaimed'];
 
 function product(handle) {
   return catalog.products[handle];
@@ -59,14 +59,16 @@ test('confirmed builder woods replace keep only and pictured single species', ()
   assert.equal(TABLE_SPECIES['timber-ridge-trestle-dining-table-w-2-self-storing-leaves'], undefined);
   assert.equal(TABLE_SPECIES['kingsley-pedestal-table'], undefined);
 
-  assert.deepEqual(offeredFinishIds(product('wellington-trestle-table')), ['natural-walnut', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'oak']);
+  assert.deepEqual(offeredFinishIds(product('wellington-trestle-table')), ['natural-walnut', 'rustic-walnut', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'oak']);
   assert.equal(offeredFinishIds(product('wellington-trestle-table')).includes('hickory'), false);
-  assert.deepEqual(offeredFinishIds(product('westin-pedestal-table')), ['quarter-sawn-white-oak', 'brown-maple', 'cherry', 'oak']);
+  assert.deepEqual(offeredFinishIds(product('westin-pedestal-table')), ['rustic-walnut', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'oak']);
   assert.equal(offeredFinishIds(product('westin-pedestal-table')).includes('hickory'), false);
   assert.equal(offeredFinishIds(product('westin-pedestal-table')).includes('natural-walnut'), false);
+  assert.equal(offeredFinishIds(product('westin-pedestal-table')).includes('rustic-walnut'), true);
+  assert.match(speciesRecord('westin-pedestal-table').speciesSource, /Rustic Walnut stays offered/);
 
   assert.deepEqual(offeredFinishIds(product('arts-crafts-pub-table')), WP_STANDARD);
-  assert.deepEqual(offeredFinishIds(product('xavier-trestle-table')), ['natural-walnut', 'cherry']);
+  assert.deepEqual(offeredFinishIds(product('xavier-trestle-table')), ['rustic-walnut', 'cherry']);
   assert.equal(speciesRecord('xavier-trestle-table').unsupportedWoods.includes('Wormy Maple'), true);
 
   assert.deepEqual(offeredFinishIds(product('galveston-round-pub-table')), CVO_STANDARD);
@@ -101,14 +103,24 @@ test('confirmed builder woods replace keep only and pictured single species', ()
   assert.deepEqual(offeredFinishIds(product('davinci-amish-solid-round-top-reclaimed-wood-dining-table')), ['rustic-reclaimed']);
   assert.match(speciesRecord('manchester-solid-top-reclaimed-wood-dining-table').speciesSource, /156/);
 
-  assert.deepEqual(offeredFinishIds(product('build-your-own-live-edge-table')), ['natural-walnut', 'cherry', 'hickory', 'spalted-maple']);
+  assert.deepEqual(offeredFinishIds(product('build-your-own-live-edge-table')), ['rustic-walnut', 'cherry', 'hickory', 'spalted-maple']);
   assert.deepEqual(offeredFinishIds(product('barrel-table')), ['quarter-sawn-white-oak', 'hickory']);
-  assert.deepEqual(offeredFinishIds(product('settlers-trestle-live-edge-table')), ['natural-walnut', 'brown-maple', 'cherry']);
+  assert.deepEqual(offeredFinishIds(product('settlers-trestle-live-edge-table')), ['rustic-walnut', 'brown-maple', 'cherry']);
+  assert.match(speciesRecord('almanzo-amish-solid-top-reclaimed-wood-dining-table').speciesSource, /Rustic Walnut Is Not Listed/);
+  assert.equal(offeredFinishIds(product('carlisle-round-table')).some((id) => /walnut/i.test(id)), false);
+  assert.equal(offeredFinishIds(product('bronson-pub-table-1')).some((id) => /walnut/i.test(id)), false);
+  assert.equal(offeredFinishIds(product('frontier-shaker-leg-table')).some((id) => /walnut/i.test(id)), false);
+  assert.equal(offeredFinishIds(product('manchester-solid-top-reclaimed-wood-dining-table')).some((id) => /walnut/i.test(id)), false);
+  assert.equal(offeredFinishIds(product('davinci-amish-solid-round-top-reclaimed-wood-dining-table')).some((id) => /walnut/i.test(id)), false);
   assert.equal(speciesRecord('settlers-trestle-live-edge-table').unsupportedWoods.includes('Wormy Maple'), true);
 
   assert.equal(finishAllowed('baytown-double-pedestal-dining-table', 'cherry'), true);
   assert.equal(finishAllowed('baytown-double-pedestal-dining-table', 'painted-two-tone'), false);
   assert.equal(finishAllowed('westin-pedestal-table', 'natural-walnut'), false);
+  assert.equal(finishAllowed('westin-pedestal-table', 'rustic-walnut'), true);
+  assert.equal(finishAllowed('xavier-trestle-table', 'rustic-walnut'), true);
+  assert.equal(finishAllowed('xavier-trestle-table', 'natural-walnut'), false);
+  assert.equal(finishAllowed('carlisle-round-table', 'rustic-walnut'), false);
   assert.equal(finishAllowed('carlisle-round-table', 'painted-two-tone'), true);
   assert.equal(finishAllowed('westin-pedestal-table', KEEP), true);
   assert.equal(finishAllowed('asheville-leg-table', KEEP), false);
@@ -147,6 +159,18 @@ async function swatchAverage(finishId) {
   return { r: r / n, g: g / n, b: b / n, hex: `#${[r, g, b].map((v) => Math.round(v / n).toString(16).padStart(2, '0')).join('')}` };
 }
 
+async function swatchLumaSpread(finishId) {
+  const file = FINISH_SWATCH[finishId];
+  const path = fileURLToPath(new URL(`../public/${file}`, import.meta.url));
+  const { data, info } = await sharp(path).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const lum = [];
+  for (let i = 0; i < data.length; i += info.channels) {
+    lum.push(0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]);
+  }
+  lum.sort((a, b) => a - b);
+  return lum[Math.floor(lum.length * 0.9)] - lum[Math.floor(lum.length * 0.1)];
+}
+
 test('swatch average colors match natural species tones, and Brown Maple differs from Cherry', async () => {
   const maple = await swatchAverage('brown-maple');
   const cherry = await swatchAverage('cherry');
@@ -173,8 +197,16 @@ test('swatch average colors match natural species tones, and Brown Maple differs
   assert.ok(qswo.r >= 180 && qswo.g >= 150 && qswo.b >= 100, `QSWO should be golden light tan to honey, got ${qswo.hex}`);
   assert.ok(qswo.r - qswo.b < 110, `QSWO should not be orange-brown, got ${qswo.hex}`);
 
-  assert.ok(walnut.r <= 120 && walnut.g <= 90 && walnut.b <= 70, `walnut should be chocolate brown, got ${walnut.hex}`);
+  const rusticWalnut = await swatchAverage('rustic-walnut');
+  assert.ok(walnut.r >= 90 && walnut.r <= 150 && walnut.g >= 55 && walnut.g <= 110 && walnut.b >= 25 && walnut.b <= 70, `walnut should be medium golden brown, got ${walnut.hex}`);
+  assert.ok(walnut.r > walnut.g && walnut.g > walnut.b, `walnut should stay brown, got ${walnut.hex}`);
+  assert.ok(rusticWalnut.r >= 55 && rusticWalnut.r <= 110 && rusticWalnut.g <= 70 && rusticWalnut.b <= 40, `rustic walnut should be brown with character, got ${rusticWalnut.hex}`);
+  assert.ok(oak.r > walnut.r, `oak should be lighter than walnut, got oak ${oak.hex} walnut ${walnut.hex}`);
   assert.ok(oak.r >= 170 && oak.g >= 130, `oak should be light tan, got ${oak.hex}`);
   assert.ok(spalted.r >= 190 && spalted.g >= 175, `spalted maple should be pale cream, got ${spalted.hex}`);
-  assert.ok(hickory.r >= 160, `hickory should keep light cream contrast, got ${hickory.hex}`);
+  assert.ok(hickory.r >= 150 && hickory.r <= 190 && hickory.g >= 110 && hickory.b >= 80, `hickory should stay pale cream to light honey, got ${hickory.hex}`);
+  assert.ok(hickory.r - hickory.b < 90, `hickory should not read dark orange brown, got ${hickory.hex}`);
+  assert.ok(hickory.r > hickory.g && hickory.g > hickory.b, `hickory should stay honey, got ${hickory.hex}`);
+  const hickorySpread = await swatchLumaSpread('hickory');
+  assert.ok(hickorySpread >= 40, `hickory should keep pale sapwood and tan heartwood contrast, spread ${hickorySpread.toFixed(1)}`);
 });

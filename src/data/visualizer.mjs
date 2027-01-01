@@ -29,6 +29,7 @@ export function visualizerAlt(alt, title) {
 export const WOOD_FINISHES = [
   { id: 'as-shown', label: "Keep table's shown wood & stain" },
   { id: 'natural-walnut', label: 'Natural Walnut' },
+  { id: 'rustic-walnut', label: 'Rustic Walnut' },
   { id: 'quarter-sawn-white-oak', label: 'Quarter-Sawn White Oak' },
   { id: 'brown-maple', label: 'Brown Maple' },
   { id: 'cherry', label: 'Cherry' },
@@ -41,9 +42,14 @@ export const WOOD_FINISHES = [
 
 export const FINISH_DETAILS = {
   'natural-walnut': {
-    color: 'chocolate brown natural walnut, about #4a3328 to #5e4334, never pale oak, maple, or cherry red',
-    grain: 'usually straight walnut grain with a medium texture and moderate natural luster',
-    character: 'dark American walnut under a clear coat, sometimes rustic live edge figure',
+    color: 'medium golden brown natural walnut, about #754c29, from the PCL Natural walnut chip, never pale oak, maple, or cherry red',
+    grain: 'straight walnut grain with a medium texture and moderate natural luster',
+    character: 'American walnut under a clear natural coat, with the even grain of select walnut',
+  },
+  'rustic-walnut': {
+    color: 'medium brown rustic walnut, about #4f2a13, with lighter sapwood and darker heartwood, never pale oak or cherry red',
+    grain: 'walnut grain with mineral streaks, knots, and natural character',
+    character: 'rustic American walnut under a clear natural coat, with knots and color variation left visible',
   },
   'quarter-sawn-white-oak': {
     color: 'golden light tan to honey, about #c4a472 to #d2b07e, NOT orange-brown',
@@ -61,9 +67,9 @@ export const FINISH_DETAILS = {
     character: 'natural cherry under a clear coat; rustic cherry may show small burls or tiny knots',
   },
   hickory: {
-    color: 'strong light cream to dark brown contrast, from creamy sapwood to brown heartwood',
-    grain: 'distinct deep hickory grain with bold light/dark contrast across the boards',
-    character: 'natural hickory with visible grain variation; burnt hickory reads darker but keeps that contrast',
+    color: 'pale cream to light honey, about #a48060, from the Barkman OCS-100 Natural Hickory chip. The table stays pale cream to light honey. This is not a dark brown stain.',
+    grain: 'visible hickory grain on pale cream boards, with tan streaks and lighter sapwood',
+    character: 'natural hickory under a clear coat, matching the OCS-100 Natural Hickory chip. The PCL Natural Hickory chip shows the same pale sapwood with tan and brown heartwood streaks. Keep the overall table light.',
   },
   oak: {
     color: 'light tan with pinkish cast, about #c9a888 to #d4b496',

@@ -6,9 +6,14 @@ export const DEFAULT_OPENAI_QUALITY = 'high';
 export const KEEP_SHOWN_FINISH = "Keep table's shown wood & stain";
 export const FINISH_DETAILS = {
   'Natural Walnut': {
-    color: 'chocolate brown natural walnut, about #4a3328 to #5e4334, never pale oak, maple, or cherry red',
-    grain: 'usually straight walnut grain with a medium texture and moderate natural luster',
-    character: 'dark American walnut under a clear coat, sometimes rustic live edge figure',
+    color: 'medium golden brown natural walnut, about #754c29, from the PCL Natural walnut chip, never pale oak, maple, or cherry red',
+    grain: 'straight walnut grain with a medium texture and moderate natural luster',
+    character: 'American walnut under a clear natural coat, with the even grain of select walnut',
+  },
+  'Rustic Walnut': {
+    color: 'medium brown rustic walnut, about #4f2a13, with lighter sapwood and darker heartwood, never pale oak or cherry red',
+    grain: 'walnut grain with mineral streaks, knots, and natural character',
+    character: 'rustic American walnut under a clear natural coat, with knots and color variation left visible',
   },
   'Quarter-Sawn White Oak': {
     color: 'golden light tan to honey, about #c4a472 to #d2b07e, NOT orange-brown',
@@ -26,9 +31,9 @@ export const FINISH_DETAILS = {
     character: 'natural cherry under a clear coat; rustic cherry may show small burls or tiny knots',
   },
   Hickory: {
-    color: 'strong light cream to dark brown contrast, from creamy sapwood to brown heartwood',
-    grain: 'distinct deep hickory grain with bold light/dark contrast across the boards',
-    character: 'natural hickory with visible grain variation; burnt hickory reads darker but keeps that contrast',
+    color: 'pale cream to light honey, about #a48060, from the Barkman OCS-100 Natural Hickory chip. The table stays pale cream to light honey. This is not a dark brown stain.',
+    grain: 'visible hickory grain on pale cream boards, with tan streaks and lighter sapwood',
+    character: 'natural hickory under a clear coat, matching the OCS-100 Natural Hickory chip. The PCL Natural Hickory chip shows the same pale sapwood with tan and brown heartwood streaks. Keep the overall table light.',
   },
   Oak: {
     color: 'light tan with pinkish cast, about #c9a888 to #d4b496',
@@ -98,13 +103,28 @@ export function finishPrompt(finishLabel, note, options = {}) {
     lines.push('This catalog table is a pub, bar, or counter table. Keep it at pub height relative to the room, taller than a dining table.');
   }
   const swatchPhoto = provider === 'xai' ? '<IMAGE_2>' : 'the third image';
+  const stainPrompt = String(options.stainPrompt || '').trim();
+  const stainLabel = String(options.stainLabel || '').trim();
+  const stainType = String(options.stainType || '').trim();
+  const stainHasChip = options.stainHasChip !== false;
   if (!isKeepShownFinish(finish)) {
     const detail = FINISH_DETAILS[finish] || {
       color: `${finish} color`,
       grain: `${finish} grain`,
       character: `${finish} character`,
     };
-    lines.push(`FINISH PRIORITY: Change the table wood and stain to ${finish}. Color: ${detail.color}. Grain: ${detail.grain}. Character: ${detail.character}. Match ${swatchPhoto}, the finish reference swatch, for color, grain, and character. The chosen ${finish} finish REPLACES the catalog photo's stain entirely. The catalog photo's color is not a reference for color when a new finish is picked. Recolor and regrain the wood. Do not keep the catalog photo wood color, grain, or stain when they differ from ${finish}. Keep the catalog table shape, joinery, and base.`);
+    const matchSwatch = stainPrompt
+      ? `Keep the ${finish} species grain and character.`
+      : `Match ${swatchPhoto}, the finish reference swatch, for color, grain, and character.`;
+    lines.push(`FINISH PRIORITY: Change the table wood and stain to ${finish}. Color: ${detail.color}. Grain: ${detail.grain}. Character: ${detail.character}. ${matchSwatch} The chosen ${finish} finish REPLACES the catalog photo's stain entirely. The catalog photo's color is not a reference for color when a new finish is picked. Recolor and regrain the wood. Do not keep the catalog photo wood color, grain, or stain when they differ from ${finish}. Keep the exact table geometry, silhouette, base type, leg and pedestal count, and proportions from the table reference image. Change only the wood color and finish. Do not add, remove, or reshape legs, pedestals, aprons, or tops.`);
+    if (stainPrompt) {
+      if (!stainHasChip) {
+        lines.push(`STAIN PRIORITY: Apply ${stainLabel || 'the chosen stain'} to the ${finish} table. ${stainPrompt} ${swatchPhoto} is the ${finish} species swatch, not a stain chip. Do not invent a color from the stain name. Keep the ${finish} species grain.`);
+      } else {
+        const chipKind = stainType === 'paint' ? 'paint chip' : 'stain chip';
+        lines.push(`STAIN PRIORITY: Apply ${stainLabel || 'the chosen stain'} to the ${finish} table. ${stainPrompt} Match ${swatchPhoto}, the ${chipKind}, for tone, undertone, and depth. Keep the ${finish} species grain unless the finish is opaque paint.`);
+      }
+    }
   }
   lines.push(`Preserve every real structural feature of the catalog table's base from the catalog photo in ${catalogPhoto}, including solid wood or black metal/steel panels when present in the catalog photo.`);
   lines.push('Keep exact 3D front-to-back depth and authentic through-beam / mortise-and-tenon joinery: when a stretcher beam passes through a leg frame or panel and protrudes on the outer face, keep that exact outer-face protrusion and never flip, double, or float the end block on the inner face.');
@@ -320,6 +340,10 @@ export async function editRoomImage(env, input) {
       provider: 'openai',
       tableTitle: input.tableTitle,
       tableHandle: input.tableHandle,
+      stainLabel: input.stainLabel,
+      stainPrompt: input.stainPrompt,
+      stainType: input.stainType,
+      stainHasChip: input.stainHasChip,
     });
     const form = buildOpenAIForm({
       model,
@@ -349,6 +373,10 @@ export async function editRoomImage(env, input) {
     provider: 'xai',
     tableTitle: input.tableTitle,
     tableHandle: input.tableHandle,
+    stainLabel: input.stainLabel,
+    stainPrompt: input.stainPrompt,
+    stainType: input.stainType,
+    stainHasChip: input.stainHasChip,
   });
   const payload = buildEditPayload({
     model,

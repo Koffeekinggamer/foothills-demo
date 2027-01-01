@@ -9,6 +9,7 @@ import { withBase } from '../data/url';
 import { COLLECTIONS, PRODUCTS } from '../data/catalog';
 import { imageFlag } from '../data/image-flags.mjs';
 import { WOOD_FINISHES, finishesForTable, swatchPath, tableFacets, visualizerAlt, visualizerDisplayName, visualizerTableHandles } from '../data/visualizer.mjs';
+import { TABLE_STAINS } from '../data/table-stains.mjs';
 import { SITE } from '../data/site';
 import { breadcrumbLd, pageTitle } from '../data/seo.mjs';
 
@@ -218,8 +219,8 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
       </li>
 
       <li class="viz-step" data-step="wood" hidden>
-        <h2 class="h3">Choose your wood</h2>
-        <p class="muted">Keep the wood shown on this table, or pick another wood species offered for it. Your preview starts when you pick a wood.</p>
+        <h2 class="h3">Choose wood & stain</h2>
+        <p class="muted">Keep the finish shown, or pick a wood species and then a stain.</p>
         <div class="viz-wood">
         <div class="viz-selected viz-selected--wood" data-viz-wood-selected>
           <img data-viz-wood-img alt="Selected dining table" width="320" height="240" decoding="async" hidden />
@@ -243,6 +244,26 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
                 </label>
               );
             })}
+          </div>
+        </fieldset>
+        <fieldset class="viz-stain" data-viz-stain hidden>
+          <legend class="sr-only">Stain</legend>
+          <div class="viz-finish__grid" role="radiogroup" aria-label="Stain" data-viz-stain-grid>
+            {TABLE_STAINS.map((stain) => (
+              <label class="viz-swatch" data-stain-id={stain.id} aria-label={stain.label}>
+                <input type="radio" name="stain" value={stain.id} checked={stain.id === 'natural'} />
+                <img
+                  src={withBase(`/${stain.chip}`)}
+                  alt={`${stain.label} stain chip`}
+                  width="128"
+                  height="128"
+                  loading="eager"
+                  decoding="async"
+                  data-viz-stain-chip={stain.id}
+                />
+                <span>{stain.label}</span>
+              </label>
+            ))}
           </div>
         </fieldset>
         <div class="btn-row viz-step-actions">
@@ -297,18 +318,6 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
               <button class="viz-compare__btn" type="button" data-viz-toggle aria-pressed="false">Show original only</button>
             </div>
           </div>
-          <div class="viz-preview__aside">
-            <div class="viz-retry-wood">
-              <p class="viz-picker__label" id="viz-retry-wood-label">Try another wood</p>
-              <div class="viz-finish__grid" role="group" aria-labelledby="viz-retry-wood-label" data-viz-retry-woods></div>
-            </div>
-            <p class="muted viz-remaining" data-viz-remaining hidden></p>
-            <div class="viz-next-actions">
-              <a class="btn" href={withBase('/pages/book')} data-track="book_appointment_click" data-cta-location="visualizer">Book a visit</a>
-              <a class="btn btn--secondary" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="visualizer">Call</a>
-              <a class="btn btn--secondary" href={SITE.sms} data-podium data-track="text_us_click" data-cta-location="visualizer">Text us</a>
-            </div>
-          </div>
         </div>
         </div>
         <div class="viz-generate__side">
@@ -316,6 +325,18 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
         <div class="viz-summary" data-viz-summary>
           <p><span class="muted">Table</span> <span data-viz-summary-table></span></p>
           <p><span class="muted">Wood</span> <span data-viz-summary-wood>As shown</span></p>
+        </div>
+        <div class="viz-preview__aside" data-viz-preview-aside hidden>
+          <div class="viz-retry-wood">
+            <p class="viz-picker__label" id="viz-retry-wood-label">Try another wood</p>
+            <div class="viz-finish__grid" role="group" aria-labelledby="viz-retry-wood-label" data-viz-retry-woods></div>
+          </div>
+          <p class="muted viz-remaining" data-viz-remaining hidden></p>
+          <div class="viz-next-actions">
+            <a class="btn" href={withBase('/pages/book')} data-track="book_appointment_click" data-cta-location="visualizer">Book a visit</a>
+            <a class="btn btn--secondary" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="visualizer">Call</a>
+            <a class="btn btn--secondary" href={SITE.sms} data-podium data-track="text_us_click" data-cta-location="visualizer">Text us</a>
+          </div>
         </div>
         <details class="viz-note">
           <summary>Add a note<span class="opt"> (optional)</span></summary>

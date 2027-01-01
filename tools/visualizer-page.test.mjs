@@ -103,14 +103,39 @@ test('source pages link See It in My Space from home, nav, and dining table prod
   const finishes = read('src/data/visualizer.mjs');
   assert.match(finishes, /Keep table's shown wood & stain/);
   assert.match(finishes, /Natural Walnut/);
+  assert.match(finishes, /Rustic Walnut/);
   assert.match(finishes, /Hickory/);
+  assert.match(finishes, /pale cream to light honey/);
+  assert.match(finishes, /OCS-100 Natural Hickory chip/);
+  assert.match(finishes, /not a dark brown stain/);
+  assert.match(read('src/styles/demo.css'), /\.viz:has\(\[data-viz-preview\]:not\(\[hidden\]\)\) \.viz-generate \{\s*grid-template-columns: minmax\(0, 1\.35fr\) minmax\(16rem, 22rem\);/);
   assert.match(finishes, /Rustic \/ Reclaimed/);
   assert.match(page, /data-finish-ids|finishesForTable|offeredFinishIds/);
+  assert.match(page, /Choose wood & stain/);
+  assert.match(page, /Keep the finish shown, or pick a wood species and then a stain\./);
+  assert.match(page, /data-viz-stain/);
+  assert.match(read('src/data/table-stains.mjs'), /Black \(paint\)/);
+  assert.equal(page.includes('No chip'), false);
+  assert.match(page, /data-viz-stain-chip/);
+  assert.match(read('src/data/table-stains.mjs'), /stains\/antique-mahogany\.webp/);
+  assert.match(read('src/data/table-stains.mjs'), /stains\/weatherwood\.webp/);
+  assert.match(read('docs/stain-reference.md'), /Antique Mahogany/);
+  assert.match(read('docs/stain-reference.md'), /Weatherwood/);
+  assert.match(read('docs/stain-reference.md'), /Approximate: yes/);
+  assert.match(read('docs/stain-reference.html'), /Approximate/);
+  assert.match(read('docs/stain-reference.md'), /Chip: stains\/antique-mahogany\.webp/);
+  assert.match(read('docs/stain-reference.md'), /Chip: stains\/weatherwood\.webp/);
+  assert.equal(read('docs/stain-reference.md').includes('Chip: none'), false);
+  assert.match(read('docs/stain-reference.html'), /Owner sheet/);
+  assert.equal(existsSync(join(root, 'docs/stain-reference.png')), true);
+  assert.equal(DASH.test(read('docs/stain-reference.md') + read('docs/stain-reference.html')), false);
   const headers = read('public/_headers');
   assert.match(headers, /camera=\(self\)/);
   assert.equal(headers.includes('interest-cohort'), false);
   assert.equal(headers.includes('camera=()'), false);
   const client = read('src/scripts/visualizer-client.js');
+  assert.match(client, /stain: currentStain\(\)/);
+  assert.match(client, /scheduleChoiceRender/);
   assert.match(client, /setCameraNote\(''\)/);
   assert.match(client, /PREPARING_COPY/);
   assert.match(client, /previewUi\.leadGate/);
@@ -127,7 +152,7 @@ test('source pages link See It in My Space from home, nav, and dining table prod
   assert.equal(/15 to 20/.test(client), false);
   assert.match(finishes, /Quarter-Sawn White Oak/);
   assert.match(finishes, /Painted \/ Two-Tone/);
-  assert.equal(DASH.test(page + home + pdp + finishes + client), false);
+  assert.equal(DASH.test(page + home + pdp + finishes + client + read('src/data/table-stains.mjs')), false);
 });
 
 test('built visualizer and dining table pages keep the entry points, with no dash or alt issues', {
@@ -171,6 +196,9 @@ test('built visualizer and dining table pages keep the entry points, with no das
   assert.match(pdp, new RegExp(`/see-it-in-my-space\\?product=${TABLE}`));
   if (bench) assert.equal(readFileSync(bench, 'utf8').includes('pdp__space'), false);
   assert.match(home, /\/see-it-in-my-space/);
+  assert.equal(viz.includes('No chip'), false);
+  assert.match(viz, /stains\/antique-mahogany\.webp/);
+  assert.match(viz, /stains\/weatherwood\.webp/);
   assert.equal(DASH.test(viz), false);
   assert.deepEqual(auditImgs(viz), []);
   assert.deepEqual(auditImgs(pdp), []);
@@ -228,19 +256,19 @@ test('Playwright: product query, overflow, and nav stay intact at 360, 390, 1280
       assert.equal(selectedSrc.includes('almanzo-amish-extendable-top-reclaimed-wood-dining-table'), false);
       const visibleFinishes = async () => page.locator('[data-finish-id]:not([hidden])').evaluateAll((els) => els.map((el) => el.getAttribute('data-finish-id')));
       await clickContinueToWood(page);
-      assert.deepEqual(await visibleFinishes(), ['as-shown', 'natural-walnut', 'cherry']);
+      assert.deepEqual(await visibleFinishes(), ['as-shown', 'rustic-walnut', 'cherry']);
       await page.getByRole('button', { name: 'Back to table' }).click();
       await page.locator('.viz-pick[data-handle="westin-pedestal-table"]').click();
       await clickContinueToWood(page);
-      assert.deepEqual(await visibleFinishes(), ['as-shown', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'oak']);
+      assert.deepEqual(await visibleFinishes(), ['as-shown', 'rustic-walnut', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'oak']);
       await page.getByRole('button', { name: 'Back to table' }).click();
       await page.locator('.viz-pick[data-handle="arts-crafts-pub-table"]').click();
       await clickContinueToWood(page);
-      assert.deepEqual(await visibleFinishes(), ['as-shown', 'natural-walnut', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'hickory', 'oak']);
+      assert.deepEqual(await visibleFinishes(), ['as-shown', 'natural-walnut', 'rustic-walnut', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'hickory', 'oak']);
       await page.getByRole('button', { name: 'Back to table' }).click();
       await page.locator('.viz-pick[data-handle="baytown-double-pedestal-dining-table"]').click();
       await clickContinueToWood(page);
-      assert.deepEqual(await visibleFinishes(), ['as-shown', 'natural-walnut', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'hickory', 'oak']);
+      assert.deepEqual(await visibleFinishes(), ['as-shown', 'natural-walnut', 'rustic-walnut', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'hickory', 'oak']);
       await page.getByRole('button', { name: 'Back to table' }).click();
       if (width === 390) {
         const cardWidths = await page.locator('.viz-pick').evaluateAll((els) => els.filter((el) => !el.closest('li')?.hidden).map((el) => el.getBoundingClientRect().width));
@@ -357,6 +385,7 @@ test('loading and result keep one primary action and the preview controls reacha
     await desktop.locator('[data-step="generate"] h2').evaluate((el) => el.scrollIntoView({ block: 'start' }));
     const loadingCopy = await desktop.locator('[data-viz-render-copy]').boundingBox();
     assert.ok(loadingCopy && loadingCopy.y + loadingCopy.height <= 900, 'desktop loading message stays in the first screen');
+    await assertSummaryBesidePreview(desktop, '.viz-render__frame', 'loading');
     await desktop.close();
 
     const result = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -365,6 +394,18 @@ test('loading and result keep one primary action and the preview controls reacha
     await result.locator('[data-step="generate"] h2').evaluate((el) => el.scrollIntoView({ block: 'start' }));
     const slider = await result.locator('[data-viz-slider]').boundingBox();
     assert.ok(slider && slider.y + Math.min(slider.height, 48) <= 900, 'desktop result keeps the compare control on the first screen');
+    await assertSummaryBesidePreview(result, '[data-viz-slider]', 'result');
+    const resultPreview = await result.locator('[data-viz-slider]').boundingBox();
+    await result.evaluate(() => {
+      window.fetch = () => new Promise(() => {});
+    });
+    await result.locator('[data-retry-finish="cherry"]').click();
+    await result.locator('.viz.is-rerendering').waitFor({ state: 'attached' });
+    await assertSummaryBesidePreview(result, '[data-viz-slider]', 're-render');
+    const rerenderPreview = await result.locator('[data-viz-slider]').boundingBox();
+    assert.ok(resultPreview && rerenderPreview, 're-render keeps the preview frame');
+    assert.ok(Math.abs(resultPreview.width - rerenderPreview.width) <= 1, 're-render keeps the preview width');
+    assert.ok(Math.abs(resultPreview.height - rerenderPreview.height) <= 1, 're-render keeps the preview height');
     await result.close();
 
     const lead = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -427,11 +468,82 @@ test('picking a wood chip starts the preview, ignores a double tap, and refreshe
     assert.equal(await page.getByRole('button', { name: 'Change wood' }).isVisible(), true);
     await page.getByRole('button', { name: 'Change wood' }).click();
     await page.locator('[data-step="wood"]').waitFor({ state: 'visible' });
-    await page.locator('[data-finish-id="natural-walnut"]').click();
+    await page.locator('[data-finish-id="rustic-walnut"]').click();
+    assert.equal(await page.locator('[data-viz-stain]').isHidden(), true, 'walnut shows no stain row');
     for (let i = 0; i < 40 && posts.length < 2; i += 1) await page.waitForTimeout(100);
     assert.equal(posts.length, 2, 'a new wood after Change wood starts one more render');
-    assert.equal(posts[1].finish, 'natural-walnut');
+    assert.equal(posts[1].finish, 'rustic-walnut');
+    assert.equal(posts[1].stain, 'natural');
     await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
+    const retryIds = await page.locator('[data-retry-finish]').evaluateAll((els) => els.map((el) => el.getAttribute('data-retry-finish')));
+    assert.equal(retryIds.includes('rustic-walnut'), true, 'walnut tables offer walnut in Try another wood');
+    assert.equal(retryIds.includes('natural-walnut'), false, 'Xavier offers Rustic Walnut only');
+    const retrySrc = await page.locator('[data-retry-finish="rustic-walnut"] img').getAttribute('src');
+    assert.match(retrySrc || '', /swatches\/rustic-walnut\.webp/);
+    await page.getByRole('button', { name: 'Change wood' }).click();
+    await page.locator('[data-step="wood"]').waitFor({ state: 'visible' });
+    await page.locator('[data-finish-id="cherry"]').click();
+    await page.locator('[data-viz-stain]').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('[data-stain-id="natural"] input').isChecked(), true);
+    assert.equal(await page.getByText('No chip').count(), 0);
+    assert.match(await page.locator('[data-stain-id="antique-mahogany"] img').getAttribute('src') || '', /stains\/antique-mahogany\.webp/);
+    assert.match(await page.locator('[data-stain-id="weatherwood"] img').getAttribute('src') || '', /stains\/weatherwood\.webp/);
+    assert.equal(await page.locator('[data-stain-id="weatherwood"] img').evaluate((img) => img.naturalWidth > 0), true);
+    await page.waitForTimeout(700);
+    assert.equal(posts.length, 2, 'picking a stainable wood waits for a stain before rendering');
+    await page.locator('[data-stain-id="michaels"]').click();
+    for (let i = 0; i < 40 && posts.length < 3; i += 1) await page.waitForTimeout(100);
+    assert.equal(posts.length, 3, `species then stain should send one render, got ${posts.length}`);
+    assert.equal(posts[2].finish, 'cherry');
+    assert.equal(posts[2].stain, 'michaels');
+    await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
+    await page.close();
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
+test('Try another wood offers walnut only on tables whose builder lists walnut', {
+  skip: !distFile('see-it-in-my-space.html') && 'run npm run build first',
+}, async () => {
+  const { chromium } = await import('playwright-core');
+  const server = await startStatic();
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
+  const preview = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64').toString('base64');
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.route('**/api/visualize', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true, mime: 'image/jpeg', image: preview }),
+      });
+    });
+
+    await page.goto(`${server.origin}/see-it-in-my-space?product=arts-crafts-pub-table`, { waitUntil: 'load' });
+    await page.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+    await page.getByRole('button', { name: 'Continue to table' }).first().click();
+    await clickContinueToWood(page);
+    await page.locator('[data-finish-id="natural-walnut"]').click();
+    assert.equal(await page.locator('[data-viz-stain]').isHidden(), true, 'walnut shows no stain row');
+    await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
+    const walnutRetry = await page.locator('[data-retry-finish]').evaluateAll((els) => els.map((el) => el.getAttribute('data-retry-finish')));
+    assert.equal(walnutRetry.includes('natural-walnut'), true);
+    assert.equal(walnutRetry.includes('rustic-walnut'), true);
+    assert.match(await page.locator('[data-retry-finish="natural-walnut"] img').getAttribute('src') || '', /swatches\/natural-walnut\.webp/);
+
+    await page.goto(`${server.origin}/see-it-in-my-space?product=frontier-shaker-leg-table`, { waitUntil: 'load' });
+    await page.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+    await page.getByRole('button', { name: 'Continue to table' }).first().click();
+    await clickContinueToWood(page);
+    const frontierFinishes = await page.locator('[data-finish-id]:not([hidden])').evaluateAll((els) => els.map((el) => el.getAttribute('data-finish-id')));
+    assert.equal(frontierFinishes.some((id) => /walnut/i.test(id || '')), false);
+    await page.locator('[data-finish-id="as-shown"]').click();
+    await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
+    const frontierRetry = await page.locator('[data-retry-finish]').evaluateAll((els) => els.map((el) => el.getAttribute('data-retry-finish')));
+    assert.equal(frontierRetry.some((id) => /walnut/i.test(id || '')), false, 'tables without walnut omit walnut from Try another wood');
     await page.close();
   } finally {
     await browser.close();
@@ -494,6 +606,14 @@ test('Table step keeps Continue visible on the selected card and in a sticky bar
     server.close();
   }
 });
+
+async function assertSummaryBesidePreview(page, previewSelector, state) {
+  const preview = await page.locator(previewSelector).first().boundingBox();
+  const summary = await page.locator('[data-viz-summary]').boundingBox();
+  assert.ok(preview && summary, `${state} shows the preview and the table summary`);
+  assert.ok(summary.x >= preview.x + preview.width - 2, `${state} keeps the summary in the right column beside the preview`);
+  assert.ok(summary.y < preview.y + preview.height, `${state} keeps the summary beside the preview, not below it`);
+}
 
 test('a rejected photo disables Table, Wood, and Preview until a new photo is accepted', {
   skip: !distFile('see-it-in-my-space.html') && 'run npm run build first',
@@ -602,12 +722,12 @@ test('a 429 restores the last rendered wood, and unlock shows the previews left'
     await page.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
     await page.getByRole('button', { name: 'Continue to table' }).first().click();
     await clickContinueToWood(page);
-    await page.locator('[data-finish-id="natural-walnut"]').click();
+    await page.locator('[data-finish-id="rustic-walnut"]').click();
     await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
     await page.locator('[data-retry-finish="cherry"]').click();
     await page.waitForTimeout(800);
-    assert.equal(await page.locator('input[name="finish"]:checked').getAttribute('value'), 'natural-walnut');
-    assert.equal(await page.locator('[data-retry-finish="natural-walnut"]').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('input[name="finish"]:checked').getAttribute('value'), 'rustic-walnut');
+    assert.equal(await page.locator('[data-retry-finish="rustic-walnut"]').getAttribute('aria-pressed'), 'true');
     assert.equal(await page.locator('[data-retry-finish="cherry"]').getAttribute('aria-pressed'), 'false');
 
     await page.locator('#viz-name').fill('Pat');
@@ -682,7 +802,7 @@ test('render 1 keeps hi-res copy, a 429 needs_lead switches to unlock copy on ev
     await page.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
     await page.getByRole('button', { name: 'Continue to table' }).first().click();
     await clickContinueToWood(page);
-    await page.locator('[data-finish-id="natural-walnut"]').click();
+    await page.locator('[data-finish-id="rustic-walnut"]').click();
     await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
     await page.locator('[data-viz-lead]').waitFor({ state: 'visible', timeout: 8000 });
     assert.equal((await page.locator('[data-viz-lead-title]').textContent() || '').trim(), 'Get the full resolution photo');
@@ -714,7 +834,7 @@ test('render 1 keeps hi-res copy, a 429 needs_lead switches to unlock copy on ev
     for (let i = 0; i < 80 && renders < 3; i += 1) await page.waitForTimeout(100);
     await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
     if (await page.locator('[data-viz-lead]').isHidden()) {
-      await page.locator('[data-retry-finish="natural-walnut"]').click();
+      await page.locator('[data-retry-finish="rustic-walnut"]').click();
     }
     await page.locator('[data-viz-lead]').waitFor({ state: 'visible', timeout: 8000 });
     await page.waitForFunction(() => {
@@ -774,7 +894,7 @@ test('a returning visitor can unlock without a render and the gate copy stays pu
     await page.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
     await page.getByRole('button', { name: 'Continue to table' }).first().click();
     await clickContinueToWood(page);
-    await page.locator('[data-finish-id="natural-walnut"]').click();
+    await page.locator('[data-finish-id="rustic-walnut"]').click();
     await page.locator('[data-viz-lead]').waitFor({ state: 'visible', timeout: 8000 });
     assert.equal(await page.locator('[data-viz-generate-hint]').isVisible(), false);
     assert.equal((await page.locator('[data-viz-lead-title]').textContent() || '').trim(), 'Unlock 5 more previews');
@@ -798,7 +918,7 @@ test('a returning visitor can unlock without a render and the gate copy stays pu
     assert.ok(leadBody);
     assert.equal(Boolean(leadBody.previewImage), false);
     assert.equal(renders, 2);
-    assert.equal(await page.locator('input[name="finish"]:checked').getAttribute('value'), 'natural-walnut');
+    assert.equal(await page.locator('input[name="finish"]:checked').getAttribute('value'), 'rustic-walnut');
     await page.close();
   } finally {
     await browser.close();
@@ -831,7 +951,7 @@ test('a gate 429 puts the gate message and lead form above the fold', {
       await page.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
       await page.getByRole('button', { name: 'Continue to table' }).first().click();
       await clickContinueToWood(page);
-      await page.locator('[data-finish-id="natural-walnut"]').click();
+      await page.locator('[data-finish-id="rustic-walnut"]').click();
       await page.locator('[data-viz-lead]').waitFor({ state: 'visible', timeout: 8000 });
       await page.waitForTimeout(400);
       const fold = await page.evaluate((gate) => {
@@ -909,7 +1029,7 @@ test('the sixth preview says no previews left, and the daily limit notice stays 
     await page.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
     await page.getByRole('button', { name: 'Continue to table' }).first().click();
     await clickContinueToWood(page);
-    await page.locator('[data-finish-id="natural-walnut"]').click();
+    await page.locator('[data-finish-id="rustic-walnut"]').click();
     await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
     const remaining = page.locator('[data-viz-remaining]');
     await remaining.waitFor({ state: 'visible', timeout: 5000 });
@@ -933,8 +1053,14 @@ test('the sixth preview says no previews left, and the daily limit notice stays 
         assert.equal(await cherry.locator('input').isDisabled(), true);
         const opacity = await cherry.evaluate((el) => Number(getComputedStyle(el).opacity));
         assert.ok(opacity < 0.7, `wood option is dimmed, opacity ${opacity}`);
+        const stainInputs = page.locator('input[name="stain"]');
+        const stainCount = await stainInputs.count();
+        for (let i = 0; i < stainCount; i += 1) {
+          assert.equal(await stainInputs.nth(i).isDisabled(), true, 'stain inputs stay disabled at the daily limit');
+        }
         const before = renders;
         await cherry.click({ force: true });
+        await page.locator('[data-stain-id="michaels"]').click({ force: true });
         await page.waitForTimeout(400);
         assert.equal(renders, before, 'a disabled wood option does not start a render');
       }
@@ -1007,7 +1133,7 @@ test('daily_cap and quota_paused show the limit notice and lock preview actions'
       await page.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
       await page.getByRole('button', { name: 'Continue to table' }).first().click();
       await clickContinueToWood(page);
-      await page.locator('[data-finish-id="natural-walnut"]').click();
+      await page.locator('[data-finish-id="rustic-walnut"]').click();
       await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
       await page.locator('[data-retry-finish="cherry"]').click();
       await page.locator('[data-viz-limit]').waitFor({ state: 'visible', timeout: 8000 });

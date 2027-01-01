@@ -1,5 +1,6 @@
 import { diningTable } from '../_lib/dining-tables.js';
 import { finishAllowed } from '../_lib/table-woods.js';
+import { NATURAL_STAIN_ID, stainAllowed, stainById, stainChipPath, stainPromptFor, stainRenderLabel } from '../../src/data/table-stains.mjs';
 import { chargeUnlockUse, inspectUnlock, recordPreview } from '../_lib/visualize-gate.js';
 import { resolveRoomPhoto, ROOM_PHOTO_ERROR } from '../_lib/visualize-room-check.js';
 import { editRoomImage, isKeepShownFinish, toDataUrl } from '../_lib/visualize-provider.js';
@@ -36,6 +37,7 @@ const VERIFY_ERROR = 'We could not verify that submission. Please try again, or 
 const TABLE_ERROR = 'Choose a dining table from the Foothills collection.';
 const FINISH_ERROR = 'Choose a wood species and stain tone.';
 const OFFERED_ERROR = 'Choose a wood species offered for that table.';
+const STAIN_ERROR = 'Choose a stain offered for that wood.';
 const IMAGE_FETCH_ERROR = 'We could not load that table photo. Please try another table, or call (864) 457-2400.';
 const PREVIEW_MODELS = ['gpt-image-2.6-sunburst', 'gpt-image-1.5'];
 const PREVIEW_QUALITIES = ['high', 'medium', 'auto'];
@@ -129,6 +131,13 @@ export async function handleVisualize(context) {
   if (!finish) return json({ ok: false, error: FINISH_ERROR }, 400);
   if (!finishAllowed(handle, finishId)) return json({ ok: false, error: OFFERED_ERROR }, 400);
 
+  const keepShown = isKeepShownFinish(finish);
+  const stainId = keepShown ? '' : String(body.stain || NATURAL_STAIN_ID);
+  const stain = stainId ? stainById(stainId) : null;
+  if (!keepShown && (!stain || !stainAllowed(finishId, stainId))) {
+    return json({ ok: false, error: STAIN_ERROR }, 400);
+  }
+
   const noted = parseNote(body.note);
   if (noted.error) return json({ ok: false, error: noted.error }, 400);
 
@@ -167,9 +176,13 @@ export async function handleVisualize(context) {
     }
 
     let swatchDataUrl = '';
-    if (!isKeepShownFinish(finish)) {
-      const swatchPath = FINISH_SWATCH[finishId];
-      const swatchImage = swatchPath ? await fetchSiteImage(request, env, swatchPath, '/swatches/') : { error: IMAGE_FETCH_ERROR };
+    let stainHasChip = true;
+    if (!keepShown) {
+      const stainChip = stain && stain.id !== NATURAL_STAIN_ID ? stainChipPath(finishId, stain.id) : '';
+      stainHasChip = !stain || stain.id === NATURAL_STAIN_ID || Boolean(stainChip);
+      const chipPath = stainChip || FINISH_SWATCH[finishId] || stainChipPath(finishId, NATURAL_STAIN_ID);
+      const prefix = chipPath.startsWith('stains/') ? '/stains/' : '/swatches/';
+      const swatchImage = chipPath ? await fetchSiteImage(request, env, chipPath, prefix) : { error: IMAGE_FETCH_ERROR };
       if (swatchImage.error) {
         await releaseBudget(env, reserved.reservationId);
         return json({ ok: false, error: swatchImage.error }, 502);
@@ -184,6 +197,10 @@ export async function handleVisualize(context) {
       tableDataUrl: toDataUrl(tableImage.type, tableImage.bytes),
       swatchDataUrl,
       finishLabel: finish,
+      stainLabel: stain ? stainRenderLabel(finish, stain.id) : '',
+      stainPrompt: stain && stain.id !== NATURAL_STAIN_ID ? stainPromptFor(finishId, stain.id) : '',
+      stainType: stain ? stain.type : '',
+      stainHasChip,
       note: '',
       tableTitle: table.title,
       tableHandle: handle,
@@ -213,6 +230,7 @@ export async function handleVisualize(context) {
       handle,
       title: table.title,
       finish,
+      stain: stain ? stain.id : '',
       mime: rendered.mime,
       image: rendered.b64,
       remaining: charged.remaining,

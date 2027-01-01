@@ -2,24 +2,28 @@
  *  Empty arrays mean the shopper may only keep the shown wood and stain. */
 export const TABLE_FINISH_IDS = {
   "almanzo-amish-extendable-top-reclaimed-wood-dining-table": [
+    "rustic-walnut",
     "brown-maple",
     "hickory",
     "oak",
     "rustic-reclaimed"
   ],
   "almanzo-amish-solid-top-reclaimed-wood-dining-table": [
+    "rustic-walnut",
     "brown-maple",
     "hickory",
     "oak",
     "rustic-reclaimed"
   ],
   "amish-reclaimed-barnwood-1869-solid-top-dining-table": [
+    "rustic-walnut",
     "brown-maple",
     "hickory",
     "oak",
     "rustic-reclaimed"
   ],
   "amish-reclaimed-wood-1869-tempered-glass-top-table": [
+    "rustic-walnut",
     "brown-maple",
     "hickory",
     "oak",
@@ -27,6 +31,7 @@ export const TABLE_FINISH_IDS = {
   ],
   "arts-crafts-pub-table": [
     "natural-walnut",
+    "rustic-walnut",
     "quarter-sawn-white-oak",
     "brown-maple",
     "cherry",
@@ -39,6 +44,7 @@ export const TABLE_FINISH_IDS = {
   ],
   "baytown-double-pedestal-dining-table": [
     "natural-walnut",
+    "rustic-walnut",
     "quarter-sawn-white-oak",
     "brown-maple",
     "cherry",
@@ -47,6 +53,7 @@ export const TABLE_FINISH_IDS = {
   ],
   "berkshire-leg-dining-table": [
     "natural-walnut",
+    "rustic-walnut",
     "quarter-sawn-white-oak",
     "brown-maple",
     "cherry",
@@ -55,6 +62,7 @@ export const TABLE_FINISH_IDS = {
   ],
   "bridgeport-trestle-dining-table": [
     "natural-walnut",
+    "rustic-walnut",
     "quarter-sawn-white-oak",
     "brown-maple",
     "cherry",
@@ -62,18 +70,21 @@ export const TABLE_FINISH_IDS = {
     "oak"
   ],
   "brighthouse-amish-solid-top-reclaimed-wood-dining-table": [
+    "rustic-walnut",
     "brown-maple",
     "hickory",
     "oak",
     "rustic-reclaimed"
   ],
   "bristol-amish-extendable-top-reclaimed-wood-dining-table": [
+    "rustic-walnut",
     "brown-maple",
     "hickory",
     "oak",
     "rustic-reclaimed"
   ],
   "bristol-amish-solid-top-reclaimed-wood-dining-table": [
+    "rustic-walnut",
     "brown-maple",
     "hickory",
     "oak",
@@ -81,6 +92,7 @@ export const TABLE_FINISH_IDS = {
   ],
   "broadway-leg-dining-table": [
     "natural-walnut",
+    "rustic-walnut",
     "quarter-sawn-white-oak",
     "brown-maple",
     "cherry",
@@ -103,13 +115,14 @@ export const TABLE_FINISH_IDS = {
     "oak"
   ],
   "build-your-own-live-edge-table": [
-    "natural-walnut",
+    "rustic-walnut",
     "cherry",
     "hickory",
     "spalted-maple"
   ],
   "burlington-table": [
     "natural-walnut",
+    "rustic-walnut",
     "quarter-sawn-white-oak",
     "brown-maple",
     "cherry",
@@ -117,12 +130,14 @@ export const TABLE_FINISH_IDS = {
     "oak"
   ],
   "buxton-amish-extendable-top-reclaimed-wood-dining-table": [
+    "rustic-walnut",
     "brown-maple",
     "hickory",
     "oak",
     "rustic-reclaimed"
   ],
   "buxton-amish-solid-top-reclaimed-wood-dining-table": [
+    "rustic-walnut",
     "brown-maple",
     "hickory",
     "oak",
@@ -130,6 +145,7 @@ export const TABLE_FINISH_IDS = {
   ],
   "cambridge-trestle-table": [
     "natural-walnut",
+    "rustic-walnut",
     "quarter-sawn-white-oak",
     "brown-maple",
     "cherry",
@@ -154,6 +170,7 @@ export const TABLE_FINISH_IDS = {
   ],
   "chesapeake-trestle-table-w-2-self-storing-leaves": [
     "natural-walnut",
+    "rustic-walnut",
     "quarter-sawn-white-oak",
     "brown-maple",
     "cherry",
@@ -161,6 +178,7 @@ export const TABLE_FINISH_IDS = {
     "oak"
   ],
   "cleveland-amish-solid-top-reclaimed-wood-dining-table": [
+    "rustic-walnut",
     "brown-maple",
     "hickory",
     "oak",
@@ -168,6 +186,7 @@ export const TABLE_FINISH_IDS = {
   ],
   "colebrook-trestle-table": [
     "natural-walnut",
+    "rustic-walnut",
     "quarter-sawn-white-oak",
     "brown-maple",
     "cherry",
@@ -183,12 +202,14 @@ export const TABLE_FINISH_IDS = {
     "oak"
   ],
   "croft-amish-extendable-top-reclaimed-wood-dining-table": [
+    "rustic-walnut",
     "brown-maple",
     "hickory",
     "oak",
     "rustic-reclaimed"
   ],
   "croft-amish-solid-top-reclaimed-wood-dining-table": [
+    "rustic-walnut",
     "brown-maple",
     "hickory",
     "oak",
@@ -215,6 +236,7 @@ export const TABLE_FINISH_IDS = {
   ],
   "denver-leg-table": [
     "natural-walnut",
+    "rustic-walnut",
     "quarter-sawn-white-oak",
     "brown-maple",
     "cherry",
@@ -223,6 +245,7 @@ export const TABLE_FINISH_IDS = {
   ],
   "dover-leg-table-w-2-self-storing-leaves": [
     "natural-walnut",
+    "rustic-walnut",
     "quarter-sawn-white-oak",
     "brown-maple",
     "cherry",
@@ -230,6 +253,7 @@ export const TABLE_FINISH_IDS = {
     "oak"
   ],
   "edinburgh-amish-solid-top-reclaimed-wood-dining-table": [
+    "rustic-walnut",
     "brown-maple",
     "hickory",
     "oak",
@@ -245,6 +269,7 @@ export const TABLE_FINISH_IDS = {
   ],
   "ethan-dining-table-w-2-self-storing-leaves": [
     "natural-walnut",
+    "rustic-walnut",
     "quarter-sawn-white-oak",
     "brown-maple",
     "cherry",
@@ -261,6 +286,7 @@ export const TABLE_FINISH_IDS = {
   ],
   "fremont-trestle-table-w-2-self-storing-leaves": [
     "natural-walnut",
+    "rustic-walnut",
     "quarter-sawn-white-oak",
     "brown-maple",
     "cherry",
@@ -288,18 +314,21 @@ export const TABLE_FINISH_IDS = {
     "oak"
   ],
   "golden-gate-amish-solid-top-reclaimed-wood-dining-table": [
+    "rustic-walnut",
     "brown-maple",
     "hickory",
     "oak",
     "rustic-reclaimed"
   ],
   "grove-amish-extendable-top-reclaimed-wood-dining-table": [
+    "rustic-walnut",
     "brown-maple",
     "hickory",
     "oak",
     "rustic-reclaimed"
   ],
   "grove-amish-solid-top-reclaimed-wood-dining-table": [
+    "rustic-walnut",
     "brown-maple",
     "hickory",
     "oak",
@@ -307,6 +336,7 @@ export const TABLE_FINISH_IDS = {
   ],
   "hampton-trestle-table-w-2-self-storing-leaves": [
     "natural-walnut",
+    "rustic-walnut",
     "quarter-sawn-white-oak",
     "brown-maple",
     "cherry",
@@ -314,6 +344,7 @@ export const TABLE_FINISH_IDS = {
     "oak"
   ],
   "hartland-amish-solid-top-reclaimed-wood-dining-table": [
+    "rustic-walnut",
     "brown-maple",
     "hickory",
     "oak",
@@ -321,6 +352,7 @@ export const TABLE_FINISH_IDS = {
   ],
   "heidi-table": [
     "natural-walnut",
+    "rustic-walnut",
     "quarter-sawn-white-oak",
     "brown-maple",
     "cherry",
@@ -329,6 +361,7 @@ export const TABLE_FINISH_IDS = {
   ],
   "imperial-pedestal-table": [
     "natural-walnut",
+    "rustic-walnut",
     "quarter-sawn-white-oak",
     "brown-maple",
     "cherry",
@@ -360,18 +393,21 @@ export const TABLE_FINISH_IDS = {
     "oak"
   ],
   "kings-bridge-solid-top-reclaimed-wood-dining-table": [
+    "rustic-walnut",
     "brown-maple",
     "hickory",
     "oak",
     "rustic-reclaimed"
   ],
   "kowan-extendable-top-reclaimed-wood-dining-table": [
+    "rustic-walnut",
     "brown-maple",
     "hickory",
     "oak",
     "rustic-reclaimed"
   ],
   "kowan-solid-top-reclaimed-wood-dining-table": [
+    "rustic-walnut",
     "brown-maple",
     "hickory",
     "oak",
@@ -400,12 +436,14 @@ export const TABLE_FINISH_IDS = {
     "oak"
   ],
   "norwich-extendable-top-reclaimed-wood-dining-table": [
+    "rustic-walnut",
     "brown-maple",
     "hickory",
     "oak",
     "rustic-reclaimed"
   ],
   "norwich-solid-top-reclaimed-wood-dining-table": [
+    "rustic-walnut",
     "brown-maple",
     "hickory",
     "oak",
@@ -413,6 +451,7 @@ export const TABLE_FINISH_IDS = {
   ],
   "old-century-table": [
     "natural-walnut",
+    "rustic-walnut",
     "quarter-sawn-white-oak",
     "brown-maple",
     "cherry",
@@ -430,12 +469,14 @@ export const TABLE_FINISH_IDS = {
     "painted-two-tone"
   ],
   "oxford-extendable-top-reclaimed-wood-dining-table": [
+    "rustic-walnut",
     "brown-maple",
     "hickory",
     "oak",
     "rustic-reclaimed"
   ],
   "oxford-solid-top-reclaimed-wood-dining-table": [
+    "rustic-walnut",
     "brown-maple",
     "hickory",
     "oak",
@@ -443,6 +484,7 @@ export const TABLE_FINISH_IDS = {
   ],
   "reno-trestle-dining-table-w-2-self-storing-leaves": [
     "natural-walnut",
+    "rustic-walnut",
     "quarter-sawn-white-oak",
     "brown-maple",
     "cherry",
@@ -475,6 +517,7 @@ export const TABLE_FINISH_IDS = {
   ],
   "saratoga-trestle-table": [
     "natural-walnut",
+    "rustic-walnut",
     "quarter-sawn-white-oak",
     "brown-maple",
     "cherry",
@@ -490,7 +533,7 @@ export const TABLE_FINISH_IDS = {
     "oak"
   ],
   "settlers-trestle-live-edge-table": [
-    "natural-walnut",
+    "rustic-walnut",
     "brown-maple",
     "cherry"
   ],
@@ -503,18 +546,21 @@ export const TABLE_FINISH_IDS = {
     "oak"
   ],
   "stonehouse-solid-top-reclaimed-wood-dining-table": [
+    "rustic-walnut",
     "brown-maple",
     "hickory",
     "oak",
     "rustic-reclaimed"
   ],
   "stretford-extendable-top-reclaimed-wood-dining-table": [
+    "rustic-walnut",
     "brown-maple",
     "hickory",
     "oak",
     "rustic-reclaimed"
   ],
   "stretford-solid-top-reclaimed-wood-dining-table": [
+    "rustic-walnut",
     "brown-maple",
     "hickory",
     "oak",
@@ -534,12 +580,14 @@ export const TABLE_FINISH_IDS = {
     "oak"
   ],
   "urban-farmhouse-extendable-top-reclaimed-wood-dining-table": [
+    "rustic-walnut",
     "brown-maple",
     "hickory",
     "oak",
     "rustic-reclaimed"
   ],
   "urban-farmhouse-solid-top-reclaimed-wood-dining-table": [
+    "rustic-walnut",
     "brown-maple",
     "hickory",
     "oak",
@@ -547,6 +595,7 @@ export const TABLE_FINISH_IDS = {
   ],
   "vancouver-trestle-table-w-2-self-storing-leaves": [
     "natural-walnut",
+    "rustic-walnut",
     "quarter-sawn-white-oak",
     "brown-maple",
     "cherry",
@@ -555,12 +604,14 @@ export const TABLE_FINISH_IDS = {
   ],
   "wellington-trestle-table": [
     "natural-walnut",
+    "rustic-walnut",
     "quarter-sawn-white-oak",
     "brown-maple",
     "cherry",
     "oak"
   ],
   "westin-pedestal-table": [
+    "rustic-walnut",
     "quarter-sawn-white-oak",
     "brown-maple",
     "cherry",
@@ -575,7 +626,7 @@ export const TABLE_FINISH_IDS = {
     "oak"
   ],
   "xavier-trestle-table": [
-    "natural-walnut",
+    "rustic-walnut",
     "cherry"
   ]
 };

@@ -68,7 +68,7 @@ async function postVisualize(fields, env, {
         headers: { 'content-type': 'application/json' },
       });
     }
-    if (href.endsWith('/catalog/arts-crafts-pub-table.webp') || href.includes('/swatches/')) {
+    if (href.endsWith('/catalog/arts-crafts-pub-table.webp') || href.includes('/swatches/') || href.includes('/stains/')) {
       const accept = String(init?.headers?.Accept || init?.headers?.accept || '');
       assert.match(accept, /image\/webp/);
       assert.match(accept, /image\/jpeg/);
@@ -474,6 +474,56 @@ test('a chosen species reaches the OpenAI prompt and a third swatch image', asyn
   assert.match(posted.prompt, /pixel-faithful/i);
   assert.match(posted.prompt, /Do not keep, add, or alter any people/i);
   assert.match(posted.prompt, /pub height/i);
+});
+
+test('a chosen stain reaches the render payload, prompt, and stain chip', async () => {
+  const { status, payload, calls } = await postVisualize(body({ finish: 'cherry', stain: 'michaels' }), {}, { ip: '198.51.100.90' });
+  assert.equal(status, 200);
+  assert.equal(payload.ok, true);
+  assert.equal(payload.finish, 'Cherry');
+  assert.equal(payload.stain, 'michaels');
+  const posted = calls.find((call) => call && call.model);
+  assert.equal(posted.imageCount, 3);
+  assert.match(posted.prompt, /Michaels/);
+  assert.match(posted.prompt, /STAIN PRIORITY/);
+  assert.match(posted.prompt, /Cherry/);
+  assert.match(posted.prompt, /Keep the exact table geometry, silhouette, base type, leg and pedestal count, and proportions/);
+  assert.equal(calls.some((call) => String(call).includes('/stains/michaels.webp')), true);
+  assert.equal(calls.some((call) => String(call).includes('/swatches/cherry.webp')), false);
+});
+
+test('an approximate poly stain sends its builder chip', async () => {
+  const { status, payload, calls } = await postVisualize(body({ finish: 'brown-maple', stain: 'weatherwood' }), {}, { ip: '198.51.100.91' });
+  assert.equal(status, 200);
+  assert.equal(payload.stain, 'weatherwood');
+  const posted = calls.find((call) => call && call.model);
+  assert.match(posted.prompt, /Weatherwood/);
+  assert.match(posted.prompt, /approximate/i);
+  assert.match(posted.prompt, /muted gray brown/i);
+  assert.match(posted.prompt, /STAIN PRIORITY/);
+  assert.equal(calls.some((call) => String(call).includes('/stains/weatherwood.webp')), true);
+  assert.equal(calls.some((call) => String(call).includes('/swatches/brown-maple.webp')), false);
+  const mahogany = await postVisualize(body({ finish: 'cherry', stain: 'antique-mahogany' }), {}, { ip: '198.51.100.92' });
+  assert.equal(mahogany.status, 200);
+  assert.equal(mahogany.payload.stain, 'antique-mahogany');
+  const mahoganyPosted = mahogany.calls.find((call) => call && call.model);
+  assert.match(mahoganyPosted.prompt, /Antique Mahogany/);
+  assert.match(mahoganyPosted.prompt, /#6a4a2c/);
+  assert.equal(mahogany.calls.some((call) => String(call).includes('/stains/antique-mahogany.webp')), true);
+});
+
+test('walnut rejects a tinted stain and keeps Natural', async () => {
+  const blocked = await postVisualize(body({ finish: 'natural-walnut', stain: 'michaels' }), {}, { ip: '198.51.100.93' });
+  assert.equal(blocked.status, 400);
+  assert.match(blocked.payload.error, /stain/i);
+  const natural = await postVisualize(body({ finish: 'natural-walnut', stain: 'natural' }), {}, { ip: '198.51.100.93' });
+  assert.equal(natural.status, 200);
+  assert.equal(natural.payload.stain, 'natural');
+  const rusticBlocked = await postVisualize(body({ finish: 'rustic-walnut', stain: 'michaels' }), {}, { ip: '198.51.100.94' });
+  assert.equal(rusticBlocked.status, 400);
+  const rustic = await postVisualize(body({ finish: 'rustic-walnut', stain: 'natural' }), {}, { ip: '198.51.100.94' });
+  assert.equal(rustic.status, 200);
+  assert.equal(rustic.payload.stain, 'natural');
 });
 
 test('a selfie is rejected before counting or the image model', async () => {
