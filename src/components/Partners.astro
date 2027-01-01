@@ -3,6 +3,9 @@ import { getImage } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import { PARTNERS } from '../data/partners';
 
+const { id = 'partners' } = Astro.props;
+const headingId = `${id}-h`;
+
 const logos = import.meta.glob<{ default: ImageMetadata }>('../assets/img/partners/*.{png,jpg,jpeg,webp}', { eager: true });
 
 function logoFor(file: string): ImageMetadata {
@@ -24,11 +27,11 @@ const cards = await Promise.all(PARTNERS.map(async (partner) => {
 }));
 const solo = PARTNERS.length === 1;
 ---
-<section class:list={['section', 'band', 'partner-network', solo && 'partner-network--solo']} id="partners" aria-labelledby="partners-h">
+<section class:list={['section', 'band', 'partner-network', solo && 'partner-network--solo']} id={id} aria-labelledby={headingId}>
   <div class="wrap">
     <div class="section-head" data-reveal>
       <span class="eyebrow">Our partner network</span>
-      <h2 id="partners-h">Companies we are proud to work with</h2>
+      <h2 id={headingId}>Companies we are proud to work with</h2>
       <p class="lede">Local trades and businesses across the Foothills we trust to take care of homeowners with the same craftsmanship we expect in our showroom.</p>
     </div>
     <ul class:list={['partner-grid', solo && 'partner-grid--solo']} role="list">
