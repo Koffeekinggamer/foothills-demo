@@ -929,7 +929,7 @@ export function bootVisualizer() {
       remountTurnstile(leadForm);
       setCompare(50);
       flow = markRenderReady(flow);
-      setStatus('Your preview is ready. Share your details to unlock the full resolution photo.');
+      setStatus('Your preview is ready. Fill out the information below to receive your hi-res image.');
       renderRetryWoods(offeredFinishes());
     } catch (err) {
       const timedOut = err && err.name === 'AbortError' && Date.now() - renderStarted >= RENDER_TIMEOUT_MS - 250;
