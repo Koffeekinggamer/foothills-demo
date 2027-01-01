@@ -149,24 +149,21 @@ p { text-wrap: pretty; }
 .icon-btn svg { width: 1.375rem; height: 1.375rem; }
 .icon-btn:hover { color: var(--accent); }
 .header__cta { display: none; }
-.header__tel { display: none; }
+.header__call { display: inline-grid; }
 @media (min-width: 1024px) {
   .header__inner { display: flex; flex-wrap: nowrap; align-items: center; height: var(--header-h); min-height: 0; padding-block: 0; gap: var(--sp-3); grid-template-areas: none; }
   .brand, .header__actions, .header__search { grid-area: auto; }
   .header__search { flex: 0 0 11.75rem; width: 11.75rem; }
   .brand img { width: 168px; }
   .nav { display: block; flex: 1; }
-  .nav ul { display: flex; justify-content: center; gap: clamp(1rem, 1.6vw, 1.75rem); list-style: none; margin: 0; padding: 0; }
-  .nav a { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: var(--fs-small); font-weight: var(--fw-medium); color: var(--c-ink); text-decoration: none; position: relative; white-space: nowrap; }
-  .nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: .55rem; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform var(--dur-2) var(--ease-out); }
-  .nav a:hover::after, .nav a[aria-current="page"]::after { transform: scaleX(1); }
-  .header__menu { display: none; }
+  .nav ul { display: flex; justify-content: flex-start; gap: clamp(1rem, 1.6vw, 1.75rem); list-style: none; margin: 0; padding: 0; }
+  .nav a, .nav__shop { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: var(--fs-small); font-weight: var(--fw-medium); color: var(--c-ink); text-decoration: none; position: relative; white-space: nowrap; }
+  .nav__shop { border: 0; background: transparent; padding: 0; cursor: pointer; font-family: inherit; }
+  .nav a::after, .nav__shop::after { content: ""; position: absolute; left: 0; right: 0; bottom: .55rem; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform var(--dur-2) var(--ease-out); }
+  .nav a:hover::after, .nav a[aria-current="page"]::after, .nav__shop:hover::after, .nav__shop[aria-expanded="true"]::after, .nav__shop.is-current::after { transform: scaleX(1); }
+  .header__menu, .header__call { display: none; }
   .header__cta { display: inline-flex; }
-  .header__tel { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: var(--fs-small); font-weight: var(--fw-medium); color: var(--c-ink); text-decoration: none; white-space: nowrap; }
-  .header__tel:hover { color: var(--accent); }
 }
-@media (min-width: 1024px) and (max-width: 1279px) { .header__tel-num { display: none; } .header__tel svg { display: block !important; } }
-.header__tel svg { display: none; width: 1.25rem; height: 1.25rem; }
 
 /* Header search: compact pill, matching the live showroom bar. */
 .header-search__label { display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; height: 100%; margin: 0; cursor: text; }

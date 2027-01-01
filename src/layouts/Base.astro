@@ -20,7 +20,6 @@ import { img } from '../data/img';
 import logoInk from '../assets/img/logo-ink.png';
 import logoPaper from '../assets/img/logo-paper.png';
 import { ROOMS } from '../data/catalog';
-import { heroFor } from '../data/collhero';
 import { CUSTOMIZE_MENU, ABOUT_MENU } from '../data/pagecfg';
 import { TOWNS } from '../data/towns';
 import { PRODUCTION, TAGS } from '../data/tags';
@@ -69,17 +68,29 @@ const logoPaperW = await getImage({ src: logoPaper, width: 264, format: 'webp' }
 type MenuLink = [string, string];
 type Menu = { label: string; href: string; links: MenuLink[]; all?: MenuLink; img?: [string, string] };
 const EXTRA: Record<string, MenuLink[]> = { 'amish-dining-room-furniture': [['Live Edge Furniture', '/pages/live-edge-furniture'], ['Rustic Wood Furniture', '/pages/rustic-wood-furniture-landrum-sc'], ['See It in My Space', '/see-it-in-my-space']] };
+const ROOM_MENUS: Menu[] = ROOMS.map((r) => ({
+  label: r.label, href: `/collections/${r.handle}`,
+  links: [...r.subs.map((c) => [c.label, `/collections/${c.handle}`] as MenuLink), ...(EXTRA[r.handle] ?? [])],
+  all: [`Shop all ${r.label}`, `/collections/${r.handle}`] as MenuLink,
+}));
 const MENUS: Menu[] = [
   { label: 'Custom Cabinetry', href: '/pages/cabinetry-page', links: [] },
-  ...ROOMS.map((r) => ({ label: r.label, href: `/collections/${r.handle}`, links: [...r.subs.map((c) => [c.label, `/collections/${c.handle}`] as MenuLink), ...(EXTRA[r.handle] ?? [])],
-    all: [`Shop all ${r.label}`, `/collections/${r.handle}`] as MenuLink, img: heroFor(r.handle, null) })),
-  { label: 'Customize', href: '/pages/customize', links: CUSTOMIZE_MENU, all: ['Explore customization', '/pages/customize'], img: ['stain-samples', 'Wood and stain samples in the showroom'] },
-  { label: 'About', href: '/pages/our-story', links: ABOUT_MENU, all: ['Learn about us', '/pages/our-story'], img: ['storefront', 'The Foothills Amish Furniture storefront in Landrum'] },
+  ...ROOM_MENUS,
+  { label: 'Customize', href: '/pages/customize', links: CUSTOMIZE_MENU, all: ['Explore customization', '/pages/customize'] },
+  { label: 'About', href: '/pages/our-story', links: ABOUT_MENU, all: ['Learn about us', '/pages/our-story'] },
+];
+const TOP_LINKS: Menu[] = MENUS.filter((m) => m.label === 'Custom Cabinetry' || m.label === 'Customize' || m.label === 'About');
+const SHOP_FEATURED: { label: string; href: string; promo?: 'december' | 'january' | 'neutral' }[] = [
+  { label: 'See it in my space', href: '/see-it-in-my-space' },
+  { label: 'December Sale', href: PROMOS.december.href, promo: 'december' },
+  { label: 'January sale', href: PROMOS.january.href, promo: 'january' },
+  { label: 'Book a visit', href: PROMOS.neutral.href, promo: 'neutral' },
+  { label: 'Shop all rooms', href: '/collections' },
 ];
 // Pages map their old nav names onto the new groups.
 const NAV_ALIAS: Record<string, string> = { Benches: 'Dining', Visit: 'About' };
 const current = NAV_ALIAS[nav] ?? nav;
-const menuImgs = await Promise.all(MENUS.map(async (m) => m.img ? (await getImage({ src: img(m.img[0]), width: 480, format: 'webp' })).src : null));
+const shopCurrent = ROOM_MENUS.some((m) => m.label === current);
 const FOOT: [string, MenuLink[]][] = [
   ['Shop', [...ROOMS.map((r) => [r.label, `/collections/${r.handle}`] as MenuLink), ['Hardwood', '/collections/amish-hardwood-furniture'], ['Smith Brothers', '/collections/smith-brothers-upholstery'], ['Amish upholstery', '/collections/amish-upholstery'], ['McKinley', '/collections/mckinley-upholstery'], ['Live edge', '/pages/live-edge-furniture'], ['Custom cabinetry', '/pages/cabinetry-page']]],
   ['Customize', [['Customization options', '/pages/customize'], ['See It in My Space', '/see-it-in-my-space'], ['Wood species', '/pages/wood-species-guide'], ['Wood finishes', '/pages/wood-finishes'], ['Hardware', '/pages/hardware'], ['Fabrics & leathers', '/pages/leather-fabric-upholstery-options'], ['Outdoor colors', '/pages/poly-outdoor-furniture-colors']]],
@@ -169,6 +180,7 @@ const ld = [organization, website, store, ...jsonld];
     {ANNOUNCE.show && (['december', 'january', 'neutral'] as const).map((phase) => (
       <a class="announce__link" data-promo-show={phase} href={withBase(PROMOS[phase].href)} aria-current={path === PROMOS[phase].href ? 'page' : undefined}><strong><span class="announce__label-long">{PROMOS[phase].label}</span><span class="announce__label-short">{PROMOS[phase].short}</span></strong></a>
     ))}
+    <a class="announce__tel" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="announce"><Icon name="phone" /><span class="tnum">{SITE.telDisplay}</span></a>
     <a class="announce__addr" href={SITE.directions} target="_blank" rel="noopener" data-track="directions_click" data-cta-location="announce"><span class="announce__addr-long">{SITE.street}, Landrum, SC</span><span class="announce__addr-short">Landrum, SC</span></a>
   </div>
 </aside>
@@ -176,25 +188,44 @@ const ld = [organization, website, store, ...jsonld];
 <header class="header">
   <div class="wrap header__inner">
     <a class="brand" href={withBase('/')} aria-label="Foothills Amish Furniture, home"><img src={logoInkW.src} width="132" height="41" alt="Foothills Amish Furniture" decoding="async" /></a>
-    <nav class="nav" aria-label="Main"><ul>{MENUS.map((m, i) => (
-      <li class={m.links.length ? 'has-mega' : undefined}>
-        <a href={withBase(m.href)} aria-current={m.label === current ? 'page' : undefined} aria-haspopup={m.links.length ? 'true' : undefined} aria-expanded={m.links.length ? 'false' : undefined}>{m.label}</a>
-        {m.links.length > 0 && (
-          <div class="mega" role="group" aria-label={`${m.label} menu`}>
-            <div class="wrap mega__inner">
-              <ul class="mega__links" role="list">{m.links.map(([t, h]) => <li><a href={withBase(h)}>{t}</a></li>)}</ul>
-              <div class="mega__side">
-                {menuImgs[i] && <img class="mega__img" src={menuImgs[i]!} alt="" data-decorative="mega-menu" width="256" height="160" loading="lazy" decoding="async" />}
-                {m.all && <a class="textlink mega__all" href={withBase(m.all[1])}>{m.all[0]} <span class="arrow" aria-hidden="true">→</span></a>}
-              </div>
+    <nav class="nav" aria-label="Main"><ul>
+      <li class="has-shop" data-shop>
+        <button class={`nav__shop${shopCurrent ? ' is-current' : ''}`} type="button" aria-expanded="false" aria-controls="shop-menu" aria-haspopup="true" data-shop-toggle>Shop</button>
+        <div class="mega shop-mega" id="shop-menu" role="region" aria-label="Shop">
+          <div class="wrap shop-mega__inner">
+            <div class="shop-mega__rooms">
+              {ROOM_MENUS.map((m) => (
+                <div class="shop-mega__col">
+                  <a class="shop-mega__room" href={withBase(m.href)} aria-current={m.label === current ? 'page' : undefined}>{m.label}</a>
+                  <ul class="shop-mega__links" role="list">
+                    {m.all && <li><a href={withBase(m.all[1])}>{m.all[0]}</a></li>}
+                    {m.links.map(([t, h]) => <li><a href={withBase(h)}>{t}</a></li>)}
+                  </ul>
+                </div>
+              ))}
+            </div>
+            <div class="shop-mega__featured">
+              <p class="shop-mega__featured-label">Featured</p>
+              <ul role="list">
+                {SHOP_FEATURED.map((item) => (
+                  <li data-promo-show={item.promo}>
+                    <a class="shop-mega__feat" href={item.href.startsWith('/pages/book') ? SITE.book : withBase(item.href)}>{item.label}</a>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
-        )}
+        </div>
       </li>
-    ))}</ul></nav>
+      {TOP_LINKS.map((m) => (
+        <li>
+          <a href={withBase(m.href)} aria-current={m.label === current ? 'page' : undefined}>{m.label}</a>
+        </li>
+      ))}
+    </ul></nav>
     <div class="header__search"><HeaderSearch /></div>
     <div class="header__actions">
-      <a class="header__tel" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="header"><Icon name="phone" /><span class="header__tel-num tnum">{SITE.telDisplay}</span></a>
+      <a class="icon-btn header__call" href={`tel:${SITE.tel}`} aria-label={`Call ${SITE.telDisplay}`} data-track="click_to_call" data-cta-location="header"><Icon name="phone" /></a>
       <a class="btn btn--sm header__cta" href={SITE.book} data-track="book_appointment_click" data-cta-location="header">Book a visit</a>
       <button class="icon-btn header__menu" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu" data-menu-toggle><Icon name="menu" /></button>
     </div>
