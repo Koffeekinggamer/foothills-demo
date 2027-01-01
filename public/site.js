@@ -467,21 +467,76 @@
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && sheet && !sheet.hidden) sheet.querySelector("[data-menu-toggle]").click(); });
 
-  /* Desktop mega menu: the panel opens on hover and on keyboard focus. aria-expanded follows that. */
-  document.querySelectorAll(".has-mega").forEach(function (item) {
-    var link = item.querySelector(":scope > a");
-    if (!link) return;
-    function setOpen(open) { link.setAttribute("aria-expanded", open ? "true" : "false"); }
-    item.addEventListener("mouseenter", function () { setOpen(true); });
-    item.addEventListener("mouseleave", function () { setOpen(false); });
-    item.addEventListener("focusin", function () { setOpen(true); });
-    item.addEventListener("focusout", function (e) { if (!item.contains(e.relatedTarget)) setOpen(false); });
-    item.addEventListener("keydown", function (e) {
-      if (e.key !== "Escape") return;
+  /* Desktop Shop menu: button disclosure. Hover may open after a short delay. */
+  (function () {
+    var item = document.querySelector("[data-shop]");
+    if (!item) return;
+    var btn = item.querySelector("[data-shop-toggle]");
+    var panel = document.getElementById("shop-menu");
+    if (!btn || !panel) return;
+    var openTimer = 0, closeTimer = 0;
+    var desktop = window.matchMedia("(min-width: 1024px)");
+    var hoverOk = window.matchMedia("(hover: hover) and (pointer: fine)");
+    function isOpen() { return btn.getAttribute("aria-expanded") === "true"; }
+    function setOpen(open) {
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      item.classList.toggle("is-open", open);
+    }
+    function clearTimers() {
+      if (openTimer) { window.clearTimeout(openTimer); openTimer = 0; }
+      if (closeTimer) { window.clearTimeout(closeTimer); closeTimer = 0; }
+    }
+    function openMenu(focusFirst) {
+      clearTimers();
+      setOpen(true);
+      if (focusFirst) {
+        var first = panel.querySelector("a");
+        if (first) first.focus();
+      }
+    }
+    function closeMenu(restoreFocus) {
+      clearTimers();
       setOpen(false);
-      link.focus();
+      if (restoreFocus) btn.focus();
+    }
+    btn.addEventListener("click", function () {
+      if (isOpen()) closeMenu(false); else openMenu(false);
     });
-  });
+    btn.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown") { e.preventDefault(); openMenu(true); }
+      else if (e.key === "Escape" && isOpen()) { e.preventDefault(); closeMenu(true); }
+    });
+    item.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && isOpen()) { e.preventDefault(); closeMenu(true); }
+    });
+    item.addEventListener("mouseenter", function () {
+      if (!desktop.matches || !hoverOk.matches) return;
+      clearTimers();
+      openTimer = window.setTimeout(function () { openMenu(false); }, 160);
+    });
+    item.addEventListener("mouseleave", function () {
+      if (!desktop.matches || !hoverOk.matches) return;
+      clearTimers();
+      closeTimer = window.setTimeout(function () {
+        if (!panel.contains(document.activeElement)) closeMenu(false);
+      }, 180);
+    });
+    item.addEventListener("focusout", function (e) {
+      if (!isOpen()) return;
+      var next = e.relatedTarget;
+      if (next && item.contains(next)) return;
+      window.setTimeout(function () {
+        if (!item.contains(document.activeElement)) closeMenu(false);
+      }, 0);
+    });
+    document.addEventListener("click", function (e) {
+      if (!isOpen()) return;
+      if (!item.contains(e.target)) closeMenu(false);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && isOpen()) { e.preventDefault(); closeMenu(true); }
+    });
+  })();
 
   /* 10. Header search: rotate showroom terms until the field is focused or filled. */
   document.querySelectorAll("[data-header-search]").forEach(function (root) {
