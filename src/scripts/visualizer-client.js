@@ -352,12 +352,11 @@ export function bootVisualizer() {
       keepSwatch.src = sized;
       keepSwatch.hidden = false;
     }
-    root.querySelectorAll('[data-handle]').forEach(function (btn) {
-      if (btn.classList.contains('viz-pick') || btn.hasAttribute('data-handle')) {
-        if (btn.classList.contains('viz-pick')) {
-          btn.setAttribute('aria-pressed', btn.getAttribute('data-handle') === handle ? 'true' : 'false');
-        }
-      }
+    root.querySelectorAll('.viz-pick[data-handle]').forEach(function (btn) {
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-handle') === handle ? 'true' : 'false');
+    });
+    root.querySelectorAll('[data-viz-card-continue]').forEach(function (btn) {
+      btn.hidden = btn.getAttribute('data-handle') !== handle;
     });
     syncFinishes(row.finishes || ['as-shown']);
     updateDock();
@@ -470,9 +469,16 @@ export function bootVisualizer() {
   }
 
   function syncDockMetrics() {
+    const header = document.querySelector('.header');
+    if (header) {
+      const headerH = Math.ceil(header.getBoundingClientRect().height) + 'px';
+      document.body.style.setProperty('--viz-header-h', headerH);
+      document.documentElement.style.setProperty('--viz-header-h', headerH);
+    }
     const mobile = window.matchMedia('(max-width: 767px)').matches;
     if (!mobile || !dock || dock.hidden) {
       document.body.style.setProperty('--viz-dock-h', '0px');
+      document.documentElement.style.setProperty('--viz-dock-h', '0px');
       return;
     }
     const height = Math.ceil(dock.getBoundingClientRect().height);
@@ -493,13 +499,14 @@ export function bootVisualizer() {
     }
     const next = root.querySelector('[data-viz-next="table"]');
     if (next) next.disabled = !flow.photoReady;
-    const woodNext = root.querySelector('[data-viz-next="wood"]');
-    if (woodNext) woodNext.disabled = !flow.table;
+    root.querySelectorAll('[data-viz-next="wood"]').forEach(function (woodNext) {
+      woodNext.disabled = !flow.table;
+    });
     if (dock) {
       const submit = leadCard && !leadCard.hidden ? leadCard.querySelector('[type="submit"]') : null;
       const box = submit ? submit.getBoundingClientRect() : null;
       const leadOnScreen = !!(box && box.height > 0 && box.top < window.innerHeight - 12 && box.bottom > 72);
-      dock.hidden = !!(leadOnScreen && flow.hasPreview && !flow.rendering);
+      dock.hidden = flow.step === 'table' || !!(leadOnScreen && flow.hasPreview && !flow.rendering);
     }
     syncDockMetrics();
   }
@@ -1136,7 +1143,21 @@ export function bootVisualizer() {
   }
 
   root.querySelectorAll('.viz-pick[data-handle]').forEach(function (btn) {
-    btn.addEventListener('click', function () { selectTable(btn.getAttribute('data-handle')); });
+    btn.addEventListener('click', function () {
+      const handle = btn.getAttribute('data-handle');
+      if (flow.step === 'table' && flow.table === handle) {
+        setStep('wood');
+        return;
+      }
+      selectTable(handle);
+    });
+  });
+  root.querySelectorAll('[data-viz-card-continue]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const handle = btn.getAttribute('data-handle');
+      if (handle && flow.table !== handle) selectTable(handle);
+      setStep('wood');
+    });
   });
   root.querySelectorAll('[data-viz-next]').forEach(function (btn) {
     btn.addEventListener('click', function () { setStep(btn.getAttribute('data-viz-next')); });

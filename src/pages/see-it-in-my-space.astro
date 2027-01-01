@@ -106,12 +106,13 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
 
       <li class="viz-step" data-step="table" hidden>
         <h2 class="h3">Choose your table</h2>
-        <div class="viz-selected" data-viz-selected>
+        <div class="viz-selected viz-selected--table" data-viz-selected>
           <img data-viz-selected-img alt="Selected dining table" width="160" height="120" decoding="async" hidden />
           <div>
             <p class="viz-selected__title" data-viz-title></p>
             <a class="textlink" data-viz-product-link href={withBase('/collections/dining-tables')}>View this table</a>
           </div>
+          <button class="btn viz-selected__continue" type="button" data-viz-table-continue data-viz-next="wood" disabled>Continue</button>
         </div>
         <div class="viz-toolbar">
           <div class="field viz-search">
@@ -158,11 +159,16 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
         <ul class="viz-picker" role="list" aria-labelledby="viz-picker-label">
           {catalog.map((piece) => (
             <li data-viz-card data-handle={piece.handle} data-shape={piece.shape} data-base={piece.base} data-styles={piece.styles.join(' ')} data-search={`${piece.title} ${piece.rawTitle} ${piece.handle} ${piece.type} ${piece.wood} ${(piece.tags || []).join(' ')}`.toLowerCase()}>
-              <button class="viz-pick" type="button" data-handle={piece.handle} aria-pressed="false" aria-label={piece.title}>
-                <CatalogImg file={piece.image} alt={piece.alt} width={piece.width} height={piece.height} variant={piece.card ? 'card' : 'thumb'} thumb={piece.thumb} card={piece.card} sizes="(max-width: 767px) 44vw, 180px" />
-                <span>{piece.title}</span>
-                <span class="viz-pick__check" aria-hidden="true"></span>
-              </button>
+              <div class="viz-card">
+                <button class="viz-pick" type="button" data-handle={piece.handle} aria-pressed="false" aria-label={piece.title}>
+                  <span class="viz-pick__media">
+                    <CatalogImg file={piece.image} alt={piece.alt} width={piece.width} height={piece.height} variant={piece.card ? 'card' : 'thumb'} thumb={piece.thumb} card={piece.card} sizes="(max-width: 767px) 44vw, 180px" />
+                    <span class="viz-pick__check" aria-hidden="true"></span>
+                  </span>
+                  <span>{piece.title}</span>
+                </button>
+                <button class="btn viz-pick__continue" type="button" data-viz-card-continue data-handle={piece.handle} hidden>Continue to wood</button>
+              </div>
             </li>
           ))}
         </ul>
