@@ -55,10 +55,12 @@ async function importJwk(jwk) {
 }
 
 function cacheTtlMs(header) {
-  const match = /(?:^|,)\s*max-age=(\d+)/i.exec(String(header || ''));
+  const raw = String(header || '');
+  if (/(?:^|,)\s*(?:no-store|no-cache)\b/i.test(raw)) return 0;
+  const match = /(?:^|,)\s*max-age=(\d+)/i.exec(raw);
   if (!match) return JWKS_TTL_MS;
   const seconds = Number(match[1]);
-  if (!Number.isFinite(seconds) || seconds <= 0) return JWKS_TTL_MS;
+  if (!Number.isFinite(seconds) || seconds <= 0) return 0;
   return Math.min(seconds * 1000, JWKS_TTL_MS);
 }
 
@@ -69,10 +71,12 @@ async function fetchJwks(issuer, fetchImpl) {
   if (!res.ok) throw new Error('jwks');
   const body = await res.json();
   const keys = Array.isArray(body?.keys) ? body.keys : [];
-  jwksCache.set(issuer, {
-    keys,
-    expiresAt: Date.now() + cacheTtlMs(res.headers.get('cache-control')),
-  });
+  const ttl = cacheTtlMs(res.headers.get('cache-control'));
+  if (ttl > 0) {
+    jwksCache.set(issuer, { keys, expiresAt: Date.now() + ttl });
+  } else {
+    jwksCache.delete(issuer);
+  }
   return keys;
 }
 

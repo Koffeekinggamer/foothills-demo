@@ -178,6 +178,47 @@ test('JWKS is reused from cache on a second valid token', async () => {
   }
 });
 
+test('an unknown kid refetches JWKS once', async () => {
+  resetTeamJwksCache();
+  let fetches = 0;
+  const original = globalThis.fetch;
+  globalThis.fetch = async (target) => {
+    const href = String(target);
+    if (href === `${TEAM_DOMAIN}/cdn-cgi/access/certs`) {
+      fetches += 1;
+      return new Response(JSON.stringify({ keys: [jwk] }), {
+        status: 200,
+        headers: { 'content-type': 'application/json', 'cache-control': 'max-age=600' },
+      });
+    }
+    throw new Error(`unexpected fetch ${href}`);
+  };
+  try {
+    const first = await verifyTeamAccess(requestWith(signJwt(claims())), env());
+    const unknown = await verifyTeamAccess(requestWith(signJwt(claims(), { kid: 'rotated-kid' })), env());
+    assert.equal(first.ok, true);
+    assert.equal(unknown.ok, false);
+    assert.equal(fetches, 2);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test('a JWKS fetch error fails closed', async () => {
+  resetTeamJwksCache();
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => {
+    throw new Error('jwks down');
+  };
+  try {
+    const result = await verifyTeamAccess(requestWith(signJwt(claims())), env());
+    assert.equal(result.ok, false);
+    assert.equal(result.status, 401);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
 test('a missing Access JWT is rejected', async () => {
   await withJwks(async () => {
     const result = await verifyTeamAccess(requestWith(''), env());

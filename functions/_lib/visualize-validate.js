@@ -9,6 +9,7 @@ export const MAX_JSON_BYTES = 6 * 1024 * 1024;
 export const TEAM_ORIGIN_ALLOWLIST = [
   'https://foothillsamishfurniture.com',
   'https://www.foothillsamishfurniture.com',
+  'https://foothills-site.pages.dev',
 ];
 export const MAX_NOTE = 240;
 export const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -53,12 +54,23 @@ export function sameOrigin(request, env) {
   return requireJsonOrigin(request, env).ok;
 }
 
+function previewOriginAllowed(origin) {
+  try {
+    const url = new URL(origin);
+    if (url.protocol !== 'https:') return false;
+    return url.hostname === 'foothills-site.pages.dev' || url.hostname.endsWith('.foothills-site.pages.dev');
+  } catch {
+    return false;
+  }
+}
+
 export function teamOriginAllowed(request) {
   const origin = String(request.headers.get('origin') || '').trim();
   if (!origin) return false;
-  const allowed = new Set(TEAM_ORIGIN_ALLOWLIST);
-  try { allowed.add(new URL(request.url).origin); } catch { /* ignore bad request URL */ }
-  return allowed.has(origin);
+  let requestOrigin = '';
+  try { requestOrigin = new URL(request.url).origin; } catch { return false; }
+  if (origin !== requestOrigin) return false;
+  return TEAM_ORIGIN_ALLOWLIST.includes(origin) || previewOriginAllowed(origin);
 }
 
 export async function readJsonBody(request, maxBytes = MAX_JSON_BYTES) {

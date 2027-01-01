@@ -303,12 +303,14 @@ test('unset, empty, and unknown site modes fail closed without a ledger', async 
   }
 });
 
-test('unset site mode still requires the tester secret before a paid call', async () => {
-  const env = baseEnv({ VISUALIZER_TESTER_SECRET: 'preview-secret' });
-  delete env.PUBLIC_SITE_MODE;
-  const blocked = await postTeam(body(), env);
-  assert.equal(blocked.status, 403);
-  assert.equal(blocked.calls.includes('https://api.openai.com/v1/images/edits'), false);
+test('unset, empty, and unknown site modes still require the tester secret before a paid call', async () => {
+  for (const mode of [undefined, '', 'demo']) {
+    const env = baseEnv({ PUBLIC_SITE_MODE: mode, VISUALIZER_TESTER_SECRET: 'preview-secret' });
+    if (mode === undefined) delete env.PUBLIC_SITE_MODE;
+    const blocked = await postTeam(body(), env);
+    assert.equal(blocked.status, 403, `mode ${JSON.stringify(mode)}`);
+    assert.equal(blocked.calls.includes('https://api.openai.com/v1/images/edits'), false);
+  }
 });
 
 test('five parallel team renders at 59 of 60 allow exactly one success', async () => {

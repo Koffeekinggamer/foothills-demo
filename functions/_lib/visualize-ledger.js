@@ -133,6 +133,7 @@ export async function reserveRender(env, { source, actor, daily } = {}) {
       };
     }
     if (daily && reserved.dailyCount == null && limitsRequired(env)) {
+      await releaseRender({ ledger, reservationId: reserved.reservationId });
       return { ok: false, paused: true, ledger };
     }
     return { ok: true, ledger, reservationId: reserved.reservationId, spentUsd: reserved.spentUsd, dailyCount: reserved.dailyCount };
