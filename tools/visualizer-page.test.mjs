@@ -802,7 +802,7 @@ test('render 1 keeps hi-res copy, a 429 needs_lead switches to unlock copy on ev
     await page.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
     await page.getByRole('button', { name: 'Continue to table' }).first().click();
     await clickContinueToWood(page);
-    await page.locator('[data-finish-id="natural-walnut"]').click();
+    await page.locator('[data-finish-id="rustic-walnut"]').click();
     await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
     await page.locator('[data-viz-lead]').waitFor({ state: 'visible', timeout: 8000 });
     assert.equal((await page.locator('[data-viz-lead-title]').textContent() || '').trim(), 'Get the full resolution photo');
@@ -834,7 +834,7 @@ test('render 1 keeps hi-res copy, a 429 needs_lead switches to unlock copy on ev
     for (let i = 0; i < 80 && renders < 3; i += 1) await page.waitForTimeout(100);
     await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
     if (await page.locator('[data-viz-lead]').isHidden()) {
-      await page.locator('[data-retry-finish="natural-walnut"]').click();
+      await page.locator('[data-retry-finish="rustic-walnut"]').click();
     }
     await page.locator('[data-viz-lead]').waitFor({ state: 'visible', timeout: 8000 });
     await page.waitForFunction(() => {
