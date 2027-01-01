@@ -18,6 +18,7 @@ export function createFlowState({ handles = [], product = '' } = {}) {
     photoReady: false,
     table,
     finish: 'as-shown',
+    stain: 'natural',
     rendering: false,
     hasPreview: false,
     error: null,
@@ -39,13 +40,20 @@ export function markPhotoReady(state) {
 export function selectTable(state, handle) {
   const table = String(handle || '');
   if (!table) return state;
-  return { ...state, table, finish: 'as-shown', error: null };
+  return { ...state, table, finish: 'as-shown', stain: 'natural', error: null };
 }
 
 export function selectFinish(state, finishId, offered = ['as-shown']) {
   const id = String(finishId || 'as-shown');
   const allowed = offered.includes(id) ? id : 'as-shown';
-  return { ...state, finish: allowed, error: null };
+  const stain = allowed === state.finish ? (state.stain || 'natural') : 'natural';
+  return { ...state, finish: allowed, stain, error: null };
+}
+
+export function selectStain(state, stainId, offered = ['natural']) {
+  const id = String(stainId || 'natural');
+  const allowed = offered.includes(id) ? id : 'natural';
+  return { ...state, stain: allowed, error: null };
 }
 
 export function goToStep(state, step) {

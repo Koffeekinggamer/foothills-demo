@@ -108,13 +108,23 @@ export function finishPrompt(finishLabel, note, options = {}) {
     lines.push('This catalog table is a pub, bar, or counter table. Keep it at pub height relative to the room, taller than a dining table.');
   }
   const swatchPhoto = provider === 'xai' ? '<IMAGE_2>' : 'the third image';
+  const stainPrompt = String(options.stainPrompt || '').trim();
+  const stainLabel = String(options.stainLabel || '').trim();
+  const stainType = String(options.stainType || '').trim();
   if (!isKeepShownFinish(finish)) {
     const detail = FINISH_DETAILS[finish] || {
       color: `${finish} color`,
       grain: `${finish} grain`,
       character: `${finish} character`,
     };
-    lines.push(`FINISH PRIORITY: Change the table wood and stain to ${finish}. Color: ${detail.color}. Grain: ${detail.grain}. Character: ${detail.character}. Match ${swatchPhoto}, the finish reference swatch, for color, grain, and character. The chosen ${finish} finish REPLACES the catalog photo's stain entirely. The catalog photo's color is not a reference for color when a new finish is picked. Recolor and regrain the wood. Do not keep the catalog photo wood color, grain, or stain when they differ from ${finish}. Keep the catalog table shape, joinery, and base.`);
+    const matchSwatch = stainPrompt
+      ? `Keep the ${finish} species grain and character.`
+      : `Match ${swatchPhoto}, the finish reference swatch, for color, grain, and character.`;
+    lines.push(`FINISH PRIORITY: Change the table wood and stain to ${finish}. Color: ${detail.color}. Grain: ${detail.grain}. Character: ${detail.character}. ${matchSwatch} The chosen ${finish} finish REPLACES the catalog photo's stain entirely. The catalog photo's color is not a reference for color when a new finish is picked. Recolor and regrain the wood. Do not keep the catalog photo wood color, grain, or stain when they differ from ${finish}. Keep the catalog table shape, joinery, and base.`);
+    if (stainPrompt) {
+      const chipKind = stainType === 'paint' ? 'paint chip' : 'stain chip';
+      lines.push(`STAIN PRIORITY: Apply ${stainLabel || 'the chosen stain'} to the ${finish} table. ${stainPrompt} Match ${swatchPhoto}, the ${chipKind}, for tone, undertone, and depth. Keep the ${finish} species grain unless the finish is opaque paint.`);
+    }
   }
   lines.push(`Preserve every real structural feature of the catalog table's base from the catalog photo in ${catalogPhoto}, including solid wood or black metal/steel panels when present in the catalog photo.`);
   lines.push('Keep exact 3D front-to-back depth and authentic through-beam / mortise-and-tenon joinery: when a stretcher beam passes through a leg frame or panel and protrudes on the outer face, keep that exact outer-face protrusion and never flip, double, or float the end block on the inner face.');
@@ -328,6 +338,9 @@ export async function editRoomImage(env, input) {
       provider: 'openai',
       tableTitle: input.tableTitle,
       tableHandle: input.tableHandle,
+      stainLabel: input.stainLabel,
+      stainPrompt: input.stainPrompt,
+      stainType: input.stainType,
     });
     const form = buildOpenAIForm({
       model,
@@ -357,6 +370,9 @@ export async function editRoomImage(env, input) {
     provider: 'xai',
     tableTitle: input.tableTitle,
     tableHandle: input.tableHandle,
+    stainLabel: input.stainLabel,
+    stainPrompt: input.stainPrompt,
+    stainType: input.stainType,
   });
   const payload = buildEditPayload({
     model,

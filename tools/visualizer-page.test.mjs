@@ -87,11 +87,17 @@ test('source pages link See It in My Space from home, nav, and dining table prod
   assert.match(finishes, /Hickory/);
   assert.match(finishes, /Rustic \/ Reclaimed/);
   assert.match(page, /data-finish-ids|finishesForTable|offeredFinishIds/);
+  assert.match(page, /Choose wood & stain/);
+  assert.match(page, /Keep the finish shown, or pick a wood species and then a stain\./);
+  assert.match(page, /data-viz-stain/);
+  assert.match(read('src/data/table-stains.mjs'), /Black \(paint\)/);
   const headers = read('public/_headers');
   assert.match(headers, /camera=\(self\)/);
   assert.equal(headers.includes('interest-cohort'), false);
   assert.equal(headers.includes('camera=()'), false);
   const client = read('src/scripts/visualizer-client.js');
+  assert.match(client, /stain: currentStain\(\)/);
+  assert.match(client, /scheduleChoiceRender/);
   assert.match(client, /setCameraNote\(''\)/);
   assert.match(client, /PREPARING_COPY/);
   assert.match(read('src/data/visualizer-render.mjs'), /Preparing your preview/);
@@ -103,7 +109,7 @@ test('source pages link See It in My Space from home, nav, and dining table prod
   assert.equal(/15 to 20/.test(client), false);
   assert.match(finishes, /Quarter-Sawn White Oak/);
   assert.match(finishes, /Painted \/ Two-Tone/);
-  assert.equal(DASH.test(page + home + pdp + finishes + client), false);
+  assert.equal(DASH.test(page + home + pdp + finishes + client + read('src/data/table-stains.mjs')), false);
 });
 
 test('built visualizer and dining table pages keep the entry points, with no dash or alt issues', {
@@ -407,6 +413,18 @@ test('picking a wood chip starts the preview, ignores a double tap, and refreshe
     for (let i = 0; i < 40 && posts.length < 2; i += 1) await page.waitForTimeout(100);
     assert.equal(posts.length, 2, 'a new wood after Change wood starts one more render');
     assert.equal(posts[1].finish, 'natural-walnut');
+    assert.equal(posts[1].stain, 'natural');
+    await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
+    await page.getByRole('button', { name: 'Change wood' }).click();
+    await page.locator('[data-step="wood"]').waitFor({ state: 'visible' });
+    await page.locator('[data-finish-id="cherry"]').click();
+    await page.locator('[data-viz-stain]').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('[data-stain-id="natural"] input').isChecked(), true);
+    await page.locator('[data-stain-id="michaels"]').click();
+    for (let i = 0; i < 40 && posts.length < 3; i += 1) await page.waitForTimeout(100);
+    assert.equal(posts.length, 3, `species then stain should send one render, got ${posts.length}`);
+    assert.equal(posts[2].finish, 'cherry');
+    assert.equal(posts[2].stain, 'michaels');
     await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
     await page.close();
   } finally {

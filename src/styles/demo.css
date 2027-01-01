@@ -623,7 +623,8 @@ html:has(body.page-visualizer.is-viz-result) { scroll-padding-bottom: calc(var(-
 }
 .viz-pick__continue[hidden] { display: none; }
 .viz-pick__continue:focus-visible { outline: 2px solid var(--c-paper); outline-offset: -4px; }
-.viz-finish { border: 0; margin: var(--sp-5) 0 var(--sp-4); padding: 0; }
+.viz-finish, .viz-stain { border: 0; margin: var(--sp-5) 0 var(--sp-4); padding: 0; }
+.viz-stain[hidden] { display: none; }
 .viz-finish legend { font-size: var(--fs-small); font-weight: var(--fw-medium); margin-bottom: var(--sp-4); }
 .viz-finish__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.25rem, 7.25rem)); justify-content: start; gap: var(--sp-4) var(--sp-3); }
 .viz-swatch { position: relative; display: grid; justify-items: center; gap: var(--sp-2); min-height: 2.75rem; padding: var(--sp-2) var(--sp-1); border: 0; background: transparent; cursor: pointer; text-align: center; }

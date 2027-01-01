@@ -38,7 +38,7 @@ async function postVisualize(fields, env, { ip = '203.0.113.9', siteverify, open
         headers: { 'content-type': 'application/json' },
       });
     }
-    if (href.endsWith('/catalog/arts-crafts-pub-table.webp') || href.includes('/swatches/')) {
+    if (href.endsWith('/catalog/arts-crafts-pub-table.webp') || href.includes('/swatches/') || href.includes('/stains/')) {
       const accept = String(init?.headers?.Accept || init?.headers?.accept || '');
       assert.match(accept, /image\/webp/);
       assert.match(accept, /image\/jpeg/);
@@ -290,6 +290,30 @@ test('a chosen species reaches the OpenAI prompt and a third swatch image', asyn
   assert.match(posted.prompt, /REPLACES the catalog photo(?:'s|’) stain entirely/i);
   assert.match(posted.prompt, /pixel-faithful/i);
   assert.match(posted.prompt, /pub height/i);
+});
+
+test('a chosen stain reaches the render payload, prompt, and stain chip', async () => {
+  const { status, payload, calls } = await postVisualize(body({ finish: 'cherry', stain: 'michaels' }), ENV);
+  assert.equal(status, 200);
+  assert.equal(payload.ok, true);
+  assert.equal(payload.finish, 'Cherry');
+  assert.equal(payload.stain, 'michaels');
+  const posted = calls.find((call) => call && call.model);
+  assert.equal(posted.imageCount, 3);
+  assert.match(posted.prompt, /Michaels/);
+  assert.match(posted.prompt, /STAIN PRIORITY/);
+  assert.match(posted.prompt, /Cherry/);
+  assert.equal(calls.some((call) => String(call).includes('/stains/michaels.webp')), true);
+  assert.equal(calls.some((call) => String(call).includes('/swatches/cherry.webp')), false);
+});
+
+test('walnut rejects a tinted stain and keeps Natural', async () => {
+  const blocked = await postVisualize(body({ finish: 'natural-walnut', stain: 'michaels' }), ENV);
+  assert.equal(blocked.status, 400);
+  assert.match(blocked.payload.error, /stain/i);
+  const natural = await postVisualize(body({ finish: 'natural-walnut', stain: 'natural' }), ENV);
+  assert.equal(natural.status, 200);
+  assert.equal(natural.payload.stain, 'natural');
 });
 
 test('xAI is used only when OpenAI is not configured', async () => {
