@@ -307,6 +307,18 @@ test('a chosen stain reaches the render payload, prompt, and stain chip', async 
   assert.equal(calls.some((call) => String(call).includes('/swatches/cherry.webp')), false);
 });
 
+test('an unverified stain does not send an invented chip', async () => {
+  const { status, payload, calls } = await postVisualize(body({ finish: 'brown-maple', stain: 'weatherwood' }), ENV);
+  assert.equal(status, 200);
+  assert.equal(payload.stain, 'weatherwood');
+  const posted = calls.find((call) => call && call.model);
+  assert.match(posted.prompt, /unverified/i);
+  assert.match(posted.prompt, /Do not invent a grey driftwood color/);
+  assert.match(posted.prompt, /not a stain chip/);
+  assert.equal(calls.some((call) => String(call).includes('/stains/weatherwood.webp')), false);
+  assert.equal(calls.some((call) => String(call).includes('/swatches/brown-maple.webp')), true);
+});
+
 test('walnut rejects a tinted stain and keeps Natural', async () => {
   const blocked = await postVisualize(body({ finish: 'natural-walnut', stain: 'michaels' }), ENV);
   assert.equal(blocked.status, 400);

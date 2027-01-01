@@ -1,0 +1,279 @@
+# Stain reference
+
+Owner reference for See It in My Space stain choices. Color notes come from official chips and builder sheets. A stain with no official hardwood chip is marked unverified.
+
+One page owner sheet: `docs/stain-reference.html` and `docs/stain-reference.png`. The same page is published at `/stain-reference.html` on the site preview. This markdown file keeps the full species notes and every source.
+
+## Could not verify
+
+- Antique Mahogany: a scan of all 180 builder PDFs found it only as a poly or lawn color. No hardwood chip was found.
+- Weatherwood: a scan of all 180 builder PDFs found it only as a poly or outdoor color. No hardwood chip was found.
+- FinishWorks is the FC maker. The 57th edition catalog and public shop samples did not yield a readable Almond or Manchester chip. Almond FC-42000 and Manchester FC-42633 use Spectrum chips that retailers label with those FC codes.
+- Spalted Maple, Rustic / Reclaimed, and Painted / Two-Tone have no official chips for the tinted stains.
+
+## Natural (OCS-100)
+
+- Type: stain
+- Verified: yes
+- Color: Clear coat. The wood keeps its own species color.
+- Undertone: No added stain undertone. Brown maple reads pale cream tan. Cherry reads medium warm tan with a soft pink cast.
+- Chip: stains/natural.webp
+- Chip source: https://www.barkmanfurniture.com/wp-content/uploads/2022/03/OCS-100-NATURAL-BROWN-MAPLE.jpg
+- Sources:
+  - https://www.barkmanfurniture.com/styles-options/ocs-finishes/
+  - https://www.barkmanfurniture.com/wp-content/uploads/2022/03/OCS-100-NATURAL-BROWN-MAPLE.jpg
+  - https://www.barkmanfurniture.com/wp-content/uploads/2022/03/OCS-100-NATURAL-CHERRY.jpg
+  - https://www.barkmanfurniture.com/wp-content/uploads/2022/03/OCS-100-NATURAL-HICKORY.jpg
+  - https://www.barkmanfurniture.com/wp-content/uploads/2022/03/OCS-100-NATURAL-QSWO.jpg
+  - https://www.barkmanfurniture.com/wp-content/uploads/2022/03/OCS-100-NATURAL-RED-OAK.jpg
+  - https://www.preferredcolorlist.com/images/stain-colors/Spectrum-Finishing-Brown-Maple-PCL-Natural.jpg
+  - https://www.preferredcolorlist.com/images/stain-colors/Spectrum-Finishing-Walnut-PCL-Natural.jpg
+  - Koffeekinggamer/faf-pricing-3.0 Woodside Woodworks PCL Color List names Natural. Country View Oak lists OCS100 Natural. Weavers Custom Finishing lists OCS100 Natural.
+- On each species:
+  - Brown Maple: OCS-100 Natural on Brown Maple is a pale cream tan. Fine grain and soft cathedral figure stay fully visible. No red or dark stain is added.
+  - Cherry: OCS-100 Natural on Cherry is a medium warm tan with a soft pink undertone. Smooth cherry grain stays visible.
+  - Hickory: OCS-100 Natural on Hickory is light honey to pale cream sapwood with tan and brown heartwood streaks. Grain contrast stays high. This is not a dark brown stain.
+  - Quarter Sawn White Oak: OCS-100 Natural on Quarter Sawn White Oak is a medium gray brown on the Barkman chip. Ray fleck is present and muted under the clear coat. The visualizer Natural swatch for this species is a lighter golden tan.
+  - Oak: OCS-100 Natural on Red Oak is a pale tan. Open oak grain stays visible.
+  - Walnut: PCL Natural on Walnut is a medium golden brown. Straight walnut grain stays visible under a clear coat.
+  - Spalted Maple: No official chip was found for this visualizer species. Do not invent a tone from the stain name. Keep the species grain, and do not shift the color beyond the verified chips for other species.
+  - Rustic / Reclaimed: No official chip was found for this visualizer species. Do not invent a tone from the stain name. Keep the species grain, and do not shift the color beyond the verified chips for other species.
+  - Painted / Two-Tone: No official chip was found for this visualizer species. Do not invent a tone from the stain name. Keep the species grain, and do not shift the color beyond the verified chips for other species.
+
+## Michaels (OCS-113)
+
+- Type: stain
+- Verified: yes
+- Color: Medium dark warm brown. Darker and redder than Provincial or Cappuccino on the same species.
+- Undertone: Warm red brown. The red is clearer on cherry and red oak than on brown maple.
+- Chip: stains/michaels.webp
+- Chip source: https://www.barkmanfurniture.com/wp-content/uploads/2022/03/OCS-113-MICHAELS-CHERRY-BROWN-MAPLE.jpg
+- Sources:
+  - https://www.barkmanfurniture.com/styles-options/ocs-finishes/
+  - https://www.barkmanfurniture.com/wp-content/uploads/2022/03/OCS-113-MICHAELS-CHERRY-BROWN-MAPLE.jpg
+  - https://www.barkmanfurniture.com/wp-content/uploads/2022/03/OCS-113-MICHAELS-CHERRY-CHERRY.jpg
+  - https://www.barkmanfurniture.com/wp-content/uploads/2022/03/OCS-113-MICHAELS-CHERRY-HICKORY.jpg
+  - https://www.barkmanfurniture.com/wp-content/uploads/2022/03/OCS-113-MICHAELS-CHERRY-QSWO.jpg
+  - https://www.barkmanfurniture.com/wp-content/uploads/2022/03/OCS-113-MICHAELS-CHERRY-RED-OAK.jpg
+  - Koffeekinggamer/faf-pricing-3.0 Salt Creek Tables lists OCS-113. Country View Oak lists Michaels Cherry. Troyer Ridge shows OCS 113 Michael's Cherry. Barkman sheet shows pieces in OCS-113. Barkman names this finish Michaels Cherry.
+- On each species:
+  - Brown Maple: OCS-113 Michaels on Brown Maple is a medium dark warm brown with a red brown undertone. Maple grain and mineral streaks stay visible. It is redder and darker than Cappuccino on Brown Maple.
+  - Cherry: OCS-113 Michaels on Cherry is a deep warm reddish brown, darker than Michaels on Brown Maple. Cherry grain stays visible. This is clearly redder than Cappuccino on Brown Maple. On rustic cherry, small marks stay visible through the stain.
+  - Hickory: OCS-113 Michaels on Hickory is a medium reddish brown. Straight hickory grain stays visible.
+  - Quarter Sawn White Oak: OCS-113 Michaels on Quarter Sawn White Oak is a medium warm brown. Ray fleck stays visible through the stain.
+  - Oak: OCS-113 Michaels on Red Oak is a medium golden brown. Open oak pores read darker than the field. The red is milder than Michaels on Cherry.
+  - Spalted Maple: No official chip was found for this visualizer species. Do not invent a tone from the stain name. Keep the species grain, and do not shift the color beyond the verified chips for other species.
+  - Rustic / Reclaimed: No official chip was found for this visualizer species. Do not invent a tone from the stain name. Keep the species grain, and do not shift the color beyond the verified chips for other species.
+  - Painted / Two-Tone: No official chip was found for this visualizer species. Do not invent a tone from the stain name. Keep the species grain, and do not shift the color beyond the verified chips for other species.
+
+## Almond (FC-42000)
+
+- Type: stain
+- Verified: yes
+- Color: Medium tan brown. Lighter than Manchester and less red than Michaels.
+- Undertone: Warm tan brown, not a cherry red.
+- Chip: stains/almond.webp
+- Chip source: https://www.preferredcolorlist.com/images/stain-colors/Spectrum-Finishing-Brown-Maple-PCL-Almond-D22N11670.jpg
+- Sources:
+  - https://www.preferredcolorlist.com/pcl-stain-colors/
+  - https://www.preferredcolorlist.com/images/stain-colors/Spectrum-Finishing-Brown-Maple-PCL-Almond-D22N11670.jpg
+  - https://www.preferredcolorlist.com/images/stain-colors/Spectrum-Finishing-Cherry-PCL-Almond-D22N11670.jpg
+  - https://www.preferredcolorlist.com/images/stain-colors/Spectrum-Finishing-Hickory-PCL-Almond-D22N11670.jpg
+  - https://www.preferredcolorlist.com/images/stain-colors/Spectrum-Finishing-Oak-PCL-Almond-D22N11670.jpg
+  - https://www.preferredcolorlist.com/images/stain-colors/Spectrum-Finishing-Quarter-Sawn-White-Oak-PCL-Almond-D22N11670.jpg
+  - https://cdn.lsfhome.com/wp-content/uploads/2021/11/Spectrum-Quarter-Sawn-White-Oak-Almond-FC-42000.jpg
+  - https://lsfhome.com/color-options/quarter-sawn-white-oak/
+  - Koffeekinggamer/faf-pricing-3.0 Woodside Woodworks PCL Color List names Almond (FC 42000). Salt Creek Tables lists FC-42000 beside OCS-104 and does not print the name Almond. Troyer Ridge Furniture shows FC 42000 Almond. Weavers Custom Finishing lists FC 42,000 Almond.
+  - https://finishworks.com/resources/media
+  - https://www.flipsnack.com/B78786BBDC9/finishworks-catalog-57th-edition/full-view.html
+  - https://shop.finishworks.com/store/individual-premier-samples/brown-maple-samples/
+  - FinishWorks is the FC maker. The 57th edition catalog is a coatings catalog on Flipsnack. The public shop sample list for Brown Maple does not include Almond or Manchester. No official FinishWorks chip image for FC-42000 was readable, so the chip used here is the Spectrum image that retailers label FC-42000.
+- On each species:
+  - Brown Maple: FC-42000 Almond on Brown Maple is a medium tan brown. Fine grain and mineral streaks stay visible. It is lighter than Manchester and less red than Michaels.
+  - Cherry: FC-42000 Almond on Cherry is a medium brown, warmer than Almond on Brown Maple, and less red than Michaels on Cherry.
+  - Hickory: FC-42000 Almond on Hickory is a light to medium tan. Hickory contrast stays visible.
+  - Quarter Sawn White Oak: FC-42000 Almond on Quarter Sawn White Oak is a medium tan. Ray fleck stays visible.
+  - Oak: FC-42000 Almond on Oak is a medium tan. Open oak grain stays visible.
+  - Spalted Maple: No official chip was found for this visualizer species. Do not invent a tone from the stain name. Keep the species grain, and do not shift the color beyond the verified chips for other species.
+  - Rustic / Reclaimed: No official chip was found for this visualizer species. Do not invent a tone from the stain name. Keep the species grain, and do not shift the color beyond the verified chips for other species.
+  - Painted / Two-Tone: No official chip was found for this visualizer species. Do not invent a tone from the stain name. Keep the species grain, and do not shift the color beyond the verified chips for other species.
+
+## Antique Mahogany
+
+- Type: stain
+- Verified: no
+- Color: Unverified as a hardwood stain. Builder sheets name Antique Mahogany only as a poly color, with no chip image.
+- Undertone: Unverified. Do not assume a red mahogany tone from the name.
+- Chip: none
+- Chip source: No official hardwood stain chip was found. Koffeekinggamer/faf-pricing-3.0 PatioKraft, Outdoor Retreat, Walnut Lane Poly, and Lehman sheets list Antique Mahogany as a poly color and do not show a chip.
+- Sources:
+  - Koffeekinggamer/faf-pricing-3.0 sheets/PatioKraft.pdf page 13 lists Antique Mahogany under Woodgrain Colors, with no chip.
+  - Koffeekinggamer/faf-pricing-3.0 sheets/Outdoor_Retreat.pdf page 3 lists Antique Mahogany, with no chip.
+  - Koffeekinggamer/faf-pricing-3.0 sheets/Walnut_Lane_Poly.pdf lists Antique Mahogany as a premium woodgrain poly color.
+  - Koffeekinggamer/faf-pricing-3.0 sheets/Lehman_s_Lawn_Furniture.pdf lists Antique Mahogany.
+  - A scan of all 180 builder PDFs in Koffeekinggamer/faf-pricing-3.0 found Antique Mahogany only on those four poly and lawn sheets.
+- On each species:
+  - Brown Maple: Unverified. No official Antique Mahogany hardwood chip was found for Brown Maple.
+  - Cherry: Unverified. No official Antique Mahogany hardwood chip was found for Cherry.
+  - Hickory: Unverified. No official Antique Mahogany hardwood chip was found for Hickory.
+  - Quarter Sawn White Oak: Unverified. No official Antique Mahogany hardwood chip was found for Quarter Sawn White Oak.
+  - Oak: Unverified. No official Antique Mahogany hardwood chip was found for Oak.
+  - Spalted Maple: Unverified. No official Antique Mahogany hardwood chip was found for Spalted Maple.
+  - Rustic / Reclaimed: Unverified. No official Antique Mahogany hardwood chip was found for Rustic / Reclaimed.
+  - Painted / Two-Tone: Unverified. No official Antique Mahogany hardwood chip was found for Painted / Two-Tone.
+
+## Weatherwood
+
+- Type: stain
+- Verified: no
+- Color: Unverified as a hardwood stain. Builder sheets name Weatherwood only as a poly color, with no chip image.
+- Undertone: Unverified. Do not assume a grey driftwood tone from the name.
+- Chip: none
+- Chip source: No official hardwood stain chip was found. Koffeekinggamer/faf-pricing-3.0 PatioKraft, Outdoor Retreat, and Siesta Outdoors sheets list Weatherwood as a poly color and do not show a chip.
+- Sources:
+  - Koffeekinggamer/faf-pricing-3.0 sheets/PatioKraft.pdf page 13 lists Weatherwood under Standard Colors, with no chip.
+  - Koffeekinggamer/faf-pricing-3.0 sheets/Outdoor_Retreat.pdf lists Weatherwood and Weather Wood, with no chip.
+  - Koffeekinggamer/faf-pricing-3.0 sheets/Siesta_Outdoors.pdf lists Weatherwood as a poly stock color.
+  - Koffeekinggamer/faf-pricing-3.0 sheets/Hershy_Way_LTD.pdf lists Weatherwood/Black as a poly color pair.
+  - A scan of all 180 builder PDFs in Koffeekinggamer/faf-pricing-3.0 found Weatherwood only on those poly and outdoor sheets. Hochstetler and Lehman list Weathered Wood, which is a different poly name.
+- On each species:
+  - Brown Maple: Unverified. No official Weatherwood hardwood chip was found for Brown Maple.
+  - Cherry: Unverified. No official Weatherwood hardwood chip was found for Cherry.
+  - Hickory: Unverified. No official Weatherwood hardwood chip was found for Hickory.
+  - Quarter Sawn White Oak: Unverified. No official Weatherwood hardwood chip was found for Quarter Sawn White Oak.
+  - Oak: Unverified. No official Weatherwood hardwood chip was found for Oak.
+  - Spalted Maple: Unverified. No official Weatherwood hardwood chip was found for Spalted Maple.
+  - Rustic / Reclaimed: Unverified. No official Weatherwood hardwood chip was found for Rustic / Reclaimed.
+  - Painted / Two-Tone: Unverified. No official Weatherwood hardwood chip was found for Painted / Two-Tone.
+
+## Onyx (OCS-230)
+
+- Type: stain
+- Verified: yes
+- Color: Near black translucent stain. Darker than Manchester, and not a flat painted black.
+- Undertone: Very dark brown black. A faint warm brown shows where the grain catches light.
+- Chip: stains/onyx.webp
+- Chip source: https://www.barkmanfurniture.com/wp-content/uploads/2022/03/OCS-230-ONYX-BROWN-MAPLE.jpg
+- Sources:
+  - https://www.barkmanfurniture.com/styles-options/ocs-finishes/
+  - https://www.barkmanfurniture.com/wp-content/uploads/2022/03/OCS-230-ONYX-BROWN-MAPLE.jpg
+  - https://www.barkmanfurniture.com/wp-content/uploads/2022/03/OCS-230-ONYX-CHERRY.jpg
+  - https://www.barkmanfurniture.com/wp-content/uploads/2022/03/OCS-230-ONYX-HICKORY.jpg
+  - https://www.barkmanfurniture.com/wp-content/uploads/2022/03/OCS-230-ONYX-QSWO.jpg
+  - https://www.barkmanfurniture.com/wp-content/uploads/2022/03/OCS-230-ONYX-RED-OAK.jpg
+  - Koffeekinggamer/faf-pricing-3.0 Salt Creek Tables lists OCS-230. Barkman sheet shows Brown Maple in OCS-230. Woodside lists Onyx (FC 230).
+- On each species:
+  - Brown Maple: OCS-230 Onyx on Brown Maple is near black. Fine maple grain stays faintly visible. This is not opaque paint.
+  - Cherry: OCS-230 Onyx on Cherry is near black. Cherry grain stays faintly visible through the dark stain.
+  - Hickory: OCS-230 Onyx on Hickory is near black. Hickory grain still reads faintly.
+  - Quarter Sawn White Oak: OCS-230 Onyx on Quarter Sawn White Oak is near black. Ray fleck stays faintly visible.
+  - Oak: OCS-230 Onyx on Red Oak is near black. Open oak pores still read as darker lines.
+  - Spalted Maple: No official chip was found for this visualizer species. Do not invent a tone from the stain name. Keep the species grain, and do not shift the color beyond the verified chips for other species.
+  - Rustic / Reclaimed: No official chip was found for this visualizer species. Do not invent a tone from the stain name. Keep the species grain, and do not shift the color beyond the verified chips for other species.
+  - Painted / Two-Tone: No official chip was found for this visualizer species. Do not invent a tone from the stain name. Keep the species grain, and do not shift the color beyond the verified chips for other species.
+
+## Provincial (OCS-112)
+
+- Type: stain
+- Verified: yes
+- Color: Medium brown. On Brown Maple it reads muted gray brown. On cherry and white oak it reads warmer. Lighter than Michaels.
+- Undertone: Muted brown, less red than Michaels. Brown Maple has a gray brown cast.
+- Chip: stains/provincial.webp
+- Chip source: https://www.barkmanfurniture.com/wp-content/uploads/2022/03/OCS-112-PROVINCIAL-BROWN-MAPLE.jpg
+- Sources:
+  - https://www.barkmanfurniture.com/styles-options/ocs-finishes/
+  - https://www.barkmanfurniture.com/wp-content/uploads/2022/03/OCS-112-PROVINCIAL-BROWN-MAPLE.jpg
+  - https://www.barkmanfurniture.com/wp-content/uploads/2022/03/OCS-112-PROVINCIAL-CHERRY-e1719328844724.jpg
+  - https://www.barkmanfurniture.com/wp-content/uploads/2022/03/OCS-112-PROVINCIAL-HICKORY.jpg
+  - https://www.barkmanfurniture.com/wp-content/uploads/2022/03/OCS-112-PROVINCIAL-QSWO.jpg
+  - https://www.barkmanfurniture.com/wp-content/uploads/2022/03/OCS-112-PROVINCIAL-RED-OAK.jpg
+  - Koffeekinggamer/faf-pricing-3.0 Salt Creek Tables lists OCS-112. The Barkman price sheet uses Provincial as a collection name, not as a stain chip. Color notes come from the Barkman OCS-112 chips.
+- On each species:
+  - Brown Maple: OCS-112 Provincial on Brown Maple is a medium gray brown. Grain and mineral streaks stay visible. It is lighter than Michaels.
+  - Cherry: OCS-112 Provincial on Cherry is a medium brown, less red and lighter than Michaels on Cherry. Cathedral grain stays visible.
+  - Hickory: OCS-112 Provincial on Hickory is a light tan. Hickory grain stays visible. It is lighter than Provincial on Brown Maple.
+  - Quarter Sawn White Oak: OCS-112 Provincial on Quarter Sawn White Oak is a light to medium tan. Ray fleck stays visible.
+  - Oak: OCS-112 Provincial on Red Oak is a light to medium tan brown. Open oak grain stays very visible.
+  - Spalted Maple: No official chip was found for this visualizer species. Do not invent a tone from the stain name. Keep the species grain, and do not shift the color beyond the verified chips for other species.
+  - Rustic / Reclaimed: No official chip was found for this visualizer species. Do not invent a tone from the stain name. Keep the species grain, and do not shift the color beyond the verified chips for other species.
+  - Painted / Two-Tone: No official chip was found for this visualizer species. Do not invent a tone from the stain name. Keep the species grain, and do not shift the color beyond the verified chips for other species.
+
+## Manchester (FC-42633)
+
+- Type: stain
+- Verified: yes
+- Color: Deep brown. Darker than Almond and Cappuccino, and less red than Michaels.
+- Undertone: Deep warm brown, not a cherry red.
+- Chip: stains/manchester.webp
+- Chip source: https://www.preferredcolorlist.com/images/stain-colors/Spectrum-Finishing-Brown-Maple-PCL-Manchester-D22N11686.jpg
+- Sources:
+  - https://www.preferredcolorlist.com/pcl-stain-colors/
+  - https://www.preferredcolorlist.com/images/stain-colors/Spectrum-Finishing-Brown-Maple-PCL-Manchester-D22N11686.jpg
+  - https://www.preferredcolorlist.com/images/stain-colors/Spectrum-Finishing-Cherry-PCL-Manchester-D22N11686.jpg
+  - https://www.preferredcolorlist.com/images/stain-colors/Spectrum-Finishing-Hickory-PCL-Manchester-D22N11686.jpg
+  - https://www.preferredcolorlist.com/images/stain-colors/Spectrum-Finishing-Oak-PCL-Manchester-D22N11686.jpg
+  - https://www.preferredcolorlist.com/images/stain-colors/Spectrum-Finishing-Quarter-Sawn-White-Oak-PCL-Manchester-D22N11686.jpg
+  - https://cdn.lsfhome.com/wp-content/uploads/2021/11/Spectrum-Quarter-Sawn-White-Oak-Manchester-FC-42633.jpg
+  - https://lsfhome.com/color-options/quarter-sawn-white-oak/
+  - Koffeekinggamer/faf-pricing-3.0 Woodside Woodworks PCL Color List names Manchester (FC 42633).
+  - https://finishworks.com/resources/media
+  - https://www.flipsnack.com/B78786BBDC9/finishworks-catalog-57th-edition/full-view.html
+  - https://shop.finishworks.com/store/individual-premier-samples/brown-maple-samples/
+  - FinishWorks is the FC maker. The 57th edition catalog is a coatings catalog on Flipsnack. The public shop sample list for Brown Maple does not include Almond or Manchester. No official FinishWorks chip image for FC-42633 was readable, so the chip used here is the Spectrum image that retailers label FC-42633.
+- On each species:
+  - Brown Maple: FC-42633 Manchester on Brown Maple is a deep brown. Grain stays visible. It is darker than Almond and less red than Michaels.
+  - Cherry: FC-42633 Manchester on Cherry is a deep brown with darker streaks. It is less red than Michaels on Cherry.
+  - Hickory: FC-42633 Manchester on Hickory is a deep brown. Hickory grain stays visible.
+  - Quarter Sawn White Oak: FC-42633 Manchester on Quarter Sawn White Oak is a deep brown. Ray fleck stays strong and visible.
+  - Oak: FC-42633 Manchester on Oak is a deep brown. Open oak grain stays visible.
+  - Spalted Maple: No official chip was found for this visualizer species. Do not invent a tone from the stain name. Keep the species grain, and do not shift the color beyond the verified chips for other species.
+  - Rustic / Reclaimed: No official chip was found for this visualizer species. Do not invent a tone from the stain name. Keep the species grain, and do not shift the color beyond the verified chips for other species.
+  - Painted / Two-Tone: No official chip was found for this visualizer species. Do not invent a tone from the stain name. Keep the species grain, and do not shift the color beyond the verified chips for other species.
+
+## Black (paint) (OCS-343)
+
+- Type: paint
+- Verified: yes
+- Color: Opaque black paint. The chip is a flat black with no wood grain.
+- Undertone: Neutral black. No wood undertone shows through.
+- Chip: stains/black.webp
+- Chip source: https://www.barkmanfurniture.com/wp-content/uploads/2023/04/OCS-343-BLACK-Painted.jpg
+- Sources:
+  - https://www.barkmanfurniture.com/styles-options/ocs-finishes/
+  - https://www.barkmanfurniture.com/wp-content/uploads/2023/04/OCS-343-BLACK-Painted.jpg
+  - Koffeekinggamer/faf-pricing-3.0 Salt Creek Tables lists OCS-343 Black. Barkman OCS finishes page lists OCS-343 BLACK under Paints.
+- On each species:
+  - Brown Maple: OCS-343 Black paint covers Brown Maple. The official chip is opaque black and hides the grain.
+  - Cherry: OCS-343 Black paint covers Cherry. The official chip is opaque black and hides the grain.
+  - Hickory: OCS-343 Black paint covers Hickory. The official chip is opaque black and hides the grain.
+  - Quarter Sawn White Oak: OCS-343 Black paint covers Quarter Sawn White Oak. The official chip is opaque black and hides the ray fleck.
+  - Oak: OCS-343 Black paint covers Oak. The official chip is opaque black and hides the grain.
+  - Spalted Maple: OCS-343 Black paint is opaque. Grain is hidden on any species.
+  - Rustic / Reclaimed: OCS-343 Black paint is opaque. Grain is hidden on any species.
+  - Painted / Two-Tone: OCS-343 Black paint covers the wood top in opaque black.
+
+## Cappuccino (OCS-119)
+
+- Type: stain
+- Verified: yes
+- Color: Medium brown, cooler and less red than Michaels.
+- Undertone: Muted brown with a gray brown cast on Brown Maple. Not a cherry red.
+- Chip: stains/cappuccino.webp
+- Chip source: https://www.barkmanfurniture.com/wp-content/uploads/2022/03/OCS-119-CAPPUCCINO-BROWN-MAPLE.jpg
+- Sources:
+  - https://www.barkmanfurniture.com/styles-options/ocs-finishes/
+  - https://www.barkmanfurniture.com/wp-content/uploads/2022/03/OCS-119-CAPPUCCINO-BROWN-MAPLE.jpg
+  - https://www.barkmanfurniture.com/wp-content/uploads/2022/03/OCS-119-CAPPUCCINO-CHERRY.jpg
+  - https://www.barkmanfurniture.com/wp-content/uploads/2022/03/OCS-119-CAPPUCCINO-HICKORY.jpg
+  - https://www.barkmanfurniture.com/wp-content/uploads/2022/03/OCS-119-CAPPUCCINO-QSWO.jpg
+  - https://www.barkmanfurniture.com/wp-content/uploads/2022/03/OCS-119-CAPPUCCINO-RED-OAK.jpg
+  - Koffeekinggamer/faf-pricing-3.0 Salt Creek Tables lists OCS-119. Barkman sheet shows Brown Maple in OCS-119. Troyer Ridge shows OCS 119 Cappuccino on rustic cherry, rustic hickory, and sap cherry.
+- On each species:
+  - Brown Maple: OCS-119 Cappuccino on Brown Maple is a medium gray brown. Fine maple grain stays readable. It is cooler and less red than Michaels on Cherry.
+  - Cherry: OCS-119 Cappuccino on Cherry is a medium brown. Cherry warmth shows, but the stain is less red than Michaels on Cherry.
+  - Hickory: OCS-119 Cappuccino on Hickory is a medium taupe brown. Hickory grain stays visible.
+  - Quarter Sawn White Oak: OCS-119 Cappuccino on Quarter Sawn White Oak is a medium gray brown. Ray fleck stays visible.
+  - Oak: OCS-119 Cappuccino on Red Oak is a gray brown. Open oak grain stays visible and darker in the pores.
+  - Spalted Maple: No official chip was found for this visualizer species. Do not invent a tone from the stain name. Keep the species grain, and do not shift the color beyond the verified chips for other species.
+  - Rustic / Reclaimed: No official chip was found for this visualizer species. Do not invent a tone from the stain name. Keep the species grain, and do not shift the color beyond the verified chips for other species.
+  - Painted / Two-Tone: No official chip was found for this visualizer species. Do not invent a tone from the stain name. Keep the species grain, and do not shift the color beyond the verified chips for other species.

@@ -217,15 +217,19 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
             {TABLE_STAINS.map((stain) => (
               <label class="viz-swatch" data-stain-id={stain.id} aria-label={stain.label}>
                 <input type="radio" name="stain" value={stain.id} checked={stain.id === 'natural'} />
-                <img
-                  src={withBase(`/${stain.chip}`)}
-                  alt={`${stain.label} stain chip`}
-                  width="128"
-                  height="128"
-                  loading="eager"
-                  decoding="async"
-                  data-viz-stain-chip={stain.id}
-                />
+                {stain.chip ? (
+                  <img
+                    src={withBase(`/${stain.chip}`)}
+                    alt={`${stain.label} stain chip`}
+                    width="128"
+                    height="128"
+                    loading="eager"
+                    decoding="async"
+                    data-viz-stain-chip={stain.id}
+                  />
+                ) : (
+                  <span class="viz-swatch__keep" aria-hidden="true">No chip</span>
+                )}
                 <span>{stain.label}</span>
               </label>
             ))}

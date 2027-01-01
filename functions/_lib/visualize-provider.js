@@ -111,6 +111,7 @@ export function finishPrompt(finishLabel, note, options = {}) {
   const stainPrompt = String(options.stainPrompt || '').trim();
   const stainLabel = String(options.stainLabel || '').trim();
   const stainType = String(options.stainType || '').trim();
+  const stainHasChip = options.stainHasChip !== false;
   if (!isKeepShownFinish(finish)) {
     const detail = FINISH_DETAILS[finish] || {
       color: `${finish} color`,
@@ -122,8 +123,12 @@ export function finishPrompt(finishLabel, note, options = {}) {
       : `Match ${swatchPhoto}, the finish reference swatch, for color, grain, and character.`;
     lines.push(`FINISH PRIORITY: Change the table wood and stain to ${finish}. Color: ${detail.color}. Grain: ${detail.grain}. Character: ${detail.character}. ${matchSwatch} The chosen ${finish} finish REPLACES the catalog photo's stain entirely. The catalog photo's color is not a reference for color when a new finish is picked. Recolor and regrain the wood. Do not keep the catalog photo wood color, grain, or stain when they differ from ${finish}. Keep the catalog table shape, joinery, and base.`);
     if (stainPrompt) {
-      const chipKind = stainType === 'paint' ? 'paint chip' : 'stain chip';
-      lines.push(`STAIN PRIORITY: Apply ${stainLabel || 'the chosen stain'} to the ${finish} table. ${stainPrompt} Match ${swatchPhoto}, the ${chipKind}, for tone, undertone, and depth. Keep the ${finish} species grain unless the finish is opaque paint.`);
+      if (!stainHasChip) {
+        lines.push(`STAIN PRIORITY: Apply ${stainLabel || 'the chosen stain'} to the ${finish} table. ${stainPrompt} ${swatchPhoto} is the ${finish} species swatch, not a stain chip. Do not invent a color from the stain name. Keep the ${finish} species grain.`);
+      } else {
+        const chipKind = stainType === 'paint' ? 'paint chip' : 'stain chip';
+        lines.push(`STAIN PRIORITY: Apply ${stainLabel || 'the chosen stain'} to the ${finish} table. ${stainPrompt} Match ${swatchPhoto}, the ${chipKind}, for tone, undertone, and depth. Keep the ${finish} species grain unless the finish is opaque paint.`);
+      }
     }
   }
   lines.push(`Preserve every real structural feature of the catalog table's base from the catalog photo in ${catalogPhoto}, including solid wood or black metal/steel panels when present in the catalog photo.`);
@@ -341,6 +346,7 @@ export async function editRoomImage(env, input) {
       stainLabel: input.stainLabel,
       stainPrompt: input.stainPrompt,
       stainType: input.stainType,
+      stainHasChip: input.stainHasChip,
     });
     const form = buildOpenAIForm({
       model,
@@ -373,6 +379,7 @@ export async function editRoomImage(env, input) {
     stainLabel: input.stainLabel,
     stainPrompt: input.stainPrompt,
     stainType: input.stainType,
+    stainHasChip: input.stainHasChip,
   });
   const payload = buildEditPayload({
     model,

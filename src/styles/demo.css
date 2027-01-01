@@ -630,6 +630,7 @@ html:has(body.page-visualizer.is-viz-result) { scroll-padding-bottom: calc(var(-
 .viz-swatch { position: relative; display: grid; justify-items: center; gap: var(--sp-2); min-height: 2.75rem; padding: var(--sp-2) var(--sp-1); border: 0; background: transparent; cursor: pointer; text-align: center; }
 .viz-swatch[hidden] { display: none; }
 .viz-swatch img, .viz-swatch__keep { width: 4.25rem; height: 4.25rem; object-fit: cover; background: var(--c-linen); border-radius: var(--r-pill); box-shadow: 0 0 0 1px var(--c-line); }
+.viz-swatch__keep { display: grid; place-items: center; font-size: var(--fs-xs); color: var(--c-ink); }
 .viz-swatch input { position: absolute; opacity: 0; pointer-events: none; }
 .viz-swatch span { display: block; width: 100%; max-width: 100%; font-size: var(--fs-xs); line-height: 1.3; color: var(--c-ink); text-align: center; white-space: normal; overflow-wrap: break-word; }
 .viz-swatch:has(input:checked) img, .viz-swatch:has(input:checked) .viz-swatch__keep,

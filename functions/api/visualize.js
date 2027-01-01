@@ -132,10 +132,11 @@ export async function handleVisualize(context) {
   if (tableImage.error) return json({ ok: false, error: tableImage.error }, 502);
 
   let swatchDataUrl = '';
+  let stainHasChip = true;
   if (!keepShown) {
-    const chipPath = stain && stain.id !== NATURAL_STAIN_ID
-      ? stainChipPath(finishId, stain.id)
-      : (FINISH_SWATCH[finishId] || stainChipPath(finishId, NATURAL_STAIN_ID));
+    const stainChip = stain && stain.id !== NATURAL_STAIN_ID ? stainChipPath(finishId, stain.id) : '';
+    stainHasChip = !stain || stain.id === NATURAL_STAIN_ID || Boolean(stainChip);
+    const chipPath = stainChip || FINISH_SWATCH[finishId] || stainChipPath(finishId, NATURAL_STAIN_ID);
     const prefix = chipPath.startsWith('stains/') ? '/stains/' : '/swatches/';
     const swatchImage = chipPath ? await fetchSiteImage(request, env, chipPath, prefix) : { error: IMAGE_FETCH_ERROR };
     if (swatchImage.error) return json({ ok: false, error: swatchImage.error }, 502);
@@ -152,6 +153,7 @@ export async function handleVisualize(context) {
     stainLabel: stain ? stainRenderLabel(finish, stain.id) : '',
     stainPrompt: stain && stain.id !== NATURAL_STAIN_ID ? stainPromptFor(finishId, stain.id) : '',
     stainType: stain ? stain.type : '',
+    stainHasChip,
     note: noted.note,
     tableTitle: table.title,
     tableHandle: handle,

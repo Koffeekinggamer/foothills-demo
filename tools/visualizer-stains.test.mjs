@@ -53,16 +53,25 @@ test('stain order, walnut Natural only, and Black is paint', () => {
   }
 });
 
-test('stain chips exist as WebP, and generated chips are marked', () => {
+test('stain chips exist as WebP, and unverified stains have no invented chip', () => {
   for (const stain of TABLE_STAINS) {
-    assert.equal(existsSync(`${root}public/${stain.chip}`), true, stain.id);
-    assert.match(stain.chip, /\.webp$/);
-    assert.match(stain.avgHex, /^#[0-9a-f]{6}$/);
+    assert.ok(stain.color, stain.id);
+    assert.ok(stain.undertone, stain.id);
+    assert.ok(stain.speciesNotes?.['brown-maple'], stain.id);
+    assert.ok(Array.isArray(stain.sources) && stain.sources.length, stain.id);
     assert.ok(stain.chipSource, stain.id);
-    assert.equal(DASH.test(stain.label + stain.prompt + stain.chipSource), false, stain.id);
+    assert.equal(DASH.test(stain.label + stain.prompt + stain.chipSource + stain.color + stain.undertone), false, stain.id);
     if (stain.id === 'antique-mahogany' || stain.id === 'weatherwood') {
-      assert.equal(stain.chipKind, 'generated');
+      assert.equal(stain.verified, false);
+      assert.equal(stain.chip, '');
+      assert.equal(stain.chipKind, 'none');
+      assert.equal(existsSync(`${root}public/stains/${stain.id}.webp`), false, stain.id);
+      assert.match(stain.chipSource, /No official hardwood stain chip/);
     } else {
+      assert.equal(stain.verified, true);
+      assert.equal(existsSync(`${root}public/${stain.chip}`), true, stain.id);
+      assert.match(stain.chip, /\.webp$/);
+      assert.match(stain.avgHex, /^#[0-9a-f]{6}$/);
       assert.notEqual(stain.chipKind, 'generated');
     }
   }
@@ -76,14 +85,15 @@ test('Michaels on cherry reads differently from Cappuccino on brown maple', () =
   const weatherwood = stainPromptFor('brown-maple', 'weatherwood');
   assert.match(michaelsCherry, /red/i);
   assert.match(michaelsCherry, /rustic cherry/i);
-  assert.match(cappuccinoMaple, /coffee brown/i);
-  assert.match(cappuccinoMaple, /no cherry red/i);
+  assert.match(cappuccinoMaple, /gray brown/i);
+  assert.match(cappuccinoMaple, /less red/i);
   assert.notEqual(michaelsCherry, cappuccinoMaple);
-  assert.match(onyx, /near-black/i);
+  assert.match(onyx, /near black/i);
   assert.match(onyx, /grain.*visible|visible.*grain/i);
   assert.match(black, /opaque/i);
-  assert.match(black, /grain is hidden/i);
-  assert.match(weatherwood, /grey driftwood/i);
+  assert.match(black, /hides the grain/i);
+  assert.match(weatherwood, /unverified/i);
+  assert.match(weatherwood, /Do not invent a grey driftwood color/i);
   assert.equal(DASH.test(michaelsCherry + cappuccinoMaple + onyx + black + weatherwood), false);
 });
 
@@ -106,4 +116,6 @@ test('the visualizer client sends stain and keeps one in-flight render', () => {
   assert.match(client, /scheduleChoiceRender/);
   assert.match(client, /choiceKey/);
   assert.match(client, /WOOD_PICK_DEBOUNCE_MS/);
+  assert.match(client, /waitForStain/);
+  assert.match(client, /scrollIntoView/);
 });

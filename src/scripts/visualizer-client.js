@@ -36,7 +36,7 @@ import {
   tokenIsFresh,
 } from '../data/visualizer-render.mjs';
 import { WOOD_FINISHES } from '../data/visualizer.mjs';
-import { NATURAL_STAIN_ID, stainById, stainsForSpecies } from '../data/table-stains.mjs';
+import { NATURAL_STAIN_ID, isWalnutSpecies, stainById, stainsForSpecies } from '../data/table-stains.mjs';
 
 const FINISH_LABEL = Object.fromEntries(WOOD_FINISHES.map((row) => [row.id, row.label]));
 const RENDER_TIMEOUT_MS = 70_000;
@@ -177,7 +177,7 @@ export function bootVisualizer() {
   function syncStains(speciesId) {
     const field = root.querySelector('[data-viz-stain]');
     const offered = stainsForSpecies(speciesId);
-    const show = speciesId && speciesId !== 'as-shown' && offered.length > 0;
+    const show = speciesId && speciesId !== 'as-shown' && offered.length > 1;
     if (field) field.hidden = !show;
     const natural = root.querySelector('input[name="stain"][value="natural"]');
     root.querySelectorAll('[data-stain-id]').forEach(function (label) {
@@ -1013,6 +1013,16 @@ export function bootVisualizer() {
       const natural = root.querySelector('input[name="stain"][value="natural"]');
       if (natural) natural.checked = true;
       syncStains(finishId);
+    }
+    const offered = stainsForSpecies(finishId);
+    const waitForStain = finishId !== 'as-shown' && !isWalnutSpecies(finishId) && offered.length > 1;
+    if (waitForStain) {
+      cancelPendingPreview();
+      const stainRow = root.querySelector('[data-viz-stain]');
+      if (stainRow && typeof stainRow.scrollIntoView === 'function') {
+        stainRow.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      }
+      return;
     }
     scheduleChoiceRender();
   }

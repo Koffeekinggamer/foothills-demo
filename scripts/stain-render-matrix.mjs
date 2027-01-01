@@ -68,7 +68,8 @@ async function main() {
   for (const speciesId of SPECIES) {
     for (const stainId of STAINS) {
       const stain = stainById(stainId);
-      const chipPath = stainChipPath(speciesId, stainId);
+      const stainChip = stainChipPath(speciesId, stainId);
+      const chipPath = stainChip || `swatches/${speciesId}.webp`;
       const chipDataUrl = toDataUrl('image/webp', await loadBytes(join('public', chipPath)));
       const finishLabel = LABELS[speciesId];
       const result = await editRoomImage(process.env, {
@@ -79,6 +80,7 @@ async function main() {
         stainLabel: stainId === 'natural' ? '' : `${finishLabel}, ${stain.label}${stain.code ? ` ${stain.code}` : ''}`,
         stainPrompt: stainId === 'natural' ? '' : stainPromptFor(speciesId, stainId),
         stainType: stain.type,
+        stainHasChip: Boolean(stainChip),
         tableTitle: 'Arts and Crafts Pub Table',
         tableHandle: 'arts-crafts-pub-table',
       });

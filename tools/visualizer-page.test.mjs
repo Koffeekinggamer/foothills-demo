@@ -91,6 +91,13 @@ test('source pages link See It in My Space from home, nav, and dining table prod
   assert.match(page, /Keep the finish shown, or pick a wood species and then a stain\./);
   assert.match(page, /data-viz-stain/);
   assert.match(read('src/data/table-stains.mjs'), /Black \(paint\)/);
+  assert.match(page, /No chip/);
+  assert.match(read('docs/stain-reference.md'), /Antique Mahogany/);
+  assert.match(read('docs/stain-reference.md'), /Weatherwood/);
+  assert.match(read('docs/stain-reference.md'), /No official chip/);
+  assert.match(read('docs/stain-reference.html'), /Owner sheet/);
+  assert.equal(existsSync(join(root, 'docs/stain-reference.png')), true);
+  assert.equal(DASH.test(read('docs/stain-reference.md') + read('docs/stain-reference.html')), false);
   const headers = read('public/_headers');
   assert.match(headers, /camera=\(self\)/);
   assert.equal(headers.includes('interest-cohort'), false);
@@ -410,6 +417,7 @@ test('picking a wood chip starts the preview, ignores a double tap, and refreshe
     await page.getByRole('button', { name: 'Change wood' }).click();
     await page.locator('[data-step="wood"]').waitFor({ state: 'visible' });
     await page.locator('[data-finish-id="natural-walnut"]').click();
+    assert.equal(await page.locator('[data-viz-stain]').isHidden(), true, 'walnut shows no stain row');
     for (let i = 0; i < 40 && posts.length < 2; i += 1) await page.waitForTimeout(100);
     assert.equal(posts.length, 2, 'a new wood after Change wood starts one more render');
     assert.equal(posts[1].finish, 'natural-walnut');
@@ -420,6 +428,8 @@ test('picking a wood chip starts the preview, ignores a double tap, and refreshe
     await page.locator('[data-finish-id="cherry"]').click();
     await page.locator('[data-viz-stain]').waitFor({ state: 'visible' });
     assert.equal(await page.locator('[data-stain-id="natural"] input').isChecked(), true);
+    await page.waitForTimeout(700);
+    assert.equal(posts.length, 2, 'picking a stainable wood waits for a stain before rendering');
     await page.locator('[data-stain-id="michaels"]').click();
     for (let i = 0; i < 40 && posts.length < 3; i += 1) await page.waitForTimeout(100);
     assert.equal(posts.length, 3, `species then stain should send one render, got ${posts.length}`);
