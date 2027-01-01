@@ -156,6 +156,28 @@ test('honeypot submissions look successful and send nothing', async () => {
   assert.equal(emails.length, 0);
 });
 
+test('a lead without a preview image still unlocks more previews', async () => {
+  const kv = memoryKv();
+  const fields = leadBody();
+  delete fields.previewImage;
+  const { status, payload, headers, emails } = await postLead(fields, { ...ENV, VISUALIZER_KV: kv });
+  assert.equal(status, 200);
+  assert.equal(payload.ok, true);
+  assert.equal(payload.needsLead, false);
+  assert.match(headers.get('set-cookie') || '', /viz_unlock=/);
+  assert.equal(emails.length, 1);
+  assert.match(emails[0].text, /Photos attached: room-photo\.jpg/);
+  assert.equal((emails[0].attachments || []).some((file) => file.filename === 'foothills-room-preview.jpg'), false);
+
+  const bare = leadBody();
+  delete bare.previewImage;
+  delete bare.roomImage;
+  const none = await postLead(bare, { ...ENV, VISUALIZER_KV: memoryKv() });
+  assert.equal(none.status, 200);
+  assert.equal(none.payload.ok, true);
+  assert.match(none.emails[0].text, /Photos attached: none/);
+});
+
 test('a successful lead sets an unlock cookie when KV is bound', async () => {
   const kv = memoryKv();
   const { status, payload, headers } = await postLead(leadBody(), { ...ENV, VISUALIZER_KV: kv });

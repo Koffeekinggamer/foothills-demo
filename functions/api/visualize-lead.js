@@ -95,14 +95,17 @@ export async function handleVisualizeLead(context) {
   const noted = parseNote(body.note);
   if (noted.error) return json({ ok: false, error: noted.error }, 400);
 
-  const room = parseImage(body.roomImage || body.room_image, body.roomType);
-  if (room.error) return json({ ok: false, error: room.error }, 400);
-  const preview = parseImage(body.previewImage || body.preview_image, body.previewType);
-  if (preview.error) return json({ ok: false, error: 'We could not read the room preview. Please generate it again.' }, 400);
+  const roomRaw = body.roomImage || body.room_image;
+  const previewRaw = body.previewImage || body.preview_image;
+  const room = roomRaw ? parseImage(roomRaw, body.roomType) : null;
+  if (room?.error) return json({ ok: false, error: room.error }, 400);
+  const preview = previewRaw ? parseImage(previewRaw, body.previewType) : null;
+  if (preview?.error) return json({ ok: false, error: 'We could not read the room preview. Please generate it again.' }, 400);
 
   const pageUrl = canonicalProductUrl(handle);
-  const roomB64 = bytesToBase64(room.bytes);
-  const previewB64 = bytesToBase64(preview.bytes);
+  const roomB64 = room ? bytesToBase64(room.bytes) : '';
+  const previewB64 = preview ? bytesToBase64(preview.bytes) : '';
+  const attached = [roomB64 ? 'room-photo.jpg' : '', previewB64 ? 'foothills-room-preview.jpg' : ''].filter(Boolean);
   const text = [
     `Piece: ${table.title}`,
     `Page: ${pageUrl}`,
@@ -115,7 +118,7 @@ export async function handleVisualizeLead(context) {
     `Email: ${lead.email}`,
     `Phone: ${lead.phone || '(not given)'}`,
     '',
-    'Photos attached: room-photo.jpg and foothills-room-preview.jpg',
+    `Photos attached: ${attached.length ? attached.join(' and ') : 'none'}`,
     '',
     'Sent from the See It in My Space visualizer.',
   ].join('\n');
@@ -123,22 +126,22 @@ export async function handleVisualizeLead(context) {
     `<p><strong>${escapeHtml(table.title)}</strong><br><a href="${escapeHtml(pageUrl)}">${escapeHtml(pageUrl)}</a></p>`,
     `<p>Finish: ${escapeHtml(finish)}<br>Note: ${escapeHtml(noted.note || '(none)')}</p>`,
     `<p>Form: room visualizer<br>Name: ${escapeHtml(lead.name)}<br>Email: ${escapeHtml(lead.email)}<br>Phone: ${escapeHtml(lead.phone || '(not given)')}</p>`,
-    '<p>Photos attached: room-photo.jpg and foothills-room-preview.jpg</p>',
+    `<p>Photos attached: ${attached.length ? attached.join(' and ') : 'none'}</p>`,
     '<p>Sent from the See It in My Space visualizer.</p>',
   ].join('\n');
 
   const skipEmail = previewSkipsEmail(env);
   let emailedShopper = false;
   if (!skipEmail) {
+    const attachments = [];
+    if (roomB64) attachments.push({ filename: 'room-photo.jpg', content: roomB64 });
+    if (previewB64) attachments.push({ filename: 'foothills-room-preview.jpg', content: previewB64 });
     const sent = await deliverLead(env, {
       subject: `Room preview: ${table.title}`,
       text,
       html,
       replyTo: lead.email,
-      attachments: [
-        { filename: 'room-photo.jpg', content: roomB64 },
-        { filename: 'foothills-room-preview.jpg', content: previewB64 },
-      ],
+      attachments,
     });
     if (!sent.ok) {
       const status = sent.code === 'not_configured' ? 503 : 502;
@@ -150,14 +153,16 @@ export async function handleVisualizeLead(context) {
       try { await subscribeOmnisend(env, lead.email, ['website-signup', 'room-visualizer']); } catch { /* signup is optional */ }
     }
 
-    emailedShopper = await sendShopperCopy(env, {
-      email: lead.email,
-      name: lead.name,
-      title: table.title,
-      pageUrl,
-      finish,
-      previewB64,
-    });
+    if (previewB64) {
+      emailedShopper = await sendShopperCopy(env, {
+        email: lead.email,
+        name: lead.name,
+        title: table.title,
+        pageUrl,
+        finish,
+        previewB64,
+      });
+    }
   }
 
   const unlock = await createUnlock(env, request);

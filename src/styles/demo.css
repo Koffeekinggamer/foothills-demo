@@ -569,13 +569,14 @@ html:has(body.page-visualizer.is-viz-result) { scroll-padding-bottom: calc(var(-
 .viz-photo-panel > .muted { text-align: center; }
 .viz-photo-panel__actions { justify-content: flex-end; align-items: center; }
 .viz-photo-panel__actions [data-viz-change][hidden] { display: none; }
-.viz-thumb { display: grid; gap: var(--sp-4); justify-items: stretch; width: 100%; }
+.viz-thumb { display: grid; gap: var(--sp-4); justify-items: center; width: 100%; }
 .viz-thumb[hidden] { display: none; }
 .viz-thumb__frame {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
+  width: fit-content;
+  max-width: 100%;
   max-height: var(--viz-photo-max-h, min(60vh, calc(100dvh - 520px)));
   background: var(--c-linen);
   border: 1px solid var(--c-line);
@@ -600,7 +601,7 @@ html:has(body.page-visualizer.is-viz-result) { scroll-padding-bottom: calc(var(-
   display: flex;
   gap: var(--sp-3);
   align-items: flex-start;
-  width: 100%;
+  width: min(100%, 55rem);
   margin: 0;
   padding: var(--sp-3) var(--sp-4);
   background: var(--c-linen);

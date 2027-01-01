@@ -57,6 +57,7 @@ Set `PUBLIC_SITE_MODE=staging` until launch, then production. Do not set `PUBLIC
 | Room visualizer preview | `POST /api/visualize` |
 | Room visualizer photo check | `POST /api/visualize-photo` |
 | Room visualizer lead | `POST /api/visualize-lead` |
+| Room visualizer tester reset | `POST /api/visualize-reset` |
 
 Each form has a honeypot (`company_website`) and server-side checks. The browser shows a success or a “please call” message. It does not pretend a send worked.
 
@@ -80,6 +81,7 @@ Set these on the Cloudflare Pages project (runtime env, not `PUBLIC_` build vars
 | `XAI_API_BASE` | No | Defaults to `https://api.x.ai`. |
 | `VISUALIZER_PROVIDER` | No | `openai` or `xai`. Defaults to OpenAI when `OPENAI_API_KEY` is set. |
 | `VISUALIZER_KV` | Yes, for the preview gate | KV binding for the See It in My Space render gate. Each IP gets 1 free preview per UTC day. A successful lead unlocks 5 more, 6 total. When unbound, renders fail closed. |
+| `VISUALIZER_TESTER_SECRET` | Preview deploys only | Shared secret for `POST /api/visualize-reset`. The request must send `X-Visualizer-Tester-Secret`. Production and the `main` branch return 404. |
 
 `PUBLIC_TURNSTILE_SITE_KEY` is a build variable. Set it on production and preview. Create the widget in Managed mode. Each lead form (contact, product inquiry, footer signup, reviews, and the room visualizer) renders that widget only when the sitekey is present at build time. A build without it leaves the forms as they are and does not show an empty widget.
 
