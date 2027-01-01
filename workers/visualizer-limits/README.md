@@ -64,7 +64,7 @@ Set these on the Pages project. Do not put secrets in git.
 |---|---|---|
 | `VISUALIZER_LIMITS` | Yes | Durable Object binding above |
 | `VISUALIZER_KV` | Yes | Existing KV namespace for unlock records and preview receipts |
-| `VISUALIZER_TOKEN_SECRET` | Yes | HMAC root for purpose-specific keys |
+| `VISUALIZER_TOKEN_SECRET` | Yes | HMAC root for purpose-specific keys. Missing secret returns 503. No `OPENAI_API_KEY` fallback |
 | `TURNSTILE_SECRET_KEY` | Yes | Turnstile siteverify |
 | `OPENAI_API_KEY` | Yes | Image edits and photo classification |
 | `VISUALIZER_TESTER_SECRET` | Preview testers | Compared in constant time with the `X-Visualizer-Tester` header |

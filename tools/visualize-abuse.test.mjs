@@ -351,6 +351,52 @@ test('kill switch and circuit breaker stop paid calls', async () => {
   });
 });
 
+test('missing VISUALIZER_TOKEN_SECRET returns 503 on every endpoint even when OPENAI_API_KEY is set', async () => {
+  const { handleVisualizeReset } = await import('../functions/api/visualize-reset.js');
+  const { visualizerRootSecret, visualizerPurposeSecret } = await import('../functions/_lib/visualize-sign.js');
+  const env = visualizerEnv({
+    VISUALIZER_TOKEN_SECRET: '',
+    OPENAI_API_KEY: 'test-openai',
+    VISUALIZER_TESTER_SECRET: 'tester-secret',
+    PUBLIC_SITE_MODE: 'preview',
+    CF_PAGES_BRANCH: 'cursor/visualizer-abuse-hardening-87d5',
+    RESEND_API_KEY: 'k',
+    LEAD_FROM_EMAIL: 'leads@example.com',
+  });
+  assert.equal(visualizerRootSecret(env), '');
+  assert.equal(await visualizerPurposeSecret(env, 'photo-token'), '');
+  assert.equal(await visualizerPurposeSecret(env, 'unlock-cookie'), '');
+  assert.equal(await visualizerPurposeSecret(env, 'network-key'), '');
+  assert.equal(await visualizerPurposeSecret(env, 'preview-record'), '');
+  assert.equal(await visualizerPurposeSecret(env, 'preview-receipt'), '');
+
+  await withMocks(async (calls) => {
+    const render = await post(handleVisualize, '/api/visualize', renderBody(), env, { ip: '198.51.100.80', tester: 'tester-secret' });
+    assert.equal(render.status, 503);
+    const photo = await post(handleVisualizePhoto, '/api/visualize-photo', {
+      image: `data:image/jpeg;base64,${JPEG_B64}`,
+      imageType: 'image/jpeg',
+      'cf-turnstile-response': 'ok',
+    }, env, { ip: '198.51.100.81', tester: 'tester-secret' });
+    assert.equal(photo.status, 503);
+    const lead = await post(handleVisualizeLead, '/api/visualize-lead', {
+      name: 'Pat',
+      email: 'pat@example.com',
+      handle: HANDLE,
+      finish: 'as-shown',
+      'cf-turnstile-response': 'ok',
+    }, env, { ip: '198.51.100.82' });
+    assert.equal(lead.status, 503);
+    const reset = await post(handleVisualizeReset, '/api/visualize-reset', {}, env, {
+      ip: '198.51.100.83',
+      tester: 'tester-secret',
+    });
+    assert.equal(reset.status, 503);
+    assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
+    assert.equal(calls.includes('https://api.openai.com/v1/chat/completions'), false);
+  });
+});
+
 test('lead requires a first preview and missing origin is rejected', async () => {
   const env = visualizerEnv({
     RESEND_API_KEY: 'k',

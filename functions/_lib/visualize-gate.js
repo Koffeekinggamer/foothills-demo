@@ -1,4 +1,4 @@
-import { readSignedUnlockId, signUnlockId } from './visualize-sign.js';
+import { hmacSign, readSignedUnlockId, signUnlockId, timingSafeEqualText, visualizerPurposeSecret } from './visualize-sign.js';
 
 export const FREE_PREVIEWS = 1;
 export const TOTAL_PREVIEWS = 6;
@@ -68,17 +68,42 @@ export async function inspectUnlock(env, request) {
   };
 }
 
+function bytesToHex(bytes) {
+  return [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function previewRecordMac(env, networkKey, at) {
+  const secret = await visualizerPurposeSecret(env, 'preview-record');
+  if (!secret || !networkKey || !Number.isFinite(at)) return '';
+  return bytesToHex(await hmacSign(secret, `preview:${networkKey}:${at}`));
+}
+
 export async function recordPreview(env, networkKey) {
   const kv = kvStore(env);
   if (!kv || !networkKey) return false;
-  await kv.put(previewRecordKey(networkKey), JSON.stringify({ at: Date.now() }), { expirationTtl: UNLOCK_TTL_SECONDS });
+  const at = Date.now();
+  const mac = await previewRecordMac(env, networkKey, at);
+  if (!mac) return false;
+  await kv.put(previewRecordKey(networkKey), JSON.stringify({ at, mac }), { expirationTtl: UNLOCK_TTL_SECONDS });
   return true;
 }
 
 export async function hasPreviewRecord(env, networkKey) {
   const kv = kvStore(env);
   if (!kv || !networkKey) return false;
-  return !!(await kv.get(previewRecordKey(networkKey)));
+  const raw = await kv.get(previewRecordKey(networkKey));
+  if (!raw) return false;
+  try {
+    const data = JSON.parse(raw);
+    const at = Number(data?.at);
+    const mac = String(data?.mac || '');
+    if (!Number.isFinite(at) || !mac) return false;
+    const expected = await previewRecordMac(env, networkKey, at);
+    if (!expected) return false;
+    return timingSafeEqualText(mac, expected);
+  } catch {
+    return false;
+  }
 }
 
 export async function chargeUnlockUse(env, unlockId) {

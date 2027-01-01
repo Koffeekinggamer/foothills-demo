@@ -1,6 +1,6 @@
 import { memoryLimits } from '../functions/_lib/visualize-memory-limits.js';
 import { visitorNetwork } from '../functions/_lib/visualize-ip.js';
-import { previewRecordKey } from '../functions/_lib/visualize-gate.js';
+import { recordPreview } from '../functions/_lib/visualize-gate.js';
 
 export const JPEG_B64 = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
 
@@ -57,7 +57,8 @@ export async function seedPreviewRecord(env, ip = '203.0.113.9') {
   });
   const network = await visitorNetwork(env, request);
   if (!network.ok) throw new Error('could not seed preview record');
-  await env.VISUALIZER_KV.put(previewRecordKey(network.networkKey), JSON.stringify({ at: Date.now() }));
+  const recorded = await recordPreview(env, network.networkKey);
+  if (!recorded) throw new Error('could not sign preview record');
   return network;
 }
 
