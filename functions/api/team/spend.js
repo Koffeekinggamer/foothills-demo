@@ -1,0 +1,33 @@
+import { verifyTeamAccess } from '../../_lib/team-access.js';
+import { LEDGER_BUDGET_USD, LEDGER_STOP_USD, TEAM_PAUSED, readLedgerStatus } from '../../_lib/visualize-ledger.js';
+import { json } from '../../_lib/visualize-validate.js';
+
+export async function handleTeamSpend(context) {
+  const { request, env } = context;
+  if (request.method !== 'GET') return json({ ok: false, error: 'Method not allowed' }, 405);
+  const access = await verifyTeamAccess(request, env);
+  if (!access.ok) return json({ ok: false, error: access.error }, 401);
+
+  const status = await readLedgerStatus(env);
+  if (!status.ok) {
+    return json({
+      ok: false,
+      error: TEAM_PAUSED,
+      spentUsd: null,
+      budgetUsd: LEDGER_BUDGET_USD,
+      stopAtUsd: LEDGER_STOP_USD,
+    }, 503);
+  }
+  return json({
+    ok: true,
+    email: access.email,
+    spentUsd: status.spentUsd,
+    budgetUsd: status.budgetUsd,
+    stopAtUsd: status.stopAtUsd,
+    monthKey: status.monthKey,
+  }, 200);
+}
+
+export function onRequest(context) {
+  return handleTeamSpend(context);
+}

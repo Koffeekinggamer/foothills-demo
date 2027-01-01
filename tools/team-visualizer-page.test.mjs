@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { TEAM_TABS } from '../src/data/team-visualizer-tabs.mjs';
+import { stainsForSpecies } from '../src/data/table-stains.mjs';
+import { visualizerTableHandles } from '../src/data/visualizer.mjs';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+
+function read(rel) {
+  return readFileSync(join(root, rel), 'utf8');
+}
+
+function walk(dir, out = []) {
+  if (!existsSync(dir)) return out;
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) walk(path, out);
+    else out.push(path);
+  }
+  return out;
+}
+
+test('the team visualizer page is staff-only, noindex, and lists Furniture plus a disabled kitchen tab', () => {
+  const page = read('src/pages/team/visualizer.astro');
+  const layout = read('src/layouts/Team.astro');
+  assert.match(layout, /noindex,nofollow/);
+  assert.match(page, /See It in Your Room - Team/);
+  assert.match(page, /data-team-visualizer/);
+  assert.match(page, /Take a photo/);
+  assert.match(page, /Upload a photo/);
+  assert.match(page, /capture="environment"/);
+  assert.match(page, /image\/heic/);
+  assert.match(page, /data-team-compare/);
+  assert.match(page, /Download full-res/);
+  assert.match(page, /data-team-history/);
+  assert.match(page, /data-team-spend/);
+  assert.match(page, /\/api\/team\/visualize/);
+  assert.match(page, /\/api\/team\/spend/);
+  assert.equal(TEAM_TABS[0].id, 'furniture');
+  assert.equal(TEAM_TABS[0].enabled, true);
+  assert.equal(TEAM_TABS[1].label, 'Kitchen Design (coming soon)');
+  assert.equal(TEAM_TABS[1].enabled, false);
+  assert.match(page, /TEAM_TABS/);
+  assert.deepEqual(stainsForSpecies('natural-walnut'), ['natural']);
+});
+
+test('the team visualizer stays out of the sitemap and off the public site', () => {
+  const routes = read('src/data/routes.ts');
+  assert.equal(routes.includes('/team/visualizer'), false);
+  const publicFiles = [
+    'src/layouts/Base.astro',
+    'src/pages/index.astro',
+    'src/pages/sitemap.astro',
+    'src/pages/sitemap.xml.ts',
+    'src/pages/see-it-in-my-space.astro',
+    'src/pages/llms.txt.ts',
+    'src/pages/llms-full.txt.ts',
+    'src/data/routes.ts',
+  ];
+  for (const rel of publicFiles) {
+    const text = read(rel);
+    assert.equal(text.includes('/team/visualizer'), false, rel);
+    assert.equal(text.includes('See It in Your Room - Team'), false, rel);
+  }
+  const srcPages = walk(join(root, 'src')).filter((path) => /\.(astro|ts|mjs|js)$/.test(path));
+  for (const path of srcPages) {
+    if (path.includes('/pages/team/') || path.includes('/layouts/Team.astro')) continue;
+    const text = readFileSync(path, 'utf8');
+    assert.equal(text.includes('/team/visualizer'), false, path);
+  }
+});
+
+test('the team picker uses the same dining tables as the public visualizer', () => {
+  const catalog = JSON.parse(read('src/data/catalog.json'));
+  const handles = visualizerTableHandles(catalog.collections['dining-tables'].products);
+  assert.equal(handles.length, 84);
+  const page = read('src/pages/team/visualizer.astro');
+  assert.match(page, /visualizerTableHandles/);
+});
+
+test('Pages Functions include the team APIs and the built team page stays noindex', { skip: !existsSync(join(root, 'dist/team/visualizer.html')) && 'run npm run build first' }, () => {
+  const html = read('dist/team/visualizer.html');
+  assert.match(html, /noindex,nofollow/);
+  assert.match(html, /See It in Your Room - Team/);
+  assert.match(html, /Kitchen Design \(coming soon\)/);
+  const sitemap = existsSync(join(root, 'dist/sitemap.xml')) ? read('dist/sitemap.xml') : '';
+  if (sitemap) assert.equal(sitemap.includes('/team/visualizer'), false);
+  const routes = JSON.parse(read('public/_routes.json'));
+  assert.equal(routes.include.includes('/api/*'), true);
+});

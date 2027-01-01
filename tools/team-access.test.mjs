@@ -1,0 +1,142 @@
+import assert from 'node:assert/strict';
+import { generateKeyPairSync, sign } from 'node:crypto';
+import test from 'node:test';
+import { verifyTeamAccess } from '../functions/_lib/team-access.js';
+
+const TEAM_DOMAIN = 'https://foothills.cloudflareaccess.com';
+const AUD = 'team-visualizer-aud';
+const KID = 'test-kid-1';
+
+const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const jwk = publicKey.export({ format: 'jwk' });
+jwk.kid = KID;
+jwk.alg = 'RS256';
+jwk.use = 'sig';
+
+function b64url(value) {
+  const buf = Buffer.isBuffer(value) ? value : Buffer.from(typeof value === 'string' ? value : JSON.stringify(value));
+  return buf.toString('base64url');
+}
+
+function signJwt(payload, { kid = KID, alg = 'RS256' } = {}) {
+  const header = { alg, kid, typ: 'JWT' };
+  const body = `${b64url(header)}.${b64url(payload)}`;
+  const signature = sign('RSA-SHA256', Buffer.from(body), privateKey);
+  return `${body}.${signature.toString('base64url')}`;
+}
+
+function claims(extra = {}) {
+  const now = Math.floor(Date.now() / 1000);
+  return {
+    aud: [AUD],
+    email: 'lexi@foothillsamishfurniture.com',
+    exp: now + 3600,
+    iat: now,
+    iss: TEAM_DOMAIN,
+    nbf: now - 10,
+    sub: 'staff-1',
+    ...extra,
+  };
+}
+
+function env(extra = {}) {
+  return {
+    CF_ACCESS_TEAM_DOMAIN: TEAM_DOMAIN,
+    CF_ACCESS_AUD: AUD,
+    ...extra,
+  };
+}
+
+async function withJwks(fn) {
+  const original = globalThis.fetch;
+  globalThis.fetch = async (target) => {
+    const href = String(target);
+    if (href === `${TEAM_DOMAIN}/cdn-cgi/access/certs`) {
+      return new Response(JSON.stringify({ keys: [jwk] }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
+    throw new Error(`unexpected fetch ${href}`);
+  };
+  try {
+    return await fn();
+  } finally {
+    globalThis.fetch = original;
+  }
+}
+
+function requestWith(token) {
+  const headers = {};
+  if (token) headers['Cf-Access-Jwt-Assertion'] = token;
+  return new Request('https://foothillsamishfurniture.com/api/team/visualize', { headers });
+}
+
+test('a valid staff Access JWT is accepted', async () => {
+  await withJwks(async () => {
+    const result = await verifyTeamAccess(requestWith(signJwt(claims())), env());
+    assert.equal(result.ok, true);
+    assert.equal(result.email, 'lexi@foothillsamishfurniture.com');
+  });
+});
+
+test('a MillerBilt staff email is accepted', async () => {
+  await withJwks(async () => {
+    const result = await verifyTeamAccess(requestWith(signJwt(claims({
+      email: 'Pat.Miller@MillerBilt.com',
+    }))), env());
+    assert.equal(result.ok, true);
+    assert.equal(result.email, 'pat.miller@millerbilt.com');
+  });
+});
+
+test('an expired Access JWT is rejected', async () => {
+  await withJwks(async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const result = await verifyTeamAccess(requestWith(signJwt(claims({ exp: now - 30 }))), env());
+    assert.equal(result.ok, false);
+    assert.equal(result.status, 401);
+  });
+});
+
+test('an Access JWT with the wrong AUD is rejected', async () => {
+  await withJwks(async () => {
+    const result = await verifyTeamAccess(requestWith(signJwt(claims({ aud: ['other-app'] }))), env());
+    assert.equal(result.ok, false);
+    assert.equal(result.status, 401);
+  });
+});
+
+test('an Access JWT for a non-staff email domain is rejected', async () => {
+  await withJwks(async () => {
+    const result = await verifyTeamAccess(requestWith(signJwt(claims({
+      email: 'shopper@example.com',
+    }))), env());
+    assert.equal(result.ok, false);
+    assert.equal(result.status, 401);
+  });
+});
+
+test('missing Access env vars fail closed', async () => {
+  await withJwks(async () => {
+    const missingDomain = await verifyTeamAccess(requestWith(signJwt(claims())), { CF_ACCESS_AUD: AUD });
+    assert.equal(missingDomain.ok, false);
+    assert.equal(missingDomain.status, 401);
+
+    const missingAud = await verifyTeamAccess(requestWith(signJwt(claims())), { CF_ACCESS_TEAM_DOMAIN: TEAM_DOMAIN });
+    assert.equal(missingAud.ok, false);
+    assert.equal(missingAud.status, 401);
+
+    const missingBoth = await verifyTeamAccess(requestWith(signJwt(claims())), {});
+    assert.equal(missingBoth.ok, false);
+    assert.equal(missingBoth.status, 401);
+  });
+});
+
+test('a missing Access JWT is rejected', async () => {
+  await withJwks(async () => {
+    const result = await verifyTeamAccess(requestWith(''), env());
+    assert.equal(result.ok, false);
+    assert.equal(result.status, 401);
+  });
+});
