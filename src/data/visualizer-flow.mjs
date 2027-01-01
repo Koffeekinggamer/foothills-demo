@@ -87,11 +87,30 @@ export function progressCopy(elapsedMs) {
   return `${stage} This preview usually takes 35 to 40 seconds. ${elapsed}`;
 }
 
+const LIMIT_NOTICE_CODES = new Set([
+  'daily_cap',
+  'quota_paused',
+  'visitor_cap',
+  'budget',
+  'prefix_cap',
+  'daily_limit',
+]);
+
+export function visualizerFailureUi({ status, needsLead, code } = {}) {
+  if (needsLead || code === 'needs_lead') return { phase: 'gated', retry: false };
+  if (LIMIT_NOTICE_CODES.has(code)) return { phase: 'limited', retry: false };
+  if (status === 429 && !code) return { phase: 'limited', retry: false };
+  return { phase: 'error', retry: true };
+}
+
 export function classifyVisualizerError({ status, error, code, aborted, timedOut, kind } = {}) {
   if (kind === 'type') return { retry: false, message: TYPE_ERROR };
   if (kind === 'size') return { retry: false, message: SIZE_ERROR };
   if (aborted) return { retry: true, message: 'Preview cancelled. You can generate it again when you are ready.' };
   if (timedOut || code === 'timeout' || status === 504) return { retry: true, message: TIMEOUT_ERROR };
+  if (LIMIT_NOTICE_CODES.has(code)) {
+    return { retry: false, message: String(error || '') || UPSTREAM_ERROR };
+  }
   const text = String(error || '');
   if (/verify that submission/i.test(text) || /turnstile/i.test(text)) {
     return { retry: true, message: text || TURNSTILE_ERROR };

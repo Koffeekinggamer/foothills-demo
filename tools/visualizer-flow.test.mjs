@@ -4,6 +4,7 @@ import {
   STEPS,
   canAdvance,
   classifyVisualizerError,
+  visualizerFailureUi,
   createFlowState,
   goToStep,
   markPhotoReady,
@@ -112,6 +113,28 @@ test('timeout, upstream, Turnstile, type, and size errors map to friendly retry 
   for (const row of [timeout, upstream, turnstile, type, size, room]) {
     assert.equal(/[\u2013\u2014]/.test(row.message), false);
   }
+});
+
+test('daily_cap and quota_paused use the limit notice, and needs_lead stays gated', () => {
+  assert.deepEqual(visualizerFailureUi({ status: 429, code: 'daily_cap' }), { phase: 'limited', retry: false });
+  assert.deepEqual(visualizerFailureUi({ status: 503, code: 'quota_paused' }), { phase: 'limited', retry: false });
+  assert.deepEqual(visualizerFailureUi({ status: 429, needsLead: true, code: 'needs_lead' }), { phase: 'gated', retry: false });
+  assert.deepEqual(visualizerFailureUi({ status: 429 }), { phase: 'limited', retry: false });
+  assert.deepEqual(visualizerFailureUi({ status: 429, code: 'concurrent_cap' }), { phase: 'error', retry: true });
+  const paused = classifyVisualizerError({
+    status: 503,
+    code: 'quota_paused',
+    error: 'Room previews are paused after an OpenAI quota or billing error. Please try again later, or call (864) 457-2400.',
+  });
+  assert.equal(paused.retry, false);
+  assert.match(paused.message, /paused|quota/i);
+  const daily = classifyVisualizerError({
+    status: 429,
+    code: 'daily_cap',
+    error: "Today's preview limit is reached. Please try again tomorrow, or call (864) 457-2400.",
+  });
+  assert.equal(daily.retry, false);
+  assert.match(daily.message, /preview limit/);
 });
 
 test('a failed render can retry without dropping the photo or table', () => {

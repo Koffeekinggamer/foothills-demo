@@ -16,6 +16,7 @@ import {
 import {
   canAdvance,
   classifyVisualizerError,
+  visualizerFailureUi,
   createFlowState,
   goToStep,
   markPhotoReady,
@@ -1307,10 +1308,15 @@ export function bootVisualizer() {
           setPhotoRejected(true);
           setStep('photo');
         }
-        const gated = res.status === 429 && !!payload.needsLead;
-        const limited = res.status === 429 && !payload.needsLead;
+        const failureUi = visualizerFailureUi({
+          status: res.status,
+          needsLead: payload.needsLead,
+          code: payload.code,
+        });
+        const gated = failureUi.phase === 'gated';
+        const limited = failureUi.phase === 'limited';
         setPreviewUi({
-          phase: gated ? 'gated' : limited ? 'limited' : 'error',
+          phase: failureUi.phase,
           message: mapped.message || (limited ? previewUi.message : LEAD_GATE_COPY),
           needsLead: !!payload.needsLead,
           retry: limited ? false : !!mapped.retry,
@@ -1319,7 +1325,7 @@ export function bootVisualizer() {
           leadCard.hidden = false;
           remountTurnstile(leadForm);
         }
-        if (res.status === 429 && lastRenderedFinish) applyFinish(lastRenderedFinish);
+        if ((res.status === 429 || limited) && lastRenderedFinish) applyFinish(lastRenderedFinish);
         remountTurnstile(generateWidget());
         updateDock();
         syncPreviewUi();
