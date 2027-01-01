@@ -127,6 +127,8 @@ export function bootVisualizer() {
   const rerenderCopy = root.querySelector('[data-viz-rerender-copy]');
   const rerenderElapsed = root.querySelector('[data-viz-rerender-elapsed]');
   const generateHint = root.querySelector('[data-step="generate"] > .muted');
+  const turnstileSlot = root.querySelector('[data-viz-render-turnstile]');
+  const turnstileHint = root.querySelector('[data-viz-turnstile-hint]');
   let turnstileReady = false;
   let pendingGenerate = null;
   let tokenWatch = 0;
@@ -134,6 +136,7 @@ export function bootVisualizer() {
   let woodPickTimer = 0;
   let pendingWood = '';
   let restartAfterAbort = false;
+  let turnstileShown = false;
 
   function asset(path) {
     return base + String(path || '').replace(/^\//, '');
@@ -145,6 +148,11 @@ export function bootVisualizer() {
 
   function generateHoneypotScope() {
     return root.querySelector("[data-step='generate']");
+  }
+
+  function setTurnstileInteractive(on) {
+    if (turnstileSlot) turnstileSlot.classList.toggle('is-interactive', !!on);
+    if (turnstileHint) turnstileHint.hidden = !on;
   }
 
   function setStatus(msg, isError) {
@@ -237,7 +245,8 @@ export function bootVisualizer() {
     const sitekey = el.getAttribute('data-sitekey');
     if (!sitekey) return;
     let size = el.getAttribute('data-size') || 'flexible';
-    if (size === 'flexible' && el.getBoundingClientRect().width < 300) size = 'compact';
+    const renderWidget = el.getAttribute('data-action') === 'room_visualizer';
+    if (!renderWidget && size === 'flexible' && el.getBoundingClientRect().width < 300) size = 'compact';
     const opts = { sitekey: sitekey, size: size };
     const action = el.getAttribute('data-action');
     const theme = el.getAttribute('data-theme');
@@ -248,6 +257,7 @@ export function bootVisualizer() {
     if (el.getAttribute('data-action') === 'room_visualizer') {
       opts.callback = function () {
         renderGate.tokenIssuedAt = Date.now();
+        setTurnstileInteractive(false);
         markTurnstileReady(true);
       };
       opts['expired-callback'] = function () {
@@ -259,6 +269,8 @@ export function bootVisualizer() {
         markTurnstileReady(false);
         remountTurnstile(generateWidget());
       };
+      opts['before-interactive-callback'] = function () { setTurnstileInteractive(true); };
+      opts['after-interactive-callback'] = function () { setTurnstileInteractive(false); };
     }
     const id = window.turnstile.render(el, opts);
     if (id) el.setAttribute('data-widget-id', String(id));
@@ -461,6 +473,12 @@ export function bootVisualizer() {
     document.body.classList.toggle('is-viz-result', !!flow.hasPreview);
     updateDock();
     document.body.classList.toggle('is-viz-flow', !flow.hasPreview);
+    if (flow.step === 'generate') {
+      if (!turnstileShown && generateWidget() && !currentRenderToken()) remountTurnstile(generateWidget());
+      turnstileShown = true;
+    } else {
+      turnstileShown = false;
+    }
     syncDockMetrics();
     if (!focusHeading) return;
     const heading = root.querySelector('[data-step="' + flow.step + '"] h2');

@@ -66,6 +66,10 @@ test('source pages link See It in My Space from home, nav, and dining table prod
   assert.match(page, /Preparing your preview/);
   assert.match(page, /data-viz-render-turnstile/);
   assert.match(page, /appearance="interaction-only"/);
+  assert.match(page, /Tap to confirm you're human and your preview will start/);
+  assert.ok(page.indexOf('viz-progress-nav') < page.indexOf('data-viz-render-turnstile'), 'Turnstile mount sits after the step indicator');
+  assert.ok(page.indexOf('data-step="generate"') < page.indexOf('data-viz-render-turnstile'), 'Turnstile mount sits in the preview step');
+  assert.ok(page.indexOf('data-viz-render-copy') < page.indexOf('data-viz-render-turnstile'), 'Turnstile mount sits under Preparing your preview');
   assert.equal(page.includes('viz-step__kicker'), false);
   assert.match(page, /35 to 40 seconds/);
   assert.match(page, /viz-progress-nav__bar/);

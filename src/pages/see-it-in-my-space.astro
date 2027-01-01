@@ -68,9 +68,6 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
 <section class="section viz" data-visualizer data-base={withBase('/')} data-visualize={withBase('/api/visualize')} data-lead={withBase('/api/visualize-lead')} aria-labelledby="viz-h">
   <div class="wrap">
     <h2 id="viz-h" class="sr-only">Room visualizer</h2>
-    <div class="viz-turnstile-slot" data-viz-render-turnstile>
-      <Turnstile action="room_visualizer" appearance="interaction-only" />
-    </div>
     <nav class="viz-progress-nav" aria-label="Visualizer steps">
       <ol class="viz-progress-nav__list">
         <li><button class="viz-progress-nav__btn is-current" type="button" data-viz-goto="photo" aria-current="step"><span class="viz-progress-nav__bar" aria-hidden="true"></span><span class="viz-progress-nav__label"><span class="tnum">1</span> Photo</span></button></li>
@@ -234,6 +231,10 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
               <p class="viz-elapsed tnum" data-viz-elapsed hidden></p>
             </div>
           </div>
+        </div>
+        <div class="viz-turnstile-slot" data-viz-render-turnstile>
+          <p class="viz-turnstile-hint" data-viz-turnstile-hint hidden>Tap to confirm you're human and your preview will start.</p>
+          <Turnstile action="room_visualizer" appearance="interaction-only" />
         </div>
         <div class="viz-preview" data-viz-preview hidden>
           <div class="viz-preview__stage">
