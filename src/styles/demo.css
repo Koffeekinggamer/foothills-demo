@@ -576,7 +576,7 @@ html:has(body.page-visualizer.is-viz-result) { scroll-padding-bottom: calc(var(-
   align-items: center;
   justify-content: center;
   width: 100%;
-  max-height: 60vh;
+  max-height: var(--viz-photo-max-h, min(60vh, calc(100dvh - 520px)));
   background: var(--c-linen);
   border: 1px solid var(--c-line);
   border-radius: 12px;
@@ -587,12 +587,14 @@ html:has(body.page-visualizer.is-viz-result) { scroll-padding-bottom: calc(var(-
   width: auto;
   height: auto;
   max-width: 100%;
-  max-height: 60vh;
+  max-height: var(--viz-photo-max-h, min(60vh, calc(100dvh - 520px)));
   object-fit: contain;
   background: transparent;
   border: 0;
   border-radius: 0;
 }
+.viz-photo-panel [data-viz-camera-note][hidden] { display: none !important; }
+.viz-photo-panel .viz-step-actions { margin-top: 24px; }
 .viz-thumb.is-rejected img { opacity: .72; }
 .viz-photo-notice {
   display: flex;
@@ -822,7 +824,7 @@ html:has(body.page-visualizer.is-viz-result) { scroll-padding-bottom: calc(var(-
   .viz-finish { margin: var(--sp-3) 0 var(--sp-3); }
   .viz-drop { min-height: 6.5rem; margin-top: var(--sp-4); }
   .viz-thumb__frame,
-  .viz-thumb img { max-height: 60vh; }
+  .viz-thumb img { max-height: min(55dvh, var(--viz-photo-max-h, 55dvh)); }
   .viz-thumb.is-rejected img,
   .viz-thumb.is-rejected .viz-thumb__frame { max-height: min(42vh, 18rem); }
   .viz-photo-panel__actions { display: grid; grid-template-columns: 1fr; }
@@ -842,7 +844,6 @@ html:has(body.page-visualizer.is-viz-result) { scroll-padding-bottom: calc(var(-
   .viz-step-actions [data-viz-next],
   .viz-step-actions [data-viz-cancel],
   .viz-step-actions [data-viz-retry] { display: none; }
-  .viz-step[data-step="photo"] .viz-step-actions [data-viz-next] { display: inline-flex; }
   .viz-dock {
     display: block; position: fixed; left: 0; right: 0; z-index: calc(var(--z-actionbar) + 1);
     bottom: env(safe-area-inset-bottom, 0px);
@@ -853,8 +854,7 @@ html:has(body.page-visualizer.is-viz-result) { scroll-padding-bottom: calc(var(-
   .page-visualizer {
     padding-bottom: calc(var(--viz-dock-h, 4.75rem) + 1.5rem + env(safe-area-inset-bottom, 0px));
   }
-  .page-visualizer:has([data-step="table"].is-current),
-  .page-visualizer:has([data-step="photo"].is-current) {
+  .page-visualizer:has([data-step="table"].is-current) {
     padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
   }
   .page-visualizer.is-viz-result .viz-dock {
@@ -889,7 +889,7 @@ html:has(body.page-visualizer.is-viz-result) { scroll-padding-bottom: calc(var(-
   .viz-photo-panel .viz-drop { min-height: 12rem; }
   .viz-step[data-step="photo"]:has([data-viz-thumb]:not([hidden])) .viz-drop { min-height: 0; }
   .viz-thumb__frame,
-  .viz-thumb img { max-height: 60vh; }
+  .viz-thumb img { max-height: var(--viz-photo-max-h, min(60vh, calc(100dvh - 520px))); }
   .viz-step[data-step="wood"] { max-width: none; }
   .viz-wood {
     display: grid;
