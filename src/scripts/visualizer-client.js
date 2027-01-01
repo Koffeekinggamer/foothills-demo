@@ -57,6 +57,7 @@ export function bootVisualizer() {
   let flow = createFlowState({ handles: handles, product: params.get('product') || '' });
   let photo = null;
   let photoCheckSeq = 0;
+  let lastRenderedFinish = '';
   const ROOM_PHOTO_ERROR = "Please upload a photo of the room where the table will go, with the floor visible. Photos of people can't be used.";
   let selected = flow.table ? (byHandle[flow.table] || null) : null;
   let previewClean = '';
@@ -197,7 +198,11 @@ export function bootVisualizer() {
       changeBtn.classList.toggle('btn--secondary', !rejected);
     }
     if (fileInput) fileInput.setAttribute('aria-invalid', rejected ? 'true' : 'false');
-    if (rejected) showPhotoError('');
+    if (rejected) {
+      showPhotoError('');
+      flow = { ...flow, photoReady: false };
+      syncStepUi(false);
+    }
   }
 
   function currentFinish() {
@@ -499,7 +504,11 @@ export function bootVisualizer() {
       if (current) btn.setAttribute('aria-current', 'step');
       else btn.removeAttribute('aria-current');
       const reached = ['photo', 'table', 'wood', 'generate'].indexOf(flow.reached || 'photo');
-      btn.disabled = order.indexOf(id) > reached;
+      const locked = id !== 'photo' && !flow.photoReady;
+      btn.disabled = locked || order.indexOf(id) > reached;
+      if (locked) btn.setAttribute('aria-disabled', 'true');
+      else btn.removeAttribute('aria-disabled');
+      btn.classList.toggle('is-muted', locked);
     });
     document.body.classList.toggle('is-viz-result', !!flow.hasPreview);
     updateDock();
@@ -1146,6 +1155,7 @@ export function bootVisualizer() {
           leadCard.hidden = false;
           remountTurnstile(leadForm);
         }
+        if (res.status === 429 && lastRenderedFinish) applyFinish(lastRenderedFinish);
         remountTurnstile(generateWidget());
         updateDock();
         return;
@@ -1177,6 +1187,7 @@ export function bootVisualizer() {
         setStatus(remainingCopy(payload.remaining) || 'Your preview is ready.');
       }
       setCompare(50);
+      lastRenderedFinish = currentFinish();
       flow = markRenderReady(flow);
       renderRetryWoods(offeredFinishes());
     } catch (err) {
@@ -1386,6 +1397,7 @@ export function bootVisualizer() {
     changeBtn.addEventListener('click', function () {
       photo = null;
       photoCheckSeq += 1;
+      lastRenderedFinish = '';
       flow = createFlowState({ handles: handles, product: flow.table });
       showPhotoError('');
       setPhotoRejected(false);
@@ -1428,6 +1440,7 @@ export function bootVisualizer() {
   });
   root.querySelectorAll('[data-viz-goto]').forEach(function (btn) {
     btn.addEventListener('click', function () {
+      if (btn.disabled || btn.getAttribute('aria-disabled') === 'true') return;
       const step = btn.getAttribute('data-viz-goto');
       setStep(step);
     });

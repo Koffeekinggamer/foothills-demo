@@ -481,6 +481,104 @@ test('Table step keeps Continue visible on the selected card and in a sticky bar
   }
 });
 
+test('a rejected photo disables Table, Wood, and Preview until a new photo is accepted', {
+  skip: !distFile('see-it-in-my-space.html') && 'run npm run build first',
+}, async () => {
+  const { chromium } = await import('playwright-core');
+  const server = await startStatic();
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.route('**/api/visualize-photo', async (route) => {
+      await route.fulfill({
+        status: 400,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: false, error: "Please upload a photo of the room where the table will go, with the floor visible. Photos of people can't be used." }),
+      });
+    });
+    await page.goto(`${server.origin}/see-it-in-my-space`, { waitUntil: 'load' });
+    await page.setInputFiles('#viz-photo', { name: 'face.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+    await page.locator('[data-viz-photo-reject]').waitFor({ state: 'visible', timeout: 10000 });
+    for (const step of ['table', 'wood', 'generate']) {
+      const btn = page.locator(`[data-viz-goto="${step}"]`);
+      assert.equal(await btn.getAttribute('aria-disabled'), 'true', `${step} is aria-disabled after reject`);
+      assert.equal(await btn.isDisabled(), true, `${step} is not clickable after reject`);
+    }
+    await page.locator('[data-viz-goto="table"]').click({ force: true });
+    assert.equal(await page.locator('[data-step="photo"]').isVisible(), true);
+    await page.close();
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
+test('a 429 restores the last rendered wood, and unlock shows the previews left', {
+  skip: !distFile('see-it-in-my-space.html') && 'run npm run build first',
+}, async () => {
+  const { chromium } = await import('playwright-core');
+  const server = await startStatic();
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
+  const preview = jpeg.toString('base64');
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    let renders = 0;
+    await page.route('**/api/visualize-photo', async (route) => {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, token: 'ok', hash: 'abc' }) });
+    });
+    await page.route('**/api/visualize', async (route) => {
+      renders += 1;
+      if (renders === 1) {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ ok: true, mime: 'image/jpeg', image: preview, remaining: 0, needsLead: true }),
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 429,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: false, needsLead: true, error: 'Fill out the information below to receive your hi-res image and 5 more previews.' }),
+      });
+    });
+    await page.route('**/api/visualize-lead', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true, remaining: 4, needsLead: false, emailSkipped: true }),
+      });
+    });
+    await page.goto(`${server.origin}/see-it-in-my-space?product=${OTHER}`, { waitUntil: 'load' });
+    await page.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+    await page.getByRole('button', { name: 'Continue to table' }).first().click();
+    await clickContinueToWood(page);
+    await page.locator('[data-finish-id="natural-walnut"]').click();
+    await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
+    await page.locator('[data-retry-finish="cherry"]').click();
+    await page.waitForTimeout(800);
+    assert.equal(await page.locator('input[name="finish"]:checked').getAttribute('value'), 'natural-walnut');
+    assert.equal(await page.locator('[data-retry-finish="natural-walnut"]').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('[data-retry-finish="cherry"]').getAttribute('aria-pressed'), 'false');
+
+    await page.locator('#viz-name').fill('Pat');
+    await page.locator('#viz-email').fill('pat@example.com');
+    await page.locator('#visualize-lead button[type="submit"]').click();
+    const remaining = page.locator('[data-viz-remaining]');
+    await remaining.waitFor({ state: 'visible', timeout: 5000 });
+    assert.equal((await remaining.textContent() || '').trim(), '4 previews left');
+    const remainingBox = await remaining.boundingBox();
+    const actionsBox = await page.locator('.viz-next-actions').boundingBox();
+    assert.ok(remainingBox && actionsBox && Math.abs(remainingBox.y - actionsBox.y) < 120, 'previews left sits near the result actions');
+    await page.close();
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
 async function clickContinueToWood(page) {
   const candidates = [
     page.locator('[data-viz-card-continue]:visible'),

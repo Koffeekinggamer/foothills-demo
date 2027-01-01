@@ -11,6 +11,7 @@ const ENV = {
   LEAD_FROM_EMAIL: 'leads@foothillsamishfurniture.com',
   LEAD_TO_EMAIL: 'travis@foothillsamish.com',
   OMNISEND_API_KEY: 'omni-key',
+  OPENAI_API_KEY: 'test-openai',
 };
 
 function leadBody(extra = {}) {
@@ -163,11 +164,69 @@ test('a successful lead sets an unlock cookie when KV is bound', async () => {
   assert.equal(payload.needsLead, false);
   assert.equal(typeof payload.remaining, 'number');
   const setCookie = headers.get('set-cookie') || '';
-  assert.match(setCookie, /viz_unlock=[0-9a-f-]{36}/i);
+  assert.match(setCookie, /viz_unlock=[0-9a-f-]{36}\.[A-Za-z0-9_-]+/i);
   assert.match(setCookie, /HttpOnly/i);
   assert.match(setCookie, /Secure/i);
   assert.match(setCookie, /SameSite=Lax/i);
   assert.equal([...kv.store.keys()].some((key) => key.startsWith('vis:unlock:')), true);
+});
+
+test('a preview lead skips email and still unlocks when mail is not configured', async () => {
+  const kv = memoryKv();
+  const previewEnv = {
+    VISUALIZER_KV: kv,
+    OPENAI_API_KEY: 'test-openai',
+    PUBLIC_SITE_MODE: 'preview',
+    CF_PAGES_BRANCH: 'cursor/visualizer-render-gate-2920',
+  };
+  const preview = await postLead(leadBody(), previewEnv);
+  assert.equal(preview.status, 200);
+  assert.equal(preview.payload.ok, true);
+  assert.equal(preview.payload.emailSkipped, true);
+  assert.equal(preview.emails.length, 0);
+  assert.match(preview.headers.get('set-cookie') || '', /viz_unlock=/);
+
+  const branchPreview = await postLead(leadBody(), {
+    VISUALIZER_KV: memoryKv(),
+    OPENAI_API_KEY: 'test-openai',
+    CF_PAGES_BRANCH: 'cursor/visualizer-render-gate-2920',
+  });
+  assert.equal(branchPreview.status, 200);
+  assert.equal(branchPreview.payload.emailSkipped, true);
+  assert.equal(branchPreview.emails.length, 0);
+  assert.match(branchPreview.headers.get('set-cookie') || '', /viz_unlock=/);
+
+  const bad = await postLead(leadBody({ email: 'not-an-email' }), previewEnv);
+  assert.equal(bad.status, 400);
+  assert.equal(bad.headers.get('set-cookie'), null);
+
+  const turnstile = await postLead(leadBody(), { ...previewEnv, TURNSTILE_SECRET_KEY: 'secret' });
+  assert.equal(turnstile.status, 400);
+  assert.equal(turnstile.headers.get('set-cookie'), null);
+});
+
+test('production still returns 503 and does not unlock when email is not configured', async () => {
+  const kv = memoryKv();
+  const production = await postLead(leadBody(), {
+    VISUALIZER_KV: kv,
+    OPENAI_API_KEY: 'test-openai',
+    PUBLIC_SITE_MODE: 'production',
+    CF_PAGES_BRANCH: 'main',
+  });
+  assert.equal(production.status, 503);
+  assert.equal(production.payload.ok, false);
+  assert.equal(production.payload.code, 'not_configured');
+  assert.equal(production.headers.get('set-cookie'), null);
+  assert.equal(kv.store.size, 0);
+
+  const mainBranch = await postLead(leadBody(), {
+    VISUALIZER_KV: memoryKv(),
+    OPENAI_API_KEY: 'test-openai',
+    CF_PAGES_BRANCH: 'main',
+  });
+  assert.equal(mainBranch.status, 503);
+  assert.equal(mainBranch.payload.code, 'not_configured');
+  assert.equal(mainBranch.headers.get('set-cookie'), null);
 });
 
 test('subscribeOmnisend still defaults to the website-signup tag', async () => {

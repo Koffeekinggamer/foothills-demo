@@ -509,6 +509,46 @@ test('a missing photo token makes the render classify again', async () => {
   assert.equal(rendered.calls.includes('https://api.openai.com/v1/images/edits'), true);
 });
 
+test('the photo token is signed with VISUALIZER_TOKEN_SECRET when that secret is set', async () => {
+  const env = { OPENAI_API_KEY: 'test-openai', VISUALIZER_TOKEN_SECRET: 'token-secret' };
+  const uploaded = await postPhoto({
+    image: `data:image/jpeg;base64,${JPEG_B64}`,
+    imageType: 'image/jpeg',
+  }, env, {
+    classify: { result: { is_room: true, person_dominant: false, reason: 'dining room, floor visible' } },
+  });
+  assert.equal(uploaded.status, 200);
+  const reused = await postVisualize(body({ photoToken: uploaded.payload.token }), env, {
+    ip: '198.51.100.61',
+    classify: { result: { is_room: false, person_dominant: true, reason: 'should not run' } },
+  });
+  assert.equal(reused.status, 200);
+  assert.equal(reused.calls.includes('https://api.openai.com/v1/chat/completions'), false);
+
+  const fallbackOnly = await postVisualize(body({ photoToken: uploaded.payload.token }), ENV, {
+    ip: '198.51.100.62',
+    classify: { result: { is_room: true, person_dominant: false, reason: 'dining room, floor visible' } },
+  });
+  assert.equal(fallbackOnly.status, 200);
+  assert.equal(fallbackOnly.calls.includes('https://api.openai.com/v1/chat/completions'), true);
+});
+
+test('the photo token falls back to OPENAI_API_KEY when VISUALIZER_TOKEN_SECRET is missing', async () => {
+  const uploaded = await postPhoto({
+    image: `data:image/jpeg;base64,${JPEG_B64}`,
+    imageType: 'image/jpeg',
+  }, ENV, {
+    classify: { result: { is_room: true, person_dominant: false, reason: 'dining room, floor visible' } },
+  });
+  assert.equal(uploaded.status, 200);
+  const reused = await postVisualize(body({ photoToken: uploaded.payload.token }), ENV, {
+    ip: '198.51.100.63',
+    classify: { result: { is_room: false, person_dominant: true, reason: 'should not run' } },
+  });
+  assert.equal(reused.status, 200);
+  assert.equal(reused.calls.includes('https://api.openai.com/v1/chat/completions'), false);
+});
+
 test('a tampered photo token is rechecked and a bad photo is still rejected', async () => {
   const uploaded = await postPhoto({
     image: `data:image/jpeg;base64,${JPEG_B64}`,
@@ -627,7 +667,7 @@ test('a successful lead unlocks more previews', async () => {
   assert.equal(lead.payload.remaining, 5);
   assert.equal(lead.payload.needsLead, false);
   const setCookie = lead.headers.get('set-cookie') || '';
-  assert.match(setCookie, /viz_unlock=/);
+  assert.match(setCookie, /viz_unlock=[0-9a-f-]{36}\.[A-Za-z0-9_-]+/i);
   assert.match(setCookie, /HttpOnly/i);
   assert.match(setCookie, /Secure/i);
   assert.match(setCookie, /SameSite=Lax/i);
@@ -662,4 +702,36 @@ test('unlocked visitors are capped at 6 previews', async () => {
   assert.equal(seventh.payload.remaining, 0);
   assert.match(seventh.payload.error, /preview limit/i);
   assert.equal(seventh.calls.includes('https://api.openai.com/v1/images/edits'), false);
+});
+
+test('the unlock cookie is signed with VISUALIZER_TOKEN_SECRET and falls back to OPENAI_API_KEY', async () => {
+  const dedicatedKv = memoryKv();
+  const dedicated = { ...ENV, ...LEAD_ENV, VISUALIZER_KV: dedicatedKv, VISUALIZER_TOKEN_SECRET: 'token-secret' };
+  const dedicatedIp = '198.51.100.71';
+  assert.equal((await postVisualize(body(), dedicated, { ip: dedicatedIp })).status, 200);
+  const dedicatedLead = await postLead(leadBody(), dedicated, { ip: dedicatedIp });
+  assert.equal(dedicatedLead.status, 200);
+  const dedicatedCookie = unlockCookie(dedicatedLead.headers);
+  assert.match(dedicatedCookie, /^viz_unlock=[0-9a-f-]{36}\.[A-Za-z0-9_-]+$/i);
+  const dedicatedNext = await postVisualize(body(), dedicated, { ip: dedicatedIp, cookie: dedicatedCookie });
+  assert.equal(dedicatedNext.status, 200);
+
+  const fallbackKv = memoryKv();
+  const fallback = { ...ENV, ...LEAD_ENV, VISUALIZER_KV: fallbackKv };
+  const fallbackIp = '198.51.100.72';
+  assert.equal((await postVisualize(body(), fallback, { ip: fallbackIp })).status, 200);
+  const fallbackLead = await postLead(leadBody(), fallback, { ip: fallbackIp });
+  const fallbackCookie = unlockCookie(fallbackLead.headers);
+  const fallbackNext = await postVisualize(body(), fallback, { ip: fallbackIp, cookie: fallbackCookie });
+  assert.equal(fallbackNext.status, 200);
+
+  const crossed = await postVisualize(body(), { ...fallback, VISUALIZER_TOKEN_SECRET: 'token-secret' }, {
+    ip: fallbackIp,
+    cookie: fallbackCookie,
+  });
+  assert.equal(crossed.status, 429);
+
+  const unsigned = dedicatedCookie.replace(/\.[^.]+$/, '');
+  const forged = await postVisualize(body(), dedicated, { ip: dedicatedIp, cookie: unsigned });
+  assert.equal(forged.status, 429);
 });

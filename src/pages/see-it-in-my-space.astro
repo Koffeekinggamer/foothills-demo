@@ -273,9 +273,9 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
           <div class="viz-preview__aside">
             <div class="viz-retry-wood">
               <p class="viz-picker__label" id="viz-retry-wood-label">Try another wood</p>
-              <p class="muted viz-remaining" data-viz-remaining hidden></p>
               <div class="viz-finish__grid" role="group" aria-labelledby="viz-retry-wood-label" data-viz-retry-woods></div>
             </div>
+            <p class="muted viz-remaining" data-viz-remaining hidden></p>
             <div class="viz-next-actions">
               <a class="btn" href={withBase('/pages/book')} data-track="book_appointment_click" data-cta-location="visualizer">Book a visit</a>
               <a class="btn btn--secondary" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="visualizer">Call</a>

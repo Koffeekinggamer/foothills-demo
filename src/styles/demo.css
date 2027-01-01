@@ -543,7 +543,8 @@ html:has(body.page-visualizer.is-viz-result) { scroll-padding-bottom: calc(var(-
 .viz-progress-nav__btn.is-done .viz-progress-nav__bar,
 .viz-progress-nav__btn.is-current .viz-progress-nav__bar { background: var(--accent); }
 .viz-progress-nav__btn.is-current { color: var(--c-ink); }
-.viz-progress-nav__btn:disabled { cursor: default; opacity: .55; }
+.viz-progress-nav__btn:disabled,
+.viz-progress-nav__btn[aria-disabled="true"] { cursor: default; opacity: .45; color: var(--text-muted); }
 .viz-progress-nav__label { display: flex; gap: var(--sp-1); align-items: baseline; }
 .viz-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-5); }
 .viz-step { padding: 0; border: 0; background: transparent; overflow: hidden; opacity: 1; }

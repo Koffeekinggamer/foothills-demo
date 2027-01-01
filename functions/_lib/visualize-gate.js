@@ -1,3 +1,4 @@
+import { readSignedUnlockId, signUnlockId } from './visualize-sign.js';
 import { clientIp, utcDateKey } from './visualize-validate.js';
 
 export const FREE_PREVIEWS = 1;
@@ -25,17 +26,20 @@ export function unlockKey(id) {
   return `vis:unlock:${id}`;
 }
 
-export function readUnlockId(request) {
+export async function readUnlockId(request, env) {
   const cookie = String(request?.headers?.get('cookie') || '');
   const match = cookie.match(/(?:^|;\s*)viz_unlock=([^;]+)/);
   if (!match) return '';
   let value = match[1].trim();
   try { value = decodeURIComponent(value); } catch { /* keep the raw cookie value */ }
-  return UUID_RE.test(value) ? value : '';
+  const id = await readSignedUnlockId(env, value);
+  return UUID_RE.test(id) ? id : '';
 }
 
-export function unlockCookieHeader(id) {
-  return `${UNLOCK_COOKIE}=${id}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${UNLOCK_TTL_SECONDS}`;
+export async function unlockCookieHeader(env, id) {
+  const signed = await signUnlockId(env, id);
+  if (!signed) return '';
+  return `${UNLOCK_COOKIE}=${signed}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${UNLOCK_TTL_SECONDS}`;
 }
 
 function parseUnlock(raw) {
@@ -63,7 +67,7 @@ export async function inspectRenderGate(env, request) {
 
   const ip = clientIp(request);
   const ipCount = await readCount(kv, ipKey(ip));
-  const unlockId = readUnlockId(request);
+  const unlockId = await readUnlockId(request, env);
   const unlock = unlockId ? parseUnlock(await kv.get(unlockKey(unlockId))) : null;
   const unlocked = !!unlock;
 
@@ -151,6 +155,6 @@ export async function createUnlock(env, request) {
     id,
     remaining: Math.max(0, TOTAL_PREVIEWS - used),
     needsLead: false,
-    cookie: unlockCookieHeader(id),
+    cookie: await unlockCookieHeader(env, id),
   };
 }

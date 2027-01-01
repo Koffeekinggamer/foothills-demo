@@ -17,6 +17,17 @@ import {
 const STORE_FAIL = 'The form is not connected yet. Please call (864) 457-2400.';
 const VERIFY_ERROR = 'We could not verify that submission. Please try again, or call the store at (864) 457-2400.';
 
+function previewSkipsEmail(env) {
+  const mode = String(env?.PUBLIC_SITE_MODE || '').trim().toLowerCase();
+  if (mode === 'preview') return true;
+  if (mode === 'production') return false;
+  const branch = String(env?.CF_PAGES_BRANCH || '').trim();
+  if (!branch || branch === 'main') return false;
+  const from = String(env?.LEAD_FROM_EMAIL || '').trim();
+  const key = String(env?.RESEND_API_KEY || '').trim();
+  return !from || !key;
+}
+
 function escapeHtml(s) {
   return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
@@ -116,34 +127,38 @@ export async function handleVisualizeLead(context) {
     '<p>Sent from the See It in My Space visualizer.</p>',
   ].join('\n');
 
-  const sent = await deliverLead(env, {
-    subject: `Room preview: ${table.title}`,
-    text,
-    html,
-    replyTo: lead.email,
-    attachments: [
-      { filename: 'room-photo.jpg', content: roomB64 },
-      { filename: 'foothills-room-preview.jpg', content: previewB64 },
-    ],
-  });
-  if (!sent.ok) {
-    const status = sent.code === 'not_configured' ? 503 : 502;
-    return json({ ok: false, code: sent.code, error: STORE_FAIL }, status);
-  }
+  const skipEmail = previewSkipsEmail(env);
+  let emailedShopper = false;
+  if (!skipEmail) {
+    const sent = await deliverLead(env, {
+      subject: `Room preview: ${table.title}`,
+      text,
+      html,
+      replyTo: lead.email,
+      attachments: [
+        { filename: 'room-photo.jpg', content: roomB64 },
+        { filename: 'foothills-room-preview.jpg', content: previewB64 },
+      ],
+    });
+    if (!sent.ok) {
+      const status = sent.code === 'not_configured' ? 503 : 502;
+      return json({ ok: false, code: sent.code, error: STORE_FAIL }, status);
+    }
 
-  const optIn = body.omnisend === true || body.omnisend === 'true' || body.omnisend === 'on' || body.newsletter === true;
-  if (optIn) {
-    try { await subscribeOmnisend(env, lead.email, ['website-signup', 'room-visualizer']); } catch { /* signup is optional */ }
-  }
+    const optIn = body.omnisend === true || body.omnisend === 'true' || body.omnisend === 'on' || body.newsletter === true;
+    if (optIn) {
+      try { await subscribeOmnisend(env, lead.email, ['website-signup', 'room-visualizer']); } catch { /* signup is optional */ }
+    }
 
-  const emailedShopper = await sendShopperCopy(env, {
-    email: lead.email,
-    name: lead.name,
-    title: table.title,
-    pageUrl,
-    finish,
-    previewB64,
-  });
+    emailedShopper = await sendShopperCopy(env, {
+      email: lead.email,
+      name: lead.name,
+      title: table.title,
+      pageUrl,
+      finish,
+      previewB64,
+    });
+  }
 
   const unlock = await createUnlock(env, request);
   const payload = {
@@ -152,6 +167,7 @@ export async function handleVisualizeLead(context) {
     remaining: unlock.remaining,
     needsLead: false,
   };
+  if (skipEmail) payload.emailSkipped = true;
   if (unlock.cookie) return json(payload, 200, { 'set-cookie': unlock.cookie });
   return json(payload, 200);
 }
