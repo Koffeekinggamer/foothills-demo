@@ -536,6 +536,8 @@ html:has(body.page-visualizer) { scroll-padding-bottom: calc(var(--viz-dock-h, 4
 html:has(body.page-visualizer.is-viz-result) { scroll-padding-bottom: calc(var(--actionbar-h) + var(--viz-dock-h, 4.75rem) + 1.5rem); }
 .viz { padding-top: 0; }
 .viz, .page-visualizer .wrap { min-width: 0; max-width: 100%; }
+.viz-turnstile-slot { margin: 0 0 var(--sp-3); }
+.viz-turnstile-slot:not(:has(iframe)) { margin: 0; min-height: 0; }
 .viz-progress-nav { margin-bottom: var(--sp-4); }
 .viz-progress-nav__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-2); }
 .viz-progress-nav__btn { display: grid; gap: var(--sp-2); align-content: start; width: 100%; min-height: 2.75rem; padding: 0; border: 0; background: transparent; color: var(--text-muted); font-size: var(--fs-xs); font-weight: var(--fw-medium); cursor: pointer; text-align: left; }
@@ -695,13 +697,8 @@ html:has(body.page-visualizer.is-viz-result) { scroll-padding-bottom: calc(var(-
 .viz-unlock { margin-top: var(--sp-6); display: grid; gap: var(--sp-4); }
 .viz-unlock[hidden], .viz-preview[hidden], .viz-lead[hidden] { display: none; }
 .viz-unlock img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; border: 1px solid var(--c-line); border-radius: 8px; background: var(--c-linen); }
-.viz.is-busy [data-step="generate"] .viz-summary,
-.viz.is-busy [data-step="generate"] .viz-note,
-.viz.is-busy [data-step="generate"] .viz-note .field,
-.viz.is-busy [data-step="generate"] [data-turnstile],
-.viz.is-busy [data-step="generate"] [data-viz-back="wood"],
-.viz.is-busy [data-step="generate"] [data-viz-generate],
-.viz:has([data-viz-preview]:not([hidden])) [data-step="generate"] [data-viz-back="wood"],
+.viz.is-busy [data-step="generate"] [data-viz-change-wood],
+.viz:has([data-viz-preview]:not([hidden])) [data-step="generate"] [data-viz-cancel],
 .viz.is-busy .viz-progress { display: none; }
 .viz.is-busy [data-viz-status]:not(.is-error) {
   position: absolute;
@@ -712,13 +709,7 @@ html:has(body.page-visualizer.is-viz-result) { scroll-padding-bottom: calc(var(-
   overflow: hidden;
   clip: rect(0 0 0 0);
 }
-.viz:has([data-viz-preview]:not([hidden])) [data-step="generate"] .viz-summary,
-.viz:has([data-viz-preview]:not([hidden])) [data-step="generate"] .viz-note,
-.viz:has([data-viz-preview]:not([hidden])) [data-step="generate"] .viz-note .field,
-.viz:has([data-viz-preview]:not([hidden])) [data-step="generate"] [data-turnstile],
-.viz:has([data-viz-preview]:not([hidden])) [data-step="generate"] [data-viz-generate],
-.viz:has([data-viz-preview]:not([hidden])) [data-step="generate"] > .muted,
-.viz:has([data-viz-preview]:not([hidden])) [data-step="generate"] .viz-step-actions { display: none; }
+.viz:has([data-viz-preview]:not([hidden])) [data-step="generate"] > .muted { display: none; }
 .viz:has([data-viz-preview]:not([hidden])) .viz-generate { grid-template-columns: minmax(0, 1fr); }
 .viz:has([data-viz-preview]:not([hidden])) [data-viz-status]:not(.is-error) {
   position: absolute;
@@ -788,7 +779,6 @@ html:has(body.page-visualizer.is-viz-result) { scroll-padding-bottom: calc(var(-
   .viz-selected__title { line-height: 1.3; font-size: var(--fs-small); }
   .viz-next-actions .btn { flex: 1 1 auto; }
   .viz-step-actions [data-viz-next],
-  .viz-step-actions [data-viz-generate],
   .viz-step-actions [data-viz-cancel],
   .viz-step-actions [data-viz-retry] { display: none; }
   .viz-dock {
