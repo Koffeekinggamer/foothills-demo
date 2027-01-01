@@ -88,6 +88,8 @@ test('source pages link See It in My Space from home, nav, and dining table prod
   assert.match(client, /Getting ready/);
   assert.match(page, /visualizerDisplayName|Arts and Crafts/);
   assert.match(client, /35 to 40 seconds|progressCopy/);
+  assert.match(read('src/styles/demo.css'), /is-rerendering[\s\S]*viz-compare__bar/);
+  assert.match(read('src/styles/demo.css'), /scroll-margin-bottom/);
   assert.equal(/15 to 20/.test(client), false);
   assert.match(finishes, /Quarter-Sawn White Oak/);
   assert.match(finishes, /Painted \/ Two-Tone/);
@@ -341,6 +343,170 @@ test('loading and result keep one primary action and the preview controls reacha
     assert.ok(dockHidden || (dock && submit.y + submit.height <= dock.y + 1), 'lead submit stays above the mobile dock');
     assert.ok(!actionBar || submit.y + submit.height <= actionBar.y + 1, 'lead submit stays above the mobile action bar');
     await lead.close();
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
+test('result re-render keeps one smooth scroll, hides compare controls, and shows the wait hint', {
+  skip: !distFile('see-it-in-my-space.html') && 'run npm run build first',
+}, async () => {
+  const { chromium } = await import('playwright-core');
+  const server = await startStatic();
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.route('**/api/visualize', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 8000));
+      await route.fulfill({ status: 502, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'hold' }) });
+    });
+    await page.goto(`${server.origin}/see-it-in-my-space?product=${OTHER}&mockResult=1`, { waitUntil: 'load' });
+    await page.locator('[data-viz-preview]').waitFor({ state: 'visible' });
+
+    const chipClear = await page.evaluate(() => {
+      const chip = document.querySelector('[data-retry-finish][aria-pressed="true"]');
+      const label = chip.querySelector('span');
+      const dock = document.querySelector('[data-viz-dock]');
+      const action = document.querySelector('.actionbar');
+      const dockBox = dock.getBoundingClientRect();
+      const actionBox = action.getBoundingClientRect();
+      const barHeight = Math.ceil(dockBox.height + actionBox.height);
+      const margin = parseFloat(getComputedStyle(chip).scrollMarginBottom) || 0;
+      const labelBox = label.getBoundingClientRect();
+      window.scrollBy(0, labelBox.bottom - dockBox.top + 28);
+      chip.focus();
+      const focusedLabel = label.getBoundingClientRect();
+      const focusedDock = dock.getBoundingClientRect();
+      return {
+        margin,
+        barHeight,
+        labelBottom: focusedLabel.bottom,
+        dockTop: focusedDock.top,
+        clear: focusedLabel.bottom <= focusedDock.top + 1,
+      };
+    });
+    assert.ok(chipClear.margin + 1 >= chipClear.barHeight, `selected wood chip scroll-margin-bottom ${chipClear.margin} clears bar height ${chipClear.barHeight}`);
+    assert.equal(chipClear.clear, true, `selected wood chip label stays above the bottom bar, label=${chipClear.labelBottom} dock=${chipClear.dockTop}`);
+
+    await page.evaluate(() => {
+      document.querySelector('[data-viz-retry-woods]').scrollIntoView({ block: 'start' });
+      window.__vizScrollIntoView = [];
+      const orig = Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView = function (opts) {
+        window.__vizScrollIntoView.push({
+          preview: this.hasAttribute('data-viz-preview') || this.hasAttribute('data-viz-slider') || (this.matches('[data-step="generate"] h2')),
+          behavior: opts && opts.behavior,
+        });
+        return orig.call(this, opts);
+      };
+      window.__vizScrollSamples = [];
+      const sample = () => {
+        window.__vizScrollSamples.push(Math.round(window.scrollY));
+        if (window.__vizScrollSamples.length < 70) requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    });
+    await page.locator('[data-retry-finish="natural-walnut"]').click({ force: true });
+    await page.locator('.viz.is-rerendering').waitFor({ timeout: 4000 });
+    await page.waitForTimeout(900);
+
+    const rerender = await page.evaluate(() => {
+      const hint = document.querySelector('[data-step="generate"] > .muted');
+      const hintStyle = hint ? getComputedStyle(hint) : null;
+      const bar = document.querySelector('.viz-compare__bar');
+      const barStyle = bar ? getComputedStyle(bar) : null;
+      const toggle = document.querySelector('[data-viz-toggle]');
+      const toggleBox = toggle ? toggle.getBoundingClientRect() : null;
+      const samples = window.__vizScrollSamples || [];
+      let reversals = 0;
+      let dir = 0;
+      for (let i = 1; i < samples.length; i++) {
+        const delta = samples[i] - samples[i - 1];
+        if (Math.abs(delta) < 2) continue;
+        const nextDir = delta > 0 ? 1 : -1;
+        if (dir && nextDir !== dir) reversals += 1;
+        dir = nextDir;
+      }
+      const previewCalls = (window.__vizScrollIntoView || []).filter((row) => row.preview);
+      return {
+        hintVisible: !!(hint && hintStyle.display !== 'none' && hintStyle.visibility !== 'hidden' && /35 to 40 seconds/.test(hint.textContent || '')),
+        compareHidden: !barStyle || barStyle.display === 'none' || barStyle.visibility === 'hidden' || !(toggleBox && toggleBox.height > 0),
+        previewCalls,
+        reversals,
+        samples,
+      };
+    });
+    assert.equal(rerender.hintVisible, true, 're-render shows the 35 to 40 seconds hint');
+    const hintBox = await page.locator('[data-step="generate"] > .muted').boundingBox();
+    const view = page.viewportSize();
+    assert.ok(hintBox && view && hintBox.y >= 0 && hintBox.y + hintBox.height <= view.height, 're-render keeps the 35 to 40 seconds hint on screen');
+    assert.equal(rerender.compareHidden, true, 're-render hides the previous compare slider controls');
+    assert.equal(rerender.previewCalls.length, 1, `result frame scrollIntoView runs once, got ${rerender.previewCalls.length}`);
+    assert.equal(rerender.previewCalls[0] && rerender.previewCalls[0].behavior, 'smooth', 'result frame scroll is smooth');
+    assert.equal(rerender.reversals, 0, `result scroll does not jump back, samples=${rerender.samples.join(',')}`);
+    const selectedAfterScroll = await page.evaluate(() => {
+      const label = document.querySelector('[data-retry-finish][aria-pressed="true"] span');
+      const dock = document.querySelector('[data-viz-dock]');
+      return {
+        labelBottom: label.getBoundingClientRect().bottom,
+        dockTop: dock.getBoundingClientRect().top,
+      };
+    });
+    assert.ok(selectedAfterScroll.labelBottom <= selectedAfterScroll.dockTop + 1, `selected wood chip label stays above the bottom bar after the result scroll, label=${selectedAfterScroll.labelBottom} dock=${selectedAfterScroll.dockTop}`);
+    await page.close();
+
+    const reduced = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await reduced.emulateMedia({ reducedMotion: 'reduce' });
+    await reduced.route('**/api/visualize', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 4000));
+      await route.fulfill({ status: 502, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'hold' }) });
+    });
+    await reduced.goto(`${server.origin}/see-it-in-my-space?product=${OTHER}&mockResult=1`, { waitUntil: 'load' });
+    await reduced.locator('[data-viz-preview]').waitFor({ state: 'visible' });
+    await reduced.evaluate(() => {
+      window.__vizScrollIntoView = [];
+      const orig = Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView = function (opts) {
+        window.__vizScrollIntoView.push({
+          preview: this.hasAttribute('data-viz-preview') || this.hasAttribute('data-viz-slider') || (this.matches('[data-step="generate"] h2')),
+          behavior: opts && opts.behavior,
+        });
+        return orig.call(this, opts);
+      };
+    });
+    await reduced.locator('[data-retry-finish="natural-walnut"]').click({ force: true });
+    await reduced.locator('.viz.is-rerendering').waitFor({ timeout: 4000 });
+    const reducedCalls = await reduced.evaluate(() => (window.__vizScrollIntoView || []).filter((row) => row.preview));
+    assert.equal(reducedCalls.length, 1, 'reduced motion still scrolls the result frame once');
+    assert.equal(reducedCalls[0] && reducedCalls[0].behavior, 'auto', 'reduced motion uses an instant result scroll');
+    await reduced.close();
+
+    const timers = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await timers.route('**/api/visualize', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 8000));
+      await route.fulfill({ status: 502, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'hold' }) });
+    });
+    await timers.goto(`${server.origin}/see-it-in-my-space?product=${OTHER}`, { waitUntil: 'load' });
+    await timers.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+    await timers.locator('[data-viz-thumb]').waitFor({ state: 'visible' });
+    await timers.getByRole('button', { name: 'Continue to table' }).click();
+    await timers.getByRole('button', { name: 'Continue to wood' }).click();
+    await timers.getByRole('button', { name: 'Continue to preview' }).click();
+    await timers.locator('[data-viz-dock-primary]').click();
+    await timers.locator('[data-viz-render]').waitFor({ state: 'visible' });
+    await timers.waitForTimeout(3200);
+    const clocks = await timers.evaluate(() => {
+      const visible = document.querySelector('[data-viz-elapsed]')?.textContent || '';
+      const status = document.querySelector('[data-viz-status]')?.textContent || '';
+      const visSec = Number((visible.match(/(\d+) seconds? elapsed/) || [])[1]);
+      const liveSec = Number((status.match(/(\d+) seconds? elapsed/) || [])[1]);
+      return { visible, status, visSec, liveSec };
+    });
+    assert.equal(Number.isFinite(clocks.visSec), true, `visible timer is present: ${clocks.visible}`);
+    assert.equal(clocks.liveSec, clocks.visSec, `live region timer matches the visible timer, live=${clocks.status} visible=${clocks.visible}`);
+    await timers.close();
   } finally {
     await browser.close();
     server.close();
