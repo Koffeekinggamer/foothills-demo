@@ -671,14 +671,18 @@ test('a returning visitor can unlock without a render and the gate copy stays pu
     await clickContinueToWood(page);
     await page.locator('[data-finish-id="natural-walnut"]').click();
     await page.locator('[data-viz-lead]').waitFor({ state: 'visible', timeout: 8000 });
-    assert.equal((await page.locator('[data-viz-generate-hint]').textContent() || '').trim(), gate);
+    assert.equal(await page.locator('[data-viz-generate-hint]').isVisible(), false);
     assert.equal((await page.locator('[data-viz-lead-title]').textContent() || '').trim(), 'Unlock 5 more previews');
+    assert.equal((await page.locator('[data-viz-lead-copy]').textContent() || '').trim(), gate);
+    assert.equal(await page.locator('body').innerText().then((text) => text.split(gate).length - 1), 1);
     assert.equal((await page.locator('[data-viz-lead-submit]').textContent() || '').trim(), 'Unlock my previews');
     assert.equal(await page.locator('[data-viz-retry]').isVisible(), true);
 
     await page.locator('[data-viz-goto="wood"]').click();
     await page.locator('[data-viz-goto="generate"]').click();
-    assert.equal((await page.locator('[data-viz-generate-hint]').textContent() || '').trim(), gate);
+    assert.equal(await page.locator('[data-viz-generate-hint]').isVisible(), false);
+    assert.equal((await page.locator('[data-viz-lead-copy]').textContent() || '').trim(), gate);
+    assert.equal(await page.locator('body').innerText().then((text) => text.split(gate).length - 1), 1);
     assert.equal(await page.locator('[data-viz-retry]').isVisible(), true);
     assert.equal(await page.locator('[data-viz-lead]').isVisible(), true);
 
@@ -725,25 +729,35 @@ test('a gate 429 puts the gate message and lead form above the fold', {
       await page.locator('[data-finish-id="natural-walnut"]').click();
       await page.locator('[data-viz-lead]').waitFor({ state: 'visible', timeout: 8000 });
       await page.waitForTimeout(400);
-      const fold = await page.evaluate(() => {
+      const fold = await page.evaluate((gate) => {
         const stepper = document.querySelector('.viz-progress-nav').getBoundingClientRect();
-        const message = document.querySelector('[data-viz-gate-message]');
         const lead = document.querySelector('[data-viz-lead]');
-        const messageBox = message.getBoundingClientRect();
+        const copy = document.querySelector('[data-viz-lead-copy]');
+        const hint = document.querySelector('[data-viz-generate-hint]');
+        const gatePanel = document.querySelector('[data-viz-gate]');
+        const copyBox = copy.getBoundingClientRect();
         const leadBox = lead.getBoundingClientRect();
+        const visible = document.body.innerText || '';
         return {
-          message: (message.textContent || '').trim(),
-          messageTop: messageBox.top,
-          messageBottom: messageBox.bottom,
+          title: (document.querySelector('[data-viz-lead-title]').textContent || '').trim(),
+          message: (copy.textContent || '').trim(),
+          copies: visible.split(gate).length - 1,
+          hintVisible: !!(hint && !hint.hidden && getComputedStyle(hint).display !== 'none' && getComputedStyle(hint).visibility !== 'hidden'),
+          gateHidden: !gatePanel || gatePanel.hidden,
+          messageTop: copyBox.top,
+          messageBottom: copyBox.bottom,
           leadTop: leadBox.top,
           leadBottom: leadBox.bottom,
           stepperBottom: stepper.bottom,
           height: window.innerHeight,
         };
-      });
+      }, gate);
+      assert.equal(fold.title, 'Unlock 5 more previews');
       assert.equal(fold.message, gate);
-      assert.ok(fold.messageTop >= fold.stepperBottom - 1, `${viewport.width} gate message sits under the stepper`);
-      assert.ok(fold.leadTop >= fold.messageTop, `${viewport.width} lead form follows the gate message`);
+      assert.equal(fold.copies, 1, `${viewport.width} gate line shows once`);
+      assert.equal(fold.hintVisible, false, `${viewport.width} preview hint does not repeat the gate line`);
+      assert.equal(fold.gateHidden, true, `${viewport.width} standalone gate line is hidden`);
+      assert.ok(fold.leadTop >= fold.stepperBottom - 1, `${viewport.width} lead form sits under the stepper`);
       assert.ok(fold.messageBottom <= fold.height + 1, `${viewport.width}x${viewport.height} gate message is above the fold, bottom ${fold.messageBottom}`);
       assert.ok(fold.leadBottom <= fold.height + 1, `${viewport.width}x${viewport.height} lead form is above the fold, bottom ${fold.leadBottom}`);
       assert.equal(await page.locator('body').innerText().then((text) => text.includes('This preview includes a Foothills watermark')), false);
@@ -808,6 +822,26 @@ test('the sixth preview says no previews left, and the daily limit notice stays 
       await page.locator(`[data-viz-goto="${step}"]`).click();
       const notice = page.locator('[data-viz-limit]');
       assert.equal(await notice.isVisible(), true, `${step} shows the limit notice`);
+      if (step === 'wood') {
+        const cherry = page.locator('[data-finish-id="cherry"]');
+        assert.equal(await cherry.getAttribute('aria-disabled'), 'true');
+        assert.equal(await cherry.locator('input').isDisabled(), true);
+        const opacity = await cherry.evaluate((el) => Number(getComputedStyle(el).opacity));
+        assert.ok(opacity < 0.7, `wood option is dimmed, opacity ${opacity}`);
+        const before = renders;
+        await cherry.click({ force: true });
+        await page.waitForTimeout(400);
+        assert.equal(renders, before, 'a disabled wood option does not start a render');
+      }
+      if (step === 'table') {
+        const pick = page.locator('.viz-pick[data-handle]').first();
+        assert.equal(await pick.getAttribute('aria-disabled'), 'true');
+        assert.equal(await pick.isDisabled(), true);
+      }
+      if (step === 'photo') {
+        const next = page.locator('[data-step="photo"] [data-viz-next="table"]');
+        assert.equal(await next.getAttribute('aria-disabled'), 'true');
+      }
       assert.equal(await notice.locator('a[href^="tel:"]').getAttribute('href'), 'tel:+18644572400');
       assert.match(await notice.locator('a[href^="tel:"]').innerText(), /\(864\) 457-2400/);
       const book = notice.locator('a[href*="/pages/book"]');
