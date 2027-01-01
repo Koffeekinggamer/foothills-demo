@@ -22,6 +22,7 @@ import {
   markRenderReady,
   progressCopy,
   selectFinish,
+  selectStain,
   selectTable as selectTableState,
   startRender,
 } from '../data/visualizer-flow.mjs';
@@ -35,6 +36,7 @@ import {
   tokenIsFresh,
 } from '../data/visualizer-render.mjs';
 import { WOOD_FINISHES } from '../data/visualizer.mjs';
+import { NATURAL_STAIN_ID, stainById, stainsForSpecies } from '../data/table-stains.mjs';
 
 const FINISH_LABEL = Object.fromEntries(WOOD_FINISHES.map((row) => [row.id, row.label]));
 const RENDER_TIMEOUT_MS = 70_000;
@@ -172,6 +174,44 @@ export function bootVisualizer() {
   function currentFinish() {
     const picked = root.querySelector('input[name="finish"]:checked');
     return picked ? picked.value : 'as-shown';
+  }
+
+  function currentStain() {
+    if (currentFinish() === 'as-shown') return '';
+    const picked = root.querySelector('input[name="stain"]:checked');
+    return picked ? picked.value : NATURAL_STAIN_ID;
+  }
+
+  function syncStains(speciesId) {
+    const field = root.querySelector('[data-viz-stain]');
+    const offered = stainsForSpecies(speciesId);
+    const show = speciesId && speciesId !== 'as-shown' && offered.length > 0;
+    if (field) field.hidden = !show;
+    const natural = root.querySelector('input[name="stain"][value="natural"]');
+    root.querySelectorAll('[data-stain-id]').forEach(function (label) {
+      const id = label.getAttribute('data-stain-id');
+      const on = show && offered.indexOf(id) !== -1;
+      label.hidden = !on;
+      const input = label.querySelector('input');
+      if (input) input.disabled = !on;
+    });
+    const checked = root.querySelector('input[name="stain"]:checked');
+    if (!checked || checked.disabled) {
+      if (natural && !natural.disabled) natural.checked = true;
+      flow = selectStain(flow, NATURAL_STAIN_ID, offered.length ? offered : [NATURAL_STAIN_ID]);
+    } else {
+      flow = selectStain(flow, checked.value, offered);
+    }
+    const naturalChip = root.querySelector('[data-viz-stain-chip="natural"]');
+    if (naturalChip && show) {
+      naturalChip.src = asset('swatches/' + speciesId + '.webp');
+      naturalChip.alt = (FINISH_LABEL[speciesId] || speciesId) + ' Natural stain chip';
+    }
+  }
+
+  function choiceKey() {
+    const finish = currentFinish();
+    return finish + '|' + (finish === 'as-shown' ? '' : (currentStain() || NATURAL_STAIN_ID));
   }
 
   function turnstileToken(scope) {
@@ -324,6 +364,7 @@ export function bootVisualizer() {
       if (keep) keep.checked = true;
       flow = selectFinish(flow, 'as-shown', ids);
     }
+    syncStains(currentFinish());
     renderRetryWoods(ids);
     updateSummary();
   }
@@ -373,7 +414,12 @@ export function bootVisualizer() {
     if (summaryTable) summaryTable.textContent = selected ? selected.title : '';
     if (summaryWood) {
       const finishId = currentFinish();
-      summaryWood.textContent = finishId === 'as-shown' ? 'As shown' : (FINISH_LABEL[finishId] || 'As shown');
+      if (finishId === 'as-shown') summaryWood.textContent = 'As shown';
+      else {
+        const stain = stainById(currentStain());
+        const wood = FINISH_LABEL[finishId] || 'As shown';
+        summaryWood.textContent = stain && stain.id !== NATURAL_STAIN_ID ? wood + ', ' + stain.label : wood;
+      }
     }
   }
 
@@ -919,6 +965,7 @@ export function bootVisualizer() {
     const input = root.querySelector('input[name="finish"][value="' + id + '"]');
     if (input && !input.disabled) input.checked = true;
     flow = selectFinish(flow, id, offeredFinishes());
+    syncStains(currentFinish());
     renderRetryWoods(offeredFinishes());
     updateSummary();
     return flow.finish;
@@ -937,17 +984,17 @@ export function bootVisualizer() {
     const finish = applyFinish(finishId);
     const widgetPresent = !!generateWidget();
     const tokenReady = !widgetPresent || !!currentRenderToken();
-    const plan = planRender(renderGate, finish, { tokenReady: tokenReady, widgetPresent: widgetPresent });
+    const plan = planRender(renderGate, choiceKey(), { tokenReady: tokenReady, widgetPresent: widgetPresent });
     renderGate = plan.gate;
     if (plan.action === 'ignore') return;
     if (plan.action === 'restart') {
       restartAfterAbort = true;
-      pendingWood = plan.finish;
+      pendingWood = finish;
       if (abort) abort.abort();
       return;
     }
     if (plan.action === 'wait-token') {
-      pendingGenerate = plan.finish;
+      pendingGenerate = finish;
       showPreparing();
       if (generateWidget() && renderGate.tokenIssuedAt && !tokenIsFresh(renderGate.tokenIssuedAt, Date.now())) {
         remountTurnstile(generateWidget());
@@ -957,7 +1004,7 @@ export function bootVisualizer() {
       updateDock();
       return;
     }
-    runGenerate(plan.finish);
+    runGenerate(finish);
   }
 
   function cancelPendingPreview() {
@@ -979,16 +1026,25 @@ export function bootVisualizer() {
   }
 
   function pickWood(finishId) {
-    const noted = noteWoodPick(renderGate, finishId, Date.now(), WOOD_PICK_DEBOUNCE_MS);
+    applyFinish(finishId);
+    if (finishId !== 'as-shown') {
+      const natural = root.querySelector('input[name="stain"][value="natural"]');
+      if (natural) natural.checked = true;
+      syncStains(finishId);
+    }
+    scheduleChoiceRender();
+  }
+
+  function scheduleChoiceRender() {
+    const noted = noteWoodPick(renderGate, choiceKey(), Date.now(), WOOD_PICK_DEBOUNCE_MS);
     if (!noted.accepted) return;
     renderGate = noted.gate;
-    pendingWood = finishId;
-    applyFinish(finishId);
-    showPreparing();
+    pendingWood = currentFinish();
+    if (currentFinish() === 'as-shown') showPreparing();
     if (woodPickTimer) window.clearTimeout(woodPickTimer);
     woodPickTimer = window.setTimeout(function () {
       woodPickTimer = 0;
-      const next = pendingWood;
+      const next = pendingWood || currentFinish();
       pendingWood = '';
       requestPreview(next);
     }, WOOD_PICK_DEBOUNCE_MS);
@@ -1007,7 +1063,10 @@ export function bootVisualizer() {
       return;
     }
     if (finishOverride) applyFinish(finishOverride);
-    else flow = selectFinish(flow, currentFinish(), offeredFinishes());
+    else {
+      flow = selectFinish(flow, currentFinish(), offeredFinishes());
+      flow = selectStain(flow, currentStain() || NATURAL_STAIN_ID, stainsForSpecies(currentFinish()).length ? stainsForSpecies(currentFinish()) : [NATURAL_STAIN_ID]);
+    }
     if (generateWidget() && !currentRenderToken()) {
       renderGate = { ...renderGate, inFlight: false };
       pendingGenerate = finishOverride || currentFinish();
@@ -1032,6 +1091,7 @@ export function bootVisualizer() {
         body: JSON.stringify({
           handle: selected.handle,
           finish: currentFinish(),
+          stain: currentStain() || NATURAL_STAIN_ID,
           note: noteEl ? noteEl.value : '',
           image: photo.dataUrl,
           imageType: photo.type,
@@ -1091,7 +1151,7 @@ export function bootVisualizer() {
       abort = null;
       if (queued) {
         setBusy(true);
-        requestPreview(queued);
+        requestPreview(String(queued).split('|')[0] || currentFinish());
       } else {
         setBusy(false);
       }
@@ -1345,7 +1405,28 @@ export function bootVisualizer() {
   root.querySelectorAll('input[name="finish"]').forEach(function (input) {
     input.addEventListener('change', function () {
       flow = selectFinish(flow, input.value, offeredFinishes());
+      const natural = root.querySelector('input[name="stain"][value="natural"]');
+      if (natural) natural.checked = true;
+      syncStains(currentFinish());
       updateSummary();
+    });
+  });
+  root.querySelectorAll('input[name="stain"]').forEach(function (input) {
+    input.addEventListener('change', function () {
+      flow = selectStain(flow, input.value, stainsForSpecies(currentFinish()));
+      updateSummary();
+      if (flow.step === 'wood' || flow.hasPreview) scheduleChoiceRender();
+    });
+  });
+  root.querySelectorAll('.viz-swatch[data-stain-id]').forEach(function (label) {
+    label.addEventListener('click', function () {
+      const id = label.getAttribute('data-stain-id');
+      const input = label.querySelector('input');
+      if (!id || (input && input.disabled) || currentFinish() === 'as-shown') return;
+      if (input) input.checked = true;
+      flow = selectStain(flow, id, stainsForSpecies(currentFinish()));
+      updateSummary();
+      scheduleChoiceRender();
     });
   });
   root.querySelectorAll('.viz-swatch[data-finish-id]').forEach(function (label) {
@@ -1370,6 +1451,9 @@ export function bootVisualizer() {
       const input = root.querySelector('input[name="finish"][value="' + id + '"]');
       if (input && !input.disabled) input.checked = true;
       flow = selectFinish(flow, id, offeredFinishes());
+      const naturalRetry = root.querySelector('input[name="stain"][value="natural"]');
+      if (naturalRetry) naturalRetry.checked = true;
+      syncStains(currentFinish());
       renderRetryWoods(offeredFinishes());
       updateSummary();
       scrollPreviewIntoView();
