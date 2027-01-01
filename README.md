@@ -23,7 +23,7 @@ Requires Node `>=22.23.4`. Internal links go through `import.meta.env.BASE_URL` 
 | `/pages/our-team` | `src/pages/pages/our-team.astro` (live roster from foothillsamishfurniture.com/pages/our-team) |
 | `/collections` | `src/pages/collections/index.astro` (rooms index) |
 | `/collections/<handle>` (51: 5 rooms, their sub collections, hardwood, Smith Brothers, Amish upholstery, and McKinley) | `src/pages/collections/[handle].astro` |
-| `/products/<handle>` (1,931 published products) | `src/pages/products/[handle].astro` (Product JSON-LD from `src/data/ld.ts`) |
+| `/products/<handle>` (1,927 published products) | `src/pages/products/[handle].astro` (Product JSON-LD from `src/data/ld.ts`) |
 | `/pages/cabinetry-page` | `src/pages/pages/cabinetry-page.astro` (Landrum + Charleston, series, team) |
 | `/pages/december-sale` | `src/pages/pages/december-sale.astro` (20% off storewide through December 31, 2026; SaleEvent JSON-LD). After midnight Eastern on January 1, 2027 this URL sends visitors to `/pages/january-sale`. |
 | `/pages/january-sale` | `src/pages/pages/january-sale.astro` (January promotion through January 31, 2027; noindex and unlisted before January 1; ended copy from February 1). Preview hosts can force a state with `?promo=january`. The production domain ignores that query. |
