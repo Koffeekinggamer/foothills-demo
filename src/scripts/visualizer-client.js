@@ -58,6 +58,7 @@ export function bootVisualizer() {
   let photo = null;
   let photoCheckSeq = 0;
   let lastRenderedFinish = '';
+  let photoMustAccept = false;
   const ROOM_PHOTO_ERROR = "Please upload a photo of the room where the table will go, with the floor visible. Photos of people can't be used.";
   let selected = flow.table ? (byHandle[flow.table] || null) : null;
   let previewClean = '';
@@ -200,6 +201,7 @@ export function bootVisualizer() {
     if (fileInput) fileInput.setAttribute('aria-invalid', rejected ? 'true' : 'false');
     if (rejected) {
       showPhotoError('');
+      photoMustAccept = true;
       flow = { ...flow, photoReady: false };
       syncStepUi(false);
     }
@@ -836,8 +838,14 @@ export function bootVisualizer() {
         return;
       }
       if (payload.ok && payload.token) current.token = payload.token;
+      photoMustAccept = false;
+      flow = markPhotoReady(flow);
+      syncStepUi(false);
     } catch (err) {
       if (seq !== photoCheckSeq) return;
+      photoMustAccept = false;
+      flow = markPhotoReady(flow);
+      syncStepUi(false);
     }
   }
 
@@ -861,7 +869,11 @@ export function bootVisualizer() {
       thumb.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       setCameraNote('');
       showPhotoError('');
-      flow = markPhotoReady(flow);
+      if (photoMustAccept) {
+        flow = { ...flow, photoReady: false };
+      } else {
+        flow = markPhotoReady(flow);
+      }
       syncStepUi(false);
       photo.check = checkUploadedPhoto(seq, photo);
     } catch (err) {

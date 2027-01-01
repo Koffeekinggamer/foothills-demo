@@ -507,6 +507,31 @@ test('a rejected photo disables Table, Wood, and Preview until a new photo is ac
     }
     await page.locator('[data-viz-goto="table"]').click({ force: true });
     assert.equal(await page.locator('[data-step="photo"]').isVisible(), true);
+
+    let releaseCheck;
+    const held = new Promise((resolve) => { releaseCheck = resolve; });
+    await page.unroute('**/api/visualize-photo');
+    await page.route('**/api/visualize-photo', async (route) => {
+      await held;
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, token: 'ok', hash: 'abc' }) });
+    });
+    await page.locator('[data-viz-change]').click();
+    await page.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+    await page.locator('[data-viz-thumb]').waitFor({ state: 'visible', timeout: 10000 });
+    for (const step of ['table', 'wood', 'generate']) {
+      const btn = page.locator(`[data-viz-goto="${step}"]`);
+      assert.equal(await btn.getAttribute('aria-disabled'), 'true', `${step} stays locked until the new photo is accepted`);
+      assert.equal(await btn.isDisabled(), true, `${step} stays unclickable until the new photo is accepted`);
+    }
+    releaseCheck();
+    await page.waitForFunction(() => {
+      const steps = ['table', 'wood', 'generate'];
+      return steps.every((step) => {
+        const btn = document.querySelector(`[data-viz-goto="${step}"]`);
+        return btn && btn.getAttribute('aria-disabled') !== 'true';
+      });
+    });
+    assert.equal(await page.getByRole('button', { name: 'Continue to table' }).first().isDisabled(), false);
     await page.close();
   } finally {
     await browser.close();
