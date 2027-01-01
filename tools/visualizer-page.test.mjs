@@ -86,7 +86,8 @@ test('source pages link See It in My Space from home, nav, and dining table prod
   assert.match(finishes, /Natural Walnut/);
   assert.match(finishes, /Rustic Walnut/);
   assert.match(finishes, /Hickory/);
-  assert.match(finishes, /light honey to pale cream sapwood/);
+  assert.match(finishes, /pale cream to light honey/);
+  assert.match(finishes, /OCS-100 Natural Hickory chip/);
   assert.match(finishes, /not a dark brown stain/);
   assert.match(read('src/styles/demo.css'), /\.viz:has\(\[data-viz-preview\]:not\(\[hidden\]\)\) \.viz-generate \{\s*grid-template-columns: minmax\(0, 1\.35fr\) minmax\(16rem, 22rem\);/);
   assert.match(finishes, /Rustic \/ Reclaimed/);

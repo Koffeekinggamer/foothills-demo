@@ -31,9 +31,9 @@ export const FINISH_DETAILS = {
     character: 'natural cherry under a clear coat; rustic cherry may show small burls or tiny knots',
   },
   Hickory: {
-    color: 'light honey to pale cream sapwood, about #b1814c, with contrasting tan and brown heartwood streaks. The table stays light honey. This is not a dark brown stain.',
-    grain: 'high contrast hickory grain, pale cream boards beside tan and brown heartwood streaks',
-    character: 'natural hickory under a clear coat, matching the PCL Natural Hickory chip. Sapwood stays pale cream to light honey, and heartwood streaks stay tan to brown.',
+    color: 'pale cream to light honey, about #a48060, from the Barkman OCS-100 Natural Hickory chip. The table stays pale cream to light honey. This is not a dark brown stain.',
+    grain: 'visible hickory grain on pale cream boards, with tan streaks and lighter sapwood',
+    character: 'natural hickory under a clear coat, matching the OCS-100 Natural Hickory chip. The PCL Natural Hickory chip shows the same pale sapwood with tan and brown heartwood streaks. Keep the overall table light.',
   },
   Oak: {
     color: 'light tan with pinkish cast, about #c9a888 to #d4b496',

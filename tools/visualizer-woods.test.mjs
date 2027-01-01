@@ -204,7 +204,8 @@ test('swatch average colors match natural species tones, and Brown Maple differs
   assert.ok(oak.r > walnut.r, `oak should be lighter than walnut, got oak ${oak.hex} walnut ${walnut.hex}`);
   assert.ok(oak.r >= 170 && oak.g >= 130, `oak should be light tan, got ${oak.hex}`);
   assert.ok(spalted.r >= 190 && spalted.g >= 175, `spalted maple should be pale cream, got ${spalted.hex}`);
-  assert.ok(hickory.r >= 160 && hickory.g >= 110 && hickory.b >= 60, `hickory should stay light honey, got ${hickory.hex}`);
+  assert.ok(hickory.r >= 150 && hickory.r <= 190 && hickory.g >= 110 && hickory.b >= 80, `hickory should stay pale cream to light honey, got ${hickory.hex}`);
+  assert.ok(hickory.r - hickory.b < 90, `hickory should not read dark orange brown, got ${hickory.hex}`);
   assert.ok(hickory.r > hickory.g && hickory.g > hickory.b, `hickory should stay honey, got ${hickory.hex}`);
   const hickorySpread = await swatchLumaSpread('hickory');
   assert.ok(hickorySpread >= 40, `hickory should keep pale sapwood and tan heartwood contrast, spread ${hickorySpread.toFixed(1)}`);

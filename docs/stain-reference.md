@@ -34,7 +34,7 @@ One page owner sheet: `docs/stain-reference.html` and `docs/stain-reference.png`
 - On each species:
   - Brown Maple: OCS-100 Natural on Brown Maple is a pale cream tan. Fine grain and soft cathedral figure stay fully visible. No red or dark stain is added.
   - Cherry: OCS-100 Natural on Cherry is a medium warm tan with a soft pink undertone. Smooth cherry grain stays visible.
-  - Hickory: OCS-100 Natural on Hickory is light honey to pale cream. The PCL Natural Hickory chip, about #b1814c, shows pale cream sapwood with contrasting tan and brown heartwood streaks and high grain contrast. This is not a dark brown stain. Sources: Barkman OCS-100 Natural Hickory and Preferred Color List Spectrum Finishing Hickory PCL Natural.
+  - Hickory: OCS-100 Natural on Hickory is pale cream to light honey, about #a48060, on the Barkman chip. The PCL Natural Hickory chip shows pale cream sapwood with tan and brown heartwood streaks. Grain stays visible. This is not a dark brown stain. Sources: Barkman OCS-100 Natural Hickory and Preferred Color List Spectrum Finishing Hickory PCL Natural.
   - Quarter Sawn White Oak: OCS-100 Natural on Quarter Sawn White Oak is a medium gray brown on the Barkman chip. Ray fleck is present and muted under the clear coat. The visualizer Natural swatch for this species is a lighter golden tan.
   - Oak: OCS-100 Natural on Red Oak is a pale tan. Open oak grain stays visible.
   - Walnut: PCL Natural on Walnut is a medium golden brown. Straight walnut grain stays visible under a clear coat.
