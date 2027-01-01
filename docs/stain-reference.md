@@ -1,13 +1,13 @@
 # Stain reference
 
-Owner reference for See It in My Space stain choices. Color notes come from official chips and builder sheets. A stain with no official hardwood chip is marked unverified.
+Owner reference for See It in My Space stain choices. Color notes come from official chips and builder sheets. Antique Mahogany and Weatherwood use approximate builder poly samples.
 
 One page owner sheet: `docs/stain-reference.html` and `docs/stain-reference.png`. The same page is published at `/stain-reference.html` on the site preview. This markdown file keeps the full species notes and every source.
 
-## Could not verify
+## Approximate and unverified
 
-- Antique Mahogany: a scan of all 180 builder PDFs found it only as a poly or lawn color. No hardwood chip was found. A retailer poly sample exists and was not used as a hardwood chip.
-- Weatherwood: a scan of all 180 builder PDFs found it only as a poly or outdoor color. No hardwood chip was found. A retailer poly sample named Weathered Wood exists and was not used as a hardwood chip.
+- Antique Mahogany: approximate. The chip is the Outdoor Retreat builder poly sample. It is not an official hardwood stain chip.
+- Weatherwood: approximate. The chip is the Outdoor Retreat catalog Weathered Wood swatch. The Foothills sheets call that color Weatherwood. It is not an official hardwood stain chip.
 - FinishWorks is the FC maker. Public FinishWorks sample pages do not list Almond FC-42000 or Manchester FC-42633. The chips used here are Spectrum images that retailers publish under those FC codes, and they match retailer chips labeled FC-42000 and FC-42633.
 - Spalted Maple, Rustic / Reclaimed, and Painted / Two-Tone have no official chips for the tinted stains.
 
@@ -116,53 +116,57 @@ One page owner sheet: `docs/stain-reference.html` and `docs/stain-reference.png`
 
 - Type: stain
 - Verified: no
-- Color: Unverified as a hardwood stain. Builder sheets name Antique Mahogany only as a poly color, with no chip image.
-- Undertone: Unverified. Do not assume a red mahogany tone from the name.
-- Chip: none
-- Chip source: No official hardwood stain chip was found. Koffeekinggamer/faf-pricing-3.0 PatioKraft, Outdoor Retreat, Walnut Lane Poly, and Lehman sheets list Antique Mahogany as a poly color and do not show a chip.
+- Approximate: yes
+- Color: Approximate medium warm brown from the Outdoor Retreat Antique Mahogany poly sample, about #6a4a2c. Vertical embossed grain is darker in the grooves and lighter on the ridges. This is a builder poly sample, not an official hardwood stain chip.
+- Undertone: Warm brown with a muted amber cast. The sample is browner than a bright red mahogany.
+- Chip: stains/antique-mahogany.webp
+- Chip source: https://outdoorretreatllc.com/wp-content/uploads/antique-mahognay-color.jpg
 - Sources:
-  - Koffeekinggamer/faf-pricing-3.0 sheets/PatioKraft.pdf lists Antique Mahogany under Woodgrain Colors, with no chip.
-  - Koffeekinggamer/faf-pricing-3.0 sheets/Outdoor_Retreat.pdf lists Antique Mahogany, with no chip.
+  - https://outdoorretreatllc.com/color-and-fabric/ labels the sample Antique Mahogany and lists it as an embossed wood grain color.
+  - https://outdoorretreatllc.com/wp-content/uploads/antique-mahognay-color.jpg is the Outdoor Retreat builder poly sample used for the chip. The file name keeps the builder spelling mahognay.
+  - https://outdoorretreatllc.com/wp-content/uploads/1.-Outdoor-Furniture-Catalog.pdf page 122 shows the same Antique Mahogany swatch on the Outdoor Retreat color chart. The catalog swatch averages about #6a492c.
+  - Koffeekinggamer/faf-pricing-3.0 sheets/PatioKraft.pdf lists Antique Mahogany under Woodgrain Colors, with no chip image on that sheet.
+  - Koffeekinggamer/faf-pricing-3.0 sheets/Outdoor_Retreat.pdf lists Antique Mahogany, with no chip image on that sheet.
   - Koffeekinggamer/faf-pricing-3.0 sheets/Walnut_Lane_Poly.pdf lists Antique Mahogany as a premium woodgrain poly color.
   - Koffeekinggamer/faf-pricing-3.0 sheets/Lehman_s_Lawn_Furniture.pdf lists Antique Mahogany.
-  - A scan of all 180 builder PDFs in Koffeekinggamer/faf-pricing-3.0 found Antique Mahogany only on those four poly and lawn sheets.
-  - https://www.shipshewanafurniture.com/images/polyvinyl/polyvinyl-antique-mahogany.jpg
-  - Shipshewana publishes a poly sample named Antique Mahogany. That sample is embossed poly, not a hardwood stain chip, so it is not used here.
+  - The Foothills builder sheets name the color. The chip comes from the Outdoor Retreat builder sample and catalog chart.
 - On each species:
-  - Brown Maple: Unverified. No official Antique Mahogany hardwood chip was found for Brown Maple.
-  - Cherry: Unverified. No official Antique Mahogany hardwood chip was found for Cherry.
-  - Hickory: Unverified. No official Antique Mahogany hardwood chip was found for Hickory.
-  - Quarter Sawn White Oak: Unverified. No official Antique Mahogany hardwood chip was found for Quarter Sawn White Oak.
-  - Oak: Unverified. No official Antique Mahogany hardwood chip was found for Oak.
-  - Spalted Maple: Unverified. No official Antique Mahogany hardwood chip was found for Spalted Maple.
-  - Rustic / Reclaimed: Unverified. No official Antique Mahogany hardwood chip was found for Rustic / Reclaimed.
-  - Painted / Two-Tone: Unverified. No official Antique Mahogany hardwood chip was found for Painted / Two-Tone.
+  - Brown Maple: Approximate Antique Mahogany on Brown Maple follows the poly sample: medium warm brown, about #6a4a2c. Fine maple grain stays visible. No official hardwood chip was found for this species.
+  - Cherry: Approximate Antique Mahogany on Cherry follows the same poly sample: medium warm brown with a muted amber cast. Cherry grain stays visible. Do not shift it to a bright red.
+  - Hickory: Approximate Antique Mahogany on Hickory follows the same poly sample: medium warm brown. Hickory grain and streaks stay visible under that color.
+  - Quarter Sawn White Oak: Approximate Antique Mahogany on Quarter Sawn White Oak follows the same poly sample: medium warm brown. Ray fleck stays visible.
+  - Oak: Approximate Antique Mahogany on Oak follows the same poly sample: medium warm brown. Open oak grain stays visible, with the pores reading darker.
+  - Spalted Maple: Approximate Antique Mahogany on Spalted Maple follows the same poly sample: medium warm brown. Spalting and maple grain stay visible.
+  - Rustic / Reclaimed: Approximate Antique Mahogany on Rustic / Reclaimed follows the same poly sample: medium warm brown. Knots and character marks stay visible.
+  - Painted / Two-Tone: Approximate Antique Mahogany on Painted / Two-Tone follows the same poly sample on the wood areas: medium warm brown. Keep the painted contrast.
 
 ## Weatherwood
 
 - Type: stain
 - Verified: no
-- Color: Unverified as a hardwood stain. Builder sheets name Weatherwood only as a poly color, with no chip image.
-- Undertone: Unverified. Do not assume a grey driftwood tone from the name.
-- Chip: none
-- Chip source: No official hardwood stain chip was found. Koffeekinggamer/faf-pricing-3.0 PatioKraft, Outdoor Retreat, and Siesta Outdoors sheets list Weatherwood as a poly color and do not show a chip.
+- Approximate: yes
+- Color: Approximate muted gray brown from the Outdoor Retreat Weathered Wood poly swatch, about #695c43. The Foothills sheets call this color Weatherwood. The builder catalog labels the matching standard poly color Weathered Wood. This is a builder poly sample, not an official hardwood stain chip.
+- Undertone: Cool gray brown with a slight olive cast. The catalog swatch is lighter than Tudor Brown and darker than Light Gray. It is not a pale driftwood gray.
+- Chip: stains/weatherwood.webp
+- Chip source: https://outdoorretreatllc.com/wp-content/uploads/1.-Outdoor-Furniture-Catalog.pdf page 122, Weathered Wood swatch
 - Sources:
-  - Koffeekinggamer/faf-pricing-3.0 sheets/PatioKraft.pdf lists Weatherwood under Standard Colors, with no chip.
-  - Koffeekinggamer/faf-pricing-3.0 sheets/Outdoor_Retreat.pdf lists Weatherwood and Weather Wood, with no chip.
+  - https://outdoorretreatllc.com/wp-content/uploads/1.-Outdoor-Furniture-Catalog.pdf page 122 is the Outdoor Retreat color chart. The Weathered Wood swatch was cropped for the chip and averages about #695c43.
+  - https://outdoorretreatllc.com/color-and-fabric/ labels the matching standard color Weathered Wood.
+  - https://outdoorretreatllc.com/wp-content/uploads/weathered-wood-color.jpg is the Outdoor Retreat sample photo. It reads darker and more olive than the catalog swatch, so the chip follows the catalog chart.
+  - Koffeekinggamer/faf-pricing-3.0 sheets/PatioKraft.pdf lists Weatherwood under Standard Colors, with no chip image on that sheet.
+  - Koffeekinggamer/faf-pricing-3.0 sheets/Outdoor_Retreat.pdf lists Weatherwood and Weather Wood, with no chip image on that sheet.
   - Koffeekinggamer/faf-pricing-3.0 sheets/Siesta_Outdoors.pdf lists Weatherwood as a poly stock color.
   - Koffeekinggamer/faf-pricing-3.0 sheets/Hershy_Way_LTD.pdf lists Weatherwood/Black as a poly color pair.
-  - A scan of all 180 builder PDFs in Koffeekinggamer/faf-pricing-3.0 found Weatherwood only on those poly and outdoor sheets. Hochstetler and Lehman list Weathered Wood, which is a different poly name.
-  - https://www.shipshewanafurniture.com/images/polyvinyl/polyvinyl-weathered-wood.jpg
-  - Shipshewana publishes a poly sample named Weathered Wood, not Weatherwood. That sample is embossed poly, not a hardwood stain chip, so it is not used here.
+  - The 2027 Patio Kraft catalog lists Weathered Wood as a standard color. The Foothills PatioKraft sheet lists that color as Weatherwood.
 - On each species:
-  - Brown Maple: Unverified. No official Weatherwood hardwood chip was found for Brown Maple.
-  - Cherry: Unverified. No official Weatherwood hardwood chip was found for Cherry.
-  - Hickory: Unverified. No official Weatherwood hardwood chip was found for Hickory.
-  - Quarter Sawn White Oak: Unverified. No official Weatherwood hardwood chip was found for Quarter Sawn White Oak.
-  - Oak: Unverified. No official Weatherwood hardwood chip was found for Oak.
-  - Spalted Maple: Unverified. No official Weatherwood hardwood chip was found for Spalted Maple.
-  - Rustic / Reclaimed: Unverified. No official Weatherwood hardwood chip was found for Rustic / Reclaimed.
-  - Painted / Two-Tone: Unverified. No official Weatherwood hardwood chip was found for Painted / Two-Tone.
+  - Brown Maple: Approximate Weatherwood on Brown Maple follows the Weathered Wood poly swatch: muted gray brown, about #695c43. Fine maple grain stays visible. No official hardwood chip was found for this species.
+  - Cherry: Approximate Weatherwood on Cherry follows the same poly swatch: muted gray brown. Cherry grain stays visible. Do not warm it into a red brown.
+  - Hickory: Approximate Weatherwood on Hickory follows the same poly swatch: muted gray brown. Hickory grain and streaks stay visible under that color.
+  - Quarter Sawn White Oak: Approximate Weatherwood on Quarter Sawn White Oak follows the same poly swatch: muted gray brown. Ray fleck stays visible.
+  - Oak: Approximate Weatherwood on Oak follows the same poly swatch: muted gray brown. Open oak grain stays visible.
+  - Spalted Maple: Approximate Weatherwood on Spalted Maple follows the same poly swatch: muted gray brown. Spalting and maple grain stay visible.
+  - Rustic / Reclaimed: Approximate Weatherwood on Rustic / Reclaimed follows the same poly swatch: muted gray brown. Knots and character marks stay visible.
+  - Painted / Two-Tone: Approximate Weatherwood on Painted / Two-Tone follows the same poly swatch on the wood areas: muted gray brown. Keep the painted contrast.
 
 ## Onyx (OCS-230)
 

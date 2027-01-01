@@ -53,7 +53,7 @@ test('stain order, walnut Natural only, and Black is paint', () => {
   }
 });
 
-test('stain chips exist as WebP, and unverified stains have no invented chip', () => {
+test('stain chips exist as WebP, and poly stains are marked approximate', () => {
   for (const stain of TABLE_STAINS) {
     assert.ok(stain.color, stain.id);
     assert.ok(stain.undertone, stain.id);
@@ -61,18 +61,20 @@ test('stain chips exist as WebP, and unverified stains have no invented chip', (
     assert.ok(Array.isArray(stain.sources) && stain.sources.length, stain.id);
     assert.ok(stain.chipSource, stain.id);
     assert.equal(DASH.test(stain.label + stain.prompt + stain.chipSource + stain.color + stain.undertone), false, stain.id);
+    assert.equal(existsSync(`${root}public/${stain.chip}`), true, stain.id);
+    assert.match(stain.chip, /\.webp$/);
+    assert.match(stain.avgHex, /^#[0-9a-f]{6}$/);
+    assert.notEqual(stain.chipKind, 'generated');
     if (stain.id === 'antique-mahogany' || stain.id === 'weatherwood') {
       assert.equal(stain.verified, false);
-      assert.equal(stain.chip, '');
-      assert.equal(stain.chipKind, 'none');
-      assert.equal(existsSync(`${root}public/stains/${stain.id}.webp`), false, stain.id);
-      assert.match(stain.chipSource, /No official hardwood stain chip/);
+      assert.equal(stain.approximate, true);
+      assert.equal(stain.chipKind, 'poly');
+      assert.match(stain.chipSource, /outdoorretreatllc\.com/);
+      assert.match(stain.color, /Approximate/);
+      assert.match(stain.prompt, /approximate/i);
     } else {
       assert.equal(stain.verified, true);
-      assert.equal(existsSync(`${root}public/${stain.chip}`), true, stain.id);
-      assert.match(stain.chip, /\.webp$/);
-      assert.match(stain.avgHex, /^#[0-9a-f]{6}$/);
-      assert.notEqual(stain.chipKind, 'generated');
+      assert.notEqual(stain.approximate, true);
     }
   }
 });
@@ -92,8 +94,10 @@ test('Michaels on cherry reads differently from Cappuccino on brown maple', () =
   assert.match(onyx, /grain.*visible|visible.*grain/i);
   assert.match(black, /opaque/i);
   assert.match(black, /hides the grain/i);
-  assert.match(weatherwood, /unverified/i);
-  assert.match(weatherwood, /Do not invent a grey driftwood color/i);
+  assert.match(weatherwood, /approximate/i);
+  assert.match(weatherwood, /muted gray brown/i);
+  assert.match(weatherwood, /#695c43/);
+  assert.match(stainPromptFor('cherry', 'antique-mahogany'), /#6a4a2c/);
   assert.equal(DASH.test(michaelsCherry + cappuccinoMaple + onyx + black + weatherwood), false);
 });
 

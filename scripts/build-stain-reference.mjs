@@ -27,8 +27,9 @@ function esc(value) {
 }
 
 function chipTag(stain, prefix) {
-  if (!stain.chip) return '<div class="nochip">No official chip</div>';
-  return `<img src="${prefix}${stain.chip}" alt="${esc(stain.label)} chip" width="128" height="128" decoding="async">`;
+  const img = `<img src="${prefix}${stain.chip}" alt="${esc(stain.label)} chip" width="128" height="128" decoding="async">`;
+  if (!stain.approximate) return img;
+  return `<div class="chipwrap">${img}<span class="approx">Approximate</span></div>`;
 }
 
 const rows = STAIN_ORDER.map((id) => stainById(id));
@@ -36,14 +37,14 @@ const rows = STAIN_ORDER.map((id) => stainById(id));
 const md = [
   '# Stain reference',
   '',
-  'Owner reference for See It in My Space stain choices. Color notes come from official chips and builder sheets. A stain with no official hardwood chip is marked unverified.',
+  'Owner reference for See It in My Space stain choices. Color notes come from official chips and builder sheets. Antique Mahogany and Weatherwood use approximate builder poly samples.',
   '',
   'One page owner sheet: `docs/stain-reference.html` and `docs/stain-reference.png`. The same page is published at `/stain-reference.html` on the site preview. This markdown file keeps the full species notes and every source.',
   '',
-  '## Could not verify',
+  '## Approximate and unverified',
   '',
-  '- Antique Mahogany: a scan of all 180 builder PDFs found it only as a poly or lawn color. No hardwood chip was found. A retailer poly sample exists and was not used as a hardwood chip.',
-  '- Weatherwood: a scan of all 180 builder PDFs found it only as a poly or outdoor color. No hardwood chip was found. A retailer poly sample named Weathered Wood exists and was not used as a hardwood chip.',
+  '- Antique Mahogany: approximate. The chip is the Outdoor Retreat builder poly sample. It is not an official hardwood stain chip.',
+  '- Weatherwood: approximate. The chip is the Outdoor Retreat catalog Weathered Wood swatch. The Foothills sheets call that color Weatherwood. It is not an official hardwood stain chip.',
   '- FinishWorks is the FC maker. Public FinishWorks sample pages do not list Almond FC-42000 or Manchester FC-42633. The chips used here are Spectrum images that retailers publish under those FC codes, and they match retailer chips labeled FC-42000 and FC-42633.',
   '- Spalted Maple, Rustic / Reclaimed, and Painted / Two-Tone have no official chips for the tinted stains.',
   '',
@@ -54,6 +55,7 @@ for (const stain of rows) {
   md.push('');
   md.push(`- Type: ${stain.type}`);
   md.push(`- Verified: ${stain.verified ? 'yes' : 'no'}`);
+  if (stain.approximate) md.push('- Approximate: yes');
   md.push(`- Color: ${stain.color}`);
   md.push(`- Undertone: ${stain.undertone}`);
   md.push(`- Chip: ${stain.chip || 'none'}`);
@@ -86,7 +88,7 @@ function htmlPage(prefix) {
     return `<article class="card">
       ${chipTag(stain, prefix)}
       <div>
-        <h2>${esc(stain.label)}${stain.code ? ` <span>${esc(stain.code)}</span>` : ''}${stain.verified ? '' : ' <em>unverified</em>'}</h2>
+        <h2>${esc(stain.label)}${stain.code ? ` <span>${esc(stain.code)}</span>` : ''}${stain.approximate ? ' <em>Approximate</em>' : stain.verified ? '' : ' <em>unverified</em>'}</h2>
         <p><strong>Color:</strong> ${esc(stain.color)} <strong>Undertone:</strong> ${esc(stain.undertone)}</p>
         <p class="species">${notes}</p>
         <p class="src">${esc(source)}</p>
@@ -107,8 +109,9 @@ function htmlPage(prefix) {
     .lead { margin: 0 0 8px; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .card { display: grid; grid-template-columns: 64px 1fr; gap: 8px; background: #fff; border: 1px solid #e2d8c8; padding: 6px; }
-    img, .nochip { width: 64px; height: 64px; object-fit: cover; background: #efe7da; }
-    .nochip { display: grid; place-items: center; text-align: center; font: 9px/1.2 sans-serif; padding: 4px; box-sizing: border-box; }
+    img { width: 64px; height: 64px; object-fit: cover; background: #efe7da; }
+    .chipwrap { width: 64px; }
+    .approx { display: block; margin-top: 2px; font: 8px/1.1 sans-serif; color: #6a5c4c; text-align: center; }
     h2 { margin: 0 0 2px; font-size: 13px; }
     h2 span, h2 em { font-weight: normal; color: #6a5c4c; font-style: normal; }
     p { margin: 0 0 2px; }
@@ -120,7 +123,7 @@ function htmlPage(prefix) {
 <body>
   <main>
     <h1>Stain reference</h1>
-    <p class="lead">Owner sheet for See It in My Space. Notes come from official OCS chips, retailer chips labeled FC-42000 and FC-42633, and builder sheets. Antique Mahogany and Weatherwood have no official hardwood chip. Full notes and every source URL are in docs/stain-reference.md.</p>
+    <p class="lead">Owner sheet for See It in My Space. Notes come from official OCS chips, retailer chips labeled FC-42000 and FC-42633, and builder sheets. Antique Mahogany and Weatherwood are approximate builder poly samples. Full notes and every source URL are in docs/stain-reference.md.</p>
     <div class="grid">
     ${cards}
     </div>
@@ -156,7 +159,7 @@ for (let i = 0; i < rows.length; i += 1) {
     composites.push({ input: blank, left, top });
   }
   const line1 = stain.label.replaceAll('&', '&amp;');
-  const line2 = `${stain.code || ''}${stain.chip ? '' : ' no chip'}`.trim().replaceAll('&', '&amp;');
+  const line2 = `${stain.code || ''}${stain.approximate ? 'Approximate' : ''}`.trim().replaceAll('&', '&amp;');
   const svg = Buffer.from(`<svg width="${tile}" height="${labelH}" xmlns="http://www.w3.org/2000/svg"><text x="${tile / 2}" y="18" text-anchor="middle" font-family="Georgia, serif" font-size="12" fill="#2b241c">${line1}</text><text x="${tile / 2}" y="36" text-anchor="middle" font-family="Georgia, serif" font-size="11" fill="#6a5c4c">${line2}</text></svg>`);
   composites.push({ input: svg, left, top: top + tile });
 }

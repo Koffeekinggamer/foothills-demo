@@ -12,8 +12,9 @@
     .lead { margin: 0 0 8px; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .card { display: grid; grid-template-columns: 64px 1fr; gap: 8px; background: #fff; border: 1px solid #e2d8c8; padding: 6px; }
-    img, .nochip { width: 64px; height: 64px; object-fit: cover; background: #efe7da; }
-    .nochip { display: grid; place-items: center; text-align: center; font: 9px/1.2 sans-serif; padding: 4px; box-sizing: border-box; }
+    img { width: 64px; height: 64px; object-fit: cover; background: #efe7da; }
+    .chipwrap { width: 64px; }
+    .approx { display: block; margin-top: 2px; font: 8px/1.1 sans-serif; color: #6a5c4c; text-align: center; }
     h2 { margin: 0 0 2px; font-size: 13px; }
     h2 span, h2 em { font-weight: normal; color: #6a5c4c; font-style: normal; }
     p { margin: 0 0 2px; }
@@ -25,7 +26,7 @@
 <body>
   <main>
     <h1>Stain reference</h1>
-    <p class="lead">Owner sheet for See It in My Space. Notes come from official OCS chips, retailer chips labeled FC-42000 and FC-42633, and builder sheets. Antique Mahogany and Weatherwood have no official hardwood chip. Full notes and every source URL are in docs/stain-reference.md.</p>
+    <p class="lead">Owner sheet for See It in My Space. Notes come from official OCS chips, retailer chips labeled FC-42000 and FC-42633, and builder sheets. Antique Mahogany and Weatherwood are approximate builder poly samples. Full notes and every source URL are in docs/stain-reference.md.</p>
     <div class="grid">
     <article class="card">
       <img src="/stains/natural.webp" alt="Natural chip" width="128" height="128" decoding="async">
@@ -55,21 +56,21 @@
       </div>
     </article>
 <article class="card">
-      <div class="nochip">No official chip</div>
+      <div class="chipwrap"><img src="/stains/antique-mahogany.webp" alt="Antique Mahogany chip" width="128" height="128" decoding="async"><span class="approx">Approximate</span></div>
       <div>
-        <h2>Antique Mahogany <em>unverified</em></h2>
-        <p><strong>Color:</strong> Unverified as a hardwood stain. Builder sheets name Antique Mahogany only as a poly color, with no chip image. <strong>Undertone:</strong> Unverified. Do not assume a red mahogany tone from the name.</p>
-        <p class="species"><span><strong>Brown Maple:</strong> Unverified.</span> <span><strong>Cherry:</strong> Unverified.</span> <span><strong>Hickory:</strong> Unverified.</span> <span><strong>Quarter Sawn White Oak:</strong> Unverified.</span> <span><strong>Oak:</strong> Unverified.</span>   <span><strong>Spalted Maple:</strong> Unverified.</span> <span><strong>Rustic / Reclaimed:</strong> Unverified.</span> <span><strong>Painted / Two-Tone:</strong> Unverified.</span></p>
-        <p class="src">Koffeekinggamer/faf-pricing-3.0 sheets/PatioKraft.pdf lists Antique Mahogany under Woodgrain Colors, with no chip.</p>
+        <h2>Antique Mahogany <em>Approximate</em></h2>
+        <p><strong>Color:</strong> Approximate medium warm brown from the Outdoor Retreat Antique Mahogany poly sample, about #6a4a2c. Vertical embossed grain is darker in the grooves and lighter on the ridges. This is a builder poly sample, not an official hardwood stain chip. <strong>Undertone:</strong> Warm brown with a muted amber cast. The sample is browner than a bright red mahogany.</p>
+        <p class="species"><span><strong>Brown Maple:</strong> Approximate Antique Mahogany on Brown Maple follows the poly sample: medium warm brown, about #6a4a2c.</span> <span><strong>Cherry:</strong> Approximate Antique Mahogany on Cherry follows the same poly sample: medium warm brown with a muted amber cast.</span> <span><strong>Hickory:</strong> Approximate Antique Mahogany on Hickory follows the same poly sample: medium warm brown.</span> <span><strong>Quarter Sawn White Oak:</strong> Approximate Antique Mahogany on Quarter Sawn White Oak follows the same poly sample: medium warm brown.</span> <span><strong>Oak:</strong> Approximate Antique Mahogany on Oak follows the same poly sample: medium warm brown.</span>   <span><strong>Spalted Maple:</strong> Approximate Antique Mahogany on Spalted Maple follows the same poly sample: medium warm brown.</span> <span><strong>Rustic / Reclaimed:</strong> Approximate Antique Mahogany on Rustic / Reclaimed follows the same poly sample: medium warm brown.</span> <span><strong>Painted / Two-Tone:</strong> Approximate Antique Mahogany on Painted / Two-Tone follows the same poly sample on the wood areas: medium warm brown.</span></p>
+        <p class="src">https://outdoorretreatllc.com/color-and-fabric/ labels the sample Antique Mahogany and lists it as an embossed wood grain color.</p>
       </div>
     </article>
 <article class="card">
-      <div class="nochip">No official chip</div>
+      <div class="chipwrap"><img src="/stains/weatherwood.webp" alt="Weatherwood chip" width="128" height="128" decoding="async"><span class="approx">Approximate</span></div>
       <div>
-        <h2>Weatherwood <em>unverified</em></h2>
-        <p><strong>Color:</strong> Unverified as a hardwood stain. Builder sheets name Weatherwood only as a poly color, with no chip image. <strong>Undertone:</strong> Unverified. Do not assume a grey driftwood tone from the name.</p>
-        <p class="species"><span><strong>Brown Maple:</strong> Unverified.</span> <span><strong>Cherry:</strong> Unverified.</span> <span><strong>Hickory:</strong> Unverified.</span> <span><strong>Quarter Sawn White Oak:</strong> Unverified.</span> <span><strong>Oak:</strong> Unverified.</span>   <span><strong>Spalted Maple:</strong> Unverified.</span> <span><strong>Rustic / Reclaimed:</strong> Unverified.</span> <span><strong>Painted / Two-Tone:</strong> Unverified.</span></p>
-        <p class="src">Koffeekinggamer/faf-pricing-3.0 sheets/PatioKraft.pdf lists Weatherwood under Standard Colors, with no chip.</p>
+        <h2>Weatherwood <em>Approximate</em></h2>
+        <p><strong>Color:</strong> Approximate muted gray brown from the Outdoor Retreat Weathered Wood poly swatch, about #695c43. The Foothills sheets call this color Weatherwood. The builder catalog labels the matching standard poly color Weathered Wood. This is a builder poly sample, not an official hardwood stain chip. <strong>Undertone:</strong> Cool gray brown with a slight olive cast. The catalog swatch is lighter than Tudor Brown and darker than Light Gray. It is not a pale driftwood gray.</p>
+        <p class="species"><span><strong>Brown Maple:</strong> Approximate Weatherwood on Brown Maple follows the Weathered Wood poly swatch: muted gray brown, about #695c43.</span> <span><strong>Cherry:</strong> Approximate Weatherwood on Cherry follows the same poly swatch: muted gray brown.</span> <span><strong>Hickory:</strong> Approximate Weatherwood on Hickory follows the same poly swatch: muted gray brown.</span> <span><strong>Quarter Sawn White Oak:</strong> Approximate Weatherwood on Quarter Sawn White Oak follows the same poly swatch: muted gray brown.</span> <span><strong>Oak:</strong> Approximate Weatherwood on Oak follows the same poly swatch: muted gray brown.</span>   <span><strong>Spalted Maple:</strong> Approximate Weatherwood on Spalted Maple follows the same poly swatch: muted gray brown.</span> <span><strong>Rustic / Reclaimed:</strong> Approximate Weatherwood on Rustic / Reclaimed follows the same poly swatch: muted gray brown.</span> <span><strong>Painted / Two-Tone:</strong> Approximate Weatherwood on Painted / Two-Tone follows the same poly swatch on the wood areas: muted gray brown.</span></p>
+        <p class="src">https://outdoorretreatllc.com/wp-content/uploads/1.-Outdoor-Furniture-Catalog.pdf page 122 is the Outdoor Retreat color chart. The Weathered Wood swatch was cropped for the chip and averages about #695c43.</p>
       </div>
     </article>
 <article class="card">

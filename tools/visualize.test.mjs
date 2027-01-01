@@ -307,16 +307,24 @@ test('a chosen stain reaches the render payload, prompt, and stain chip', async 
   assert.equal(calls.some((call) => String(call).includes('/swatches/cherry.webp')), false);
 });
 
-test('an unverified stain does not send an invented chip', async () => {
+test('an approximate poly stain sends its builder chip', async () => {
   const { status, payload, calls } = await postVisualize(body({ finish: 'brown-maple', stain: 'weatherwood' }), ENV);
   assert.equal(status, 200);
   assert.equal(payload.stain, 'weatherwood');
   const posted = calls.find((call) => call && call.model);
-  assert.match(posted.prompt, /unverified/i);
-  assert.match(posted.prompt, /Do not invent a grey driftwood color/);
-  assert.match(posted.prompt, /not a stain chip/);
-  assert.equal(calls.some((call) => String(call).includes('/stains/weatherwood.webp')), false);
-  assert.equal(calls.some((call) => String(call).includes('/swatches/brown-maple.webp')), true);
+  assert.match(posted.prompt, /Weatherwood/);
+  assert.match(posted.prompt, /approximate/i);
+  assert.match(posted.prompt, /muted gray brown/i);
+  assert.match(posted.prompt, /STAIN PRIORITY/);
+  assert.equal(calls.some((call) => String(call).includes('/stains/weatherwood.webp')), true);
+  assert.equal(calls.some((call) => String(call).includes('/swatches/brown-maple.webp')), false);
+  const mahogany = await postVisualize(body({ finish: 'cherry', stain: 'antique-mahogany' }), ENV);
+  assert.equal(mahogany.status, 200);
+  assert.equal(mahogany.payload.stain, 'antique-mahogany');
+  const mahoganyPosted = mahogany.calls.find((call) => call && call.model);
+  assert.match(mahoganyPosted.prompt, /Antique Mahogany/);
+  assert.match(mahoganyPosted.prompt, /#6a4a2c/);
+  assert.equal(mahogany.calls.some((call) => String(call).includes('/stains/antique-mahogany.webp')), true);
 });
 
 test('walnut rejects a tinted stain and keeps Natural', async () => {
