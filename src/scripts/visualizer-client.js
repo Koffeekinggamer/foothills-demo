@@ -951,7 +951,7 @@ export function bootVisualizer() {
       } else if (Number(payload.remaining) === 0) {
         if (leadCard) leadCard.hidden = true;
         showRemaining(0, false);
-        setStatus("You have reached today's preview limit. Please try again tomorrow, or call (864) 457-2400.", true);
+        setStatus('Your preview is ready.');
       } else {
         if (leadCard) leadCard.hidden = true;
         showRemaining(payload.remaining, true);

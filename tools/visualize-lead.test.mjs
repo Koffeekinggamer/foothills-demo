@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { handleVisualize } from '../functions/api/visualize.js';
 import { handleVisualizeLead } from '../functions/api/visualize-lead.js';
 import { subscribeOmnisend } from '../functions/_lib/deliver.js';
 

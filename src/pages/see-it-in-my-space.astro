@@ -51,7 +51,7 @@ const crumbs = breadcrumbLd([
   { name: 'Home', path: '/' },
   { name: 'See It in My Space', path: '/see-it-in-my-space' },
 ]);
-const description = 'Upload a dining room photo and preview a Foothills table in that space. Choose wood and stain, then ask for the full photo and a custom quote.';
+const description = 'Upload a dining room photo and preview a Foothills table in that space. Choose your wood, then ask for the full photo and a custom quote.';
 const BASE_LABEL = { trestle: 'Trestle', pedestal: 'Pedestal', leg: 'Leg', 'double-base': 'Double base' };
 const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pub' };
 ---
@@ -174,8 +174,8 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
       </li>
 
       <li class="viz-step" data-step="wood" hidden>
-        <h2 class="h3">Choose wood and stain</h2>
-        <p class="muted">Keep the wood shown on this table, or pick a species offered for it.</p>
+        <h2 class="h3">Choose your wood</h2>
+        <p class="muted">Keep the wood shown on this table, or pick another wood species offered for it.</p>
         <div class="viz-wood">
         <div class="viz-selected viz-selected--wood" data-viz-wood-selected>
           <img data-viz-wood-img alt="Selected dining table" width="320" height="240" decoding="async" hidden />
@@ -249,7 +249,7 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
               <p class="viz-compare__hint">Drag to compare</p>
               <button class="viz-compare__btn" type="button" data-viz-toggle aria-pressed="false">Show original only</button>
             </div>
-            <p class="muted viz-watermark-note">This preview includes a Foothills watermark. Share your details for the clean photo.</p>
+            <p class="muted viz-watermark-note">This preview includes a Foothills watermark. Fill out the information below to receive your hi-res image.</p>
           </div>
           <div class="viz-preview__aside">
             <div class="viz-retry-wood">
