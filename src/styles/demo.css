@@ -772,7 +772,6 @@ html:has(body.page-visualizer.is-viz-result) { scroll-padding-bottom: calc(var(-
 .viz-note { margin: var(--sp-4) 0 0; }
 .viz-note summary { display: inline-flex; align-items: center; gap: 0.35em; min-height: 2.75rem; cursor: pointer; font-size: var(--fs-small); font-weight: var(--fw-medium); }
 .viz-note .field { margin-top: var(--sp-3); }
-.viz-watermark-note { margin-top: var(--sp-3); }
 .viz-retry-wood { margin-top: var(--sp-6); }
 .viz-remaining { margin: var(--sp-2) 0 0; }
 .viz-next-actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-top: var(--sp-6); }
