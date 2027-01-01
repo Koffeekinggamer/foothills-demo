@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { handleVisualize } from '../functions/api/visualize.js';
 import { handleVisualizeLead } from '../functions/api/visualize-lead.js';
+import { handleVisualizePhoto } from '../functions/api/visualize-photo.js';
 
 const JPEG_B64 = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
 const HANDLE = 'arts-crafts-pub-table';
@@ -142,6 +143,47 @@ async function postVisualize(fields, env, { ip = '203.0.113.9', siteverify, open
     const response = await handleVisualize({ request, env });
     const payload = await response.json();
     return { status: response.status, payload, calls, headers: response.headers };
+  } finally {
+    globalThis.fetch = original;
+  }
+}
+
+async function postPhoto(fields, env, { classify } = {}) {
+  const calls = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = async (target, init) => {
+    const href = String(target);
+    calls.push(href);
+    if (href === 'https://api.openai.com/v1/chat/completions') {
+      const payload = JSON.parse(init.body);
+      calls.push({
+        classifyModel: payload.model,
+        detail: payload.messages?.[0]?.content?.find?.((part) => part.type === 'image_url')?.image_url?.detail,
+      });
+      if (classify?.error) {
+        return new Response(JSON.stringify({ error: { message: 'classifier down' } }), {
+          status: classify.status || 500,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      if (classify?.raw) return chatCompletion(classify.raw);
+      return chatCompletion(classify?.result ?? { is_room: true, person_dominant: false, reason: 'dining room with floor visible' });
+    }
+    throw new Error(`unexpected fetch ${href}`);
+  };
+  try {
+    const request = new Request('https://foothillsamishfurniture.com/api/visualize-photo', {
+      method: 'POST',
+      headers: {
+        accept: 'application/json',
+        'content-type': 'application/json',
+        origin: 'https://foothillsamishfurniture.com',
+      },
+      body: JSON.stringify(fields),
+    });
+    const response = await handleVisualizePhoto({ request, env });
+    const payload = await response.json();
+    return { status: response.status, payload, calls };
   } finally {
     globalThis.fetch = original;
   }
@@ -418,6 +460,74 @@ test('a classifier error lets the render proceed', async () => {
   assert.equal(passed.payload.ok, true);
   assert.equal(passed.calls.includes('https://api.openai.com/v1/images/edits'), true);
   assert.equal(kv.store.size, 1);
+});
+
+test('upload-time selfie is rejected before the shopper continues', async () => {
+  const rejected = await postPhoto({
+    image: `data:image/jpeg;base64,${JPEG_B64}`,
+    imageType: 'image/jpeg',
+  }, ENV, {
+    classify: { result: { is_room: false, person_dominant: true, reason: 'selfie closeup' } },
+  });
+  assert.equal(rejected.status, 400);
+  assert.equal(rejected.payload.ok, false);
+  assert.equal(rejected.payload.error, ROOM_REJECT);
+  assert.equal(rejected.payload.token, undefined);
+  assert.equal(rejected.calls.includes('https://api.openai.com/v1/chat/completions'), true);
+  assert.equal(rejected.calls.includes('https://api.openai.com/v1/images/edits'), false);
+});
+
+test('render uses the upload token and does not classify again', async () => {
+  const uploaded = await postPhoto({
+    image: `data:image/jpeg;base64,${JPEG_B64}`,
+    imageType: 'image/jpeg',
+  }, ENV, {
+    classify: { result: { is_room: true, person_dominant: false, reason: 'dining room, floor visible' } },
+  });
+  assert.equal(uploaded.status, 200);
+  assert.equal(uploaded.payload.ok, true);
+  assert.equal(typeof uploaded.payload.token, 'string');
+  assert.equal(uploaded.calls.filter((call) => call === 'https://api.openai.com/v1/chat/completions').length, 1);
+
+  const rendered = await postVisualize(body({ photoToken: uploaded.payload.token }), ENV, {
+    ip: '198.51.100.50',
+    classify: { result: { is_room: false, person_dominant: true, reason: 'should not run' } },
+  });
+  assert.equal(rendered.status, 200);
+  assert.equal(rendered.payload.ok, true);
+  assert.equal(rendered.calls.includes('https://api.openai.com/v1/chat/completions'), false);
+  assert.equal(rendered.calls.includes('https://api.openai.com/v1/images/edits'), true);
+});
+
+test('a missing photo token makes the render classify again', async () => {
+  const rendered = await postVisualize(body(), ENV, {
+    ip: '198.51.100.51',
+    classify: { result: { is_room: true, person_dominant: false, reason: 'dining room, floor visible' } },
+  });
+  assert.equal(rendered.status, 200);
+  assert.equal(rendered.calls.includes('https://api.openai.com/v1/chat/completions'), true);
+  assert.equal(rendered.calls.includes('https://api.openai.com/v1/images/edits'), true);
+});
+
+test('a tampered photo token is rechecked and a bad photo is still rejected', async () => {
+  const uploaded = await postPhoto({
+    image: `data:image/jpeg;base64,${JPEG_B64}`,
+    imageType: 'image/jpeg',
+  }, ENV, {
+    classify: { result: { is_room: true, person_dominant: false, reason: 'dining room, floor visible' } },
+  });
+  assert.equal(uploaded.status, 200);
+  const tampered = `${uploaded.payload.token.slice(0, -2)}aa`;
+  const kv = memoryKv();
+  const rejected = await postVisualize(body({ photoToken: tampered }), { ...ENV, VISUALIZER_KV: kv }, {
+    ip: '198.51.100.52',
+    classify: { result: { is_room: false, person_dominant: true, reason: 'selfie closeup' } },
+  });
+  assert.equal(rejected.status, 400);
+  assert.equal(rejected.payload.error, ROOM_REJECT);
+  assert.equal(rejected.calls.includes('https://api.openai.com/v1/chat/completions'), true);
+  assert.equal(rejected.calls.includes('https://api.openai.com/v1/images/edits'), false);
+  assert.equal(kv.store.size, 0);
 });
 
 test('unparseable classifier JSON lets the render proceed', async () => {

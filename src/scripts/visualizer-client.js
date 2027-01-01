@@ -46,6 +46,8 @@ export function bootVisualizer() {
   const params = new URLSearchParams(window.location.search);
   let flow = createFlowState({ handles: handles, product: params.get('product') || '' });
   let photo = null;
+  let photoCheckSeq = 0;
+  const ROOM_PHOTO_ERROR = "Please upload a photo of the room where the table will go, with the floor visible. Photos of people can't be used.";
   let selected = flow.table ? (byHandle[flow.table] || null) : null;
   let previewClean = '';
   let previewMime = 'image/jpeg';
@@ -700,12 +702,39 @@ export function bootVisualizer() {
     if (compareRange && String(compareRange.value) !== String(n)) compareRange.value = String(n);
   }
 
+  async function checkUploadedPhoto(seq, current) {
+    const endpoint = root.getAttribute('data-photo-check');
+    if (!endpoint || !current) return;
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Requested-With': 'fetch' },
+        body: JSON.stringify({ image: current.dataUrl, imageType: current.type }),
+      });
+      const payload = await res.json().catch(function () { return {}; });
+      if (seq !== photoCheckSeq || photo !== current) return;
+      if (!res.ok && payload.error === ROOM_PHOTO_ERROR) {
+        current.token = '';
+        flow = { ...flow, photoReady: false };
+        showPhotoError(ROOM_PHOTO_ERROR);
+        setStep('photo');
+        syncStepUi(false);
+        return;
+      }
+      if (payload.ok && payload.token) current.token = payload.token;
+    } catch (err) {
+      if (seq !== photoCheckSeq) return;
+    }
+  }
+
   async function takeFile(file) {
     showPhotoError('');
     try {
       const blob = await preparePhoto(file);
       const dataUrl = await blobToDataUrl(blob);
-      photo = { blob: blob, dataUrl: dataUrl, type: blob.type || 'image/jpeg' };
+      photoCheckSeq += 1;
+      const seq = photoCheckSeq;
+      photo = { blob: blob, dataUrl: dataUrl, type: blob.type || 'image/jpeg', token: '', check: null };
       thumbImg.src = dataUrl;
       thumbImg.width = 320;
       thumbImg.height = 240;
@@ -718,6 +747,7 @@ export function bootVisualizer() {
       showPhotoError('');
       flow = markPhotoReady(flow);
       syncStepUi(false);
+      photo.check = checkUploadedPhoto(seq, photo);
     } catch (err) {
       const kind = err && err.kind ? err.kind : 'read';
       showPhotoError(photoErrorMessage(kind === 'blob' ? 'read' : kind));
@@ -874,6 +904,8 @@ export function bootVisualizer() {
       fileInput && fileInput.focus();
       return;
     }
+    if (photo.check) await photo.check;
+    if (!flow.photoReady) return;
     if (!selected) {
       setStatus('Choose a dining table from the Foothills collection.', true);
       setStep('table');
@@ -913,6 +945,7 @@ export function bootVisualizer() {
           note: noteEl ? noteEl.value : '',
           image: photo.dataUrl,
           imageType: photo.type,
+          photoToken: photo.token || '',
           company_website: honeypotValue(generateScope()),
           'cf-turnstile-response': turnstileToken(generateScope()),
         }),
@@ -923,7 +956,7 @@ export function bootVisualizer() {
         const mapped = classifyVisualizerError({ status: res.status, error: payload.error, code: payload.code });
         flow = markRenderFailed(flow, mapped);
         setStatus(mapped.message, true);
-        if (mapped.message === "Please upload a photo of the room where the table will go, with the floor visible. Photos of people can't be used.") {
+        if (mapped.message === ROOM_PHOTO_ERROR) {
           showPhotoError(mapped.message);
           setStep('photo');
         }
@@ -1154,6 +1187,7 @@ export function bootVisualizer() {
   if (changeBtn) {
     changeBtn.addEventListener('click', function () {
       photo = null;
+      photoCheckSeq += 1;
       flow = createFlowState({ handles: handles, product: flow.table });
       showPhotoError('');
       thumb.hidden = true;

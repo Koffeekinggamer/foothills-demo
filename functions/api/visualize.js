@@ -2,7 +2,7 @@ import { checkTurnstile } from '../_lib/deliver.js';
 import { diningTable } from '../_lib/dining-tables.js';
 import { finishAllowed } from '../_lib/table-woods.js';
 import { chargeRender, inspectRenderGate } from '../_lib/visualize-gate.js';
-import { classifyRoomPhoto, ROOM_PHOTO_ERROR } from '../_lib/visualize-room-check.js';
+import { resolveRoomPhoto, ROOM_PHOTO_ERROR } from '../_lib/visualize-room-check.js';
 import { editRoomImage, isKeepShownFinish, toDataUrl } from '../_lib/visualize-provider.js';
 import { honeypotTripped } from '../_lib/validate.js';
 import {
@@ -104,7 +104,7 @@ export async function handleVisualize(context) {
   const room = parseImage(body.image || body.roomImage || body.room_image, body.imageType || body.mime);
   if (room.error) return json({ ok: false, error: room.error }, 400);
 
-  const roomCheck = await classifyRoomPhoto(env, dataUrl(room.type, room.bytes));
+  const roomCheck = await resolveRoomPhoto(env, room, body.photoToken || body.roomToken);
   if (!roomCheck.ok) return json({ ok: false, error: ROOM_PHOTO_ERROR }, 400);
 
   const gate = await inspectRenderGate(env, request);
