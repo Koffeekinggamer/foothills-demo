@@ -140,7 +140,7 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
   </div>
 </section>
 
-<Partners id="partner-network" />
+<Partners id="partner-network" exclude={partners.map((p) => p.h)} />
 
 <section class="section"><div class="wrap cta-band" data-reveal>
   <span class="eyebrow">Start a MillerBilt project</span><h2 class="h2">Bring your plans. We’ll bring the samples.</h2>

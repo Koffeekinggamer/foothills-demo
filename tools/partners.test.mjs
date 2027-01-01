@@ -116,22 +116,64 @@ test('homepage Partner Network sits after Visit and links Touchstone Electric', 
   assert.match(main, /Bridgeman Builders/);
 });
 
+function partnerNetwork(html) {
+  const start = html.indexOf('id="partner-network"');
+  assert.ok(start >= 0, 'cabinetry page is missing the Partner Network section');
+  const end = html.indexOf('</section>', start);
+  assert.ok(end > start, 'cabinetry Partner Network section is not closed');
+  return html.slice(start, end);
+}
+
+function recommendedPartners(html) {
+  const start = html.indexOf('Designers and builders we recommend');
+  assert.ok(start >= 0, 'cabinetry page is missing the recommended partners heading');
+  const end = html.indexOf('</section>', start);
+  assert.ok(end > start, 'recommended partners section is not closed');
+  return html.slice(start, end);
+}
+
 test('cabinetry page Partner Network lists the added partners', { skip: !existsSync(cabinetry) && 'run npm run build first' }, () => {
   const html = readFileSync(cabinetry, 'utf8');
   const main = region(html, 'main');
+  const network = partnerNetwork(main);
   assert.match(main, /id="partner-network"/);
   assert.match(main, /Our partner network/);
+  assert.match(network, /Touchstone Electric/);
+  assert.match(network, new RegExp(`href="${HREF}"`));
   for (const expected of ADDED) {
     assert.match(main, new RegExp(expected.name));
-    assert.match(main, new RegExp(`href="${expected.href}"`));
   }
-  const cards = [...main.matchAll(/<a\b[^>]*class="[^"]*partner-card[^"]*"[^>]*>[\s\S]*?<\/a>/g)];
-  assert.ok(cards.length >= 4, 'cabinetry Partner Network is missing partner cards');
+  const cards = [...network.matchAll(/<a\b[^>]*class="[^"]*partner-card[^"]*"[^>]*>[\s\S]*?<\/a>/g)];
+  assert.equal(cards.length, 1, 'cabinetry Partner Network should keep only partners missing from the recommended list');
   for (const card of cards) {
     const img = card[0].match(/<img\b[^>]*>/);
     assert.ok(img, 'partner card is missing a logo image');
     assert.match(img[0], /\bwidth="\d+"/);
     assert.match(img[0], /\bheight="\d+"/);
   }
-  assert.equal(DASH.test(main.slice(main.indexOf('id="partner-network"'))), false);
+  assert.equal(DASH.test(network), false);
+});
+
+test('cabinetry page lists each partner once', { skip: !existsSync(cabinetry) && 'run npm run build first' }, () => {
+  const html = readFileSync(cabinetry, 'utf8');
+  const main = region(html, 'main');
+  const recommended = recommendedPartners(main);
+  const network = partnerNetwork(main);
+  const recommendedNames = [...recommended.matchAll(/<h3 class="h4">([^<]+)<\/h3>/g)].map((match) => match[1]);
+  const networkNames = [...network.matchAll(/<h3 class="partner-card__title">([^<]+)<\/h3>/g)].map((match) => match[1]);
+  const listed = [...recommendedNames, ...networkNames];
+  const counts = new Map();
+  for (const name of listed) counts.set(name, (counts.get(name) ?? 0) + 1);
+
+  assert.deepEqual(recommendedNames, ['Brittanya Tammearu Interiors', 'Vintage Homes', 'Bridgeman Builders']);
+  assert.deepEqual(networkNames, ['Touchstone Electric']);
+  for (const partner of PARTNERS) {
+    assert.equal(counts.get(partner.name), 1, `${partner.name} should appear once on the cabinetry page`);
+  }
+  assert.equal(listed.length, PARTNERS.length);
+  assert.equal(network.includes('Vintage Homes'), false);
+  assert.equal(network.includes('Bridgeman Builders'), false);
+  assert.equal(network.includes('Brittanya Tammearu Interiors'), false);
+  assert.match(network, /partner-grid--solo/);
+  assert.match(main.slice(main.indexOf('id="partner-network"')), /Touchstone Electric/);
 });
