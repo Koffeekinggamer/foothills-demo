@@ -857,6 +857,83 @@ test('the sixth preview says no previews left, and the daily limit notice stays 
   }
 });
 
+test('daily_cap and quota_paused show the limit notice and lock preview actions', {
+  skip: !distFile('see-it-in-my-space.html') && 'run npm run build first',
+}, async () => {
+  const { chromium } = await import('playwright-core');
+  const server = await startStatic();
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
+  const preview = jpeg.toString('base64');
+  const cases = [
+    {
+      code: 'daily_cap',
+      status: 429,
+      error: "Today's preview limit is reached. Please try again tomorrow, or call (864) 457-2400.",
+    },
+    {
+      code: 'quota_paused',
+      status: 503,
+      error: 'Room previews are paused after an OpenAI quota or billing error. Please try again later, or call (864) 457-2400.',
+    },
+  ];
+  try {
+    for (const failure of cases) {
+      const page = await browser.newPage({ viewport: { width: 1920, height: 1072 } });
+      let renders = 0;
+      await page.route('**/api/visualize-photo', async (route) => {
+        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, token: 'ok', hash: 'abc' }) });
+      });
+      await page.route('**/api/visualize', async (route) => {
+        renders += 1;
+        if (renders === 1) {
+          await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({ ok: true, mime: 'image/jpeg', image: preview, remaining: 0, needsLead: false }),
+          });
+          return;
+        }
+        await route.fulfill({
+          status: failure.status,
+          contentType: 'application/json',
+          body: JSON.stringify({ ok: false, needsLead: false, remaining: 0, code: failure.code, error: failure.error }),
+        });
+      });
+      await page.goto(`${server.origin}/see-it-in-my-space?product=${OTHER}`, { waitUntil: 'load' });
+      await page.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+      await page.getByRole('button', { name: 'Continue to table' }).first().click();
+      await clickContinueToWood(page);
+      await page.locator('[data-finish-id="natural-walnut"]').click();
+      await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
+      await page.locator('[data-retry-finish="cherry"]').click();
+      await page.locator('[data-viz-limit]').waitFor({ state: 'visible', timeout: 8000 });
+      assert.equal(await page.locator('[data-viz-retry]').isVisible(), false, `${failure.code} hides Try again`);
+      assert.match((await page.locator('[data-viz-limit]').innerText()) || '', /preview limit|paused/i);
+      await page.locator('[data-viz-goto="wood"]').click();
+      assert.equal(await page.locator('[data-viz-limit]').isVisible(), true, `${failure.code} keeps the limit notice on wood`);
+      const cherry = page.locator('[data-finish-id="cherry"]');
+      assert.equal(await cherry.getAttribute('aria-disabled'), 'true', `${failure.code} disables wood options`);
+      assert.equal(await cherry.locator('input').isDisabled(), true, `${failure.code} disables wood inputs`);
+      const before = renders;
+      await cherry.click({ force: true });
+      await page.waitForTimeout(400);
+      assert.equal(renders, before, `${failure.code} does not start another render`);
+      await page.locator('[data-viz-goto="table"]').click();
+      const pick = page.locator('.viz-pick[data-handle]').first();
+      assert.equal(await pick.getAttribute('aria-disabled'), 'true', `${failure.code} disables table picks`);
+      assert.equal(await pick.isDisabled(), true);
+      await page.locator('[data-viz-goto="photo"]').click();
+      const next = page.locator('[data-step="photo"] [data-viz-next="table"]');
+      assert.equal(await next.getAttribute('aria-disabled'), 'true', `${failure.code} disables photo continue`);
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
 async function clickContinueToWood(page) {
   const candidates = [
     page.locator('[data-viz-card-continue]:visible'),

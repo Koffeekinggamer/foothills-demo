@@ -1286,6 +1286,7 @@ export function bootVisualizer() {
   }
 
   async function runGenerate(finishOverride) {
+    if (limitActive()) return;
     if (!photo) {
       showPhotoError(photoErrorMessage('type'));
       setStep('photo');
