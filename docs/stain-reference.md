@@ -6,9 +6,9 @@ One page owner sheet: `docs/stain-reference.html` and `docs/stain-reference.png`
 
 ## Could not verify
 
-- Antique Mahogany: a scan of all 180 builder PDFs found it only as a poly or lawn color. No hardwood chip was found.
-- Weatherwood: a scan of all 180 builder PDFs found it only as a poly or outdoor color. No hardwood chip was found.
-- FinishWorks is the FC maker. The 57th edition catalog and public shop samples did not yield a readable Almond or Manchester chip. Almond FC-42000 and Manchester FC-42633 use Spectrum chips that retailers label with those FC codes.
+- Antique Mahogany: a scan of all 180 builder PDFs found it only as a poly or lawn color. No hardwood chip was found. A retailer poly sample exists and was not used as a hardwood chip.
+- Weatherwood: a scan of all 180 builder PDFs found it only as a poly or outdoor color. No hardwood chip was found. A retailer poly sample named Weathered Wood exists and was not used as a hardwood chip.
+- FinishWorks is the FC maker. Public FinishWorks sample pages do not list Almond FC-42000 or Manchester FC-42633. The chips used here are Spectrum images that retailers publish under those FC codes, and they match retailer chips labeled FC-42000 and FC-42633.
 - Spalted Maple, Rustic / Reclaimed, and Painted / Two-Tone have no official chips for the tinted stains.
 
 ## Natural (OCS-100)
@@ -83,11 +83,22 @@ One page owner sheet: `docs/stain-reference.html` and `docs/stain-reference.png`
   - https://www.preferredcolorlist.com/images/stain-colors/Spectrum-Finishing-Quarter-Sawn-White-Oak-PCL-Almond-D22N11670.jpg
   - https://cdn.lsfhome.com/wp-content/uploads/2021/11/Spectrum-Quarter-Sawn-White-Oak-Almond-FC-42000.jpg
   - https://lsfhome.com/color-options/quarter-sawn-white-oak/
+  - https://www.shipshewanafurniture.com/stains-paints.php
+  - https://www.shipshewanafurniture.com/images/stains/brown-maple-almond-fc-42000.jpg
+  - https://www.shipshewanafurniture.com/images/stains/cherry-almond-fc-42000.jpg
+  - https://www.shipshewanafurniture.com/images/stains/hickory-almond-fc-42000.jpg
+  - https://www.shipshewanafurniture.com/images/stains/oak-almond-fc-42000.jpg
+  - https://www.shipshewanafurniture.com/images/stains/quarter-sawn-white-oak-almond-fc-42000.jpg
+  - https://farmsteadamishfurniture.com/stains-on-brown-maple/
+  - https://farmsteadamishfurniture.com/wp-content/uploads/2023/12/Spectrum-Finishing-PCL-Brown-Maple-Almond-FC-42000.jpg
+  - https://sawyerandthegrove.com/finishworks-stains/
+  - https://sawyerandthegrove.com/wp-content/uploads/2026/05/Hickory-Almond-FC-42000.jpg
   - Koffeekinggamer/faf-pricing-3.0 Woodside Woodworks PCL Color List names Almond (FC 42000). Salt Creek Tables lists FC-42000 beside OCS-104 and does not print the name Almond. Troyer Ridge Furniture shows FC 42000 Almond. Weavers Custom Finishing lists FC 42,000 Almond.
-  - https://finishworks.com/resources/media
-  - https://www.flipsnack.com/B78786BBDC9/finishworks-catalog-57th-edition/full-view.html
   - https://shop.finishworks.com/store/individual-premier-samples/brown-maple-samples/
-  - FinishWorks is the FC maker. The 57th edition catalog is a coatings catalog on Flipsnack. The public shop sample list for Brown Maple does not include Almond or Manchester. No official FinishWorks chip image for FC-42000 was readable, so the chip used here is the Spectrum image that retailers label FC-42000.
+  - https://shop.finishworks.com/store/individual-premier-samples/cherry-samples/
+  - https://shop.finishworks.com/store/individual-premier-samples/red-oak-samples/
+  - https://shop.finishworks.com/store/individual-premier-samples/quarter-sawn-white-oak-samples/
+  - FinishWorks is the FC maker. Public FinishWorks sample pages for Brown Maple, Cherry, Red Oak, and Quarter Sawn White Oak do not list Almond FC-42000. No official FinishWorks chip image was readable. Farmstead publishes the Spectrum Brown Maple Almond image under the filename Almond-FC-42000, and that file matches the Spectrum PCL Almond chip. Shipshewana and Sawyer publish chips labeled FC-42000. Those FC-labeled chips are the same medium tan brown as the Spectrum chip used here.
 - On each species:
   - Brown Maple: FC-42000 Almond on Brown Maple is a medium tan brown. Fine grain and mineral streaks stay visible. It is lighter than Manchester and less red than Michaels.
   - Cherry: FC-42000 Almond on Cherry is a medium brown, warmer than Almond on Brown Maple, and less red than Michaels on Cherry.
@@ -107,11 +118,13 @@ One page owner sheet: `docs/stain-reference.html` and `docs/stain-reference.png`
 - Chip: none
 - Chip source: No official hardwood stain chip was found. Koffeekinggamer/faf-pricing-3.0 PatioKraft, Outdoor Retreat, Walnut Lane Poly, and Lehman sheets list Antique Mahogany as a poly color and do not show a chip.
 - Sources:
-  - Koffeekinggamer/faf-pricing-3.0 sheets/PatioKraft.pdf page 13 lists Antique Mahogany under Woodgrain Colors, with no chip.
-  - Koffeekinggamer/faf-pricing-3.0 sheets/Outdoor_Retreat.pdf page 3 lists Antique Mahogany, with no chip.
+  - Koffeekinggamer/faf-pricing-3.0 sheets/PatioKraft.pdf lists Antique Mahogany under Woodgrain Colors, with no chip.
+  - Koffeekinggamer/faf-pricing-3.0 sheets/Outdoor_Retreat.pdf lists Antique Mahogany, with no chip.
   - Koffeekinggamer/faf-pricing-3.0 sheets/Walnut_Lane_Poly.pdf lists Antique Mahogany as a premium woodgrain poly color.
   - Koffeekinggamer/faf-pricing-3.0 sheets/Lehman_s_Lawn_Furniture.pdf lists Antique Mahogany.
   - A scan of all 180 builder PDFs in Koffeekinggamer/faf-pricing-3.0 found Antique Mahogany only on those four poly and lawn sheets.
+  - https://www.shipshewanafurniture.com/images/polyvinyl/polyvinyl-antique-mahogany.jpg
+  - Shipshewana publishes a poly sample named Antique Mahogany. That sample is embossed poly, not a hardwood stain chip, so it is not used here.
 - On each species:
   - Brown Maple: Unverified. No official Antique Mahogany hardwood chip was found for Brown Maple.
   - Cherry: Unverified. No official Antique Mahogany hardwood chip was found for Cherry.
@@ -131,11 +144,13 @@ One page owner sheet: `docs/stain-reference.html` and `docs/stain-reference.png`
 - Chip: none
 - Chip source: No official hardwood stain chip was found. Koffeekinggamer/faf-pricing-3.0 PatioKraft, Outdoor Retreat, and Siesta Outdoors sheets list Weatherwood as a poly color and do not show a chip.
 - Sources:
-  - Koffeekinggamer/faf-pricing-3.0 sheets/PatioKraft.pdf page 13 lists Weatherwood under Standard Colors, with no chip.
+  - Koffeekinggamer/faf-pricing-3.0 sheets/PatioKraft.pdf lists Weatherwood under Standard Colors, with no chip.
   - Koffeekinggamer/faf-pricing-3.0 sheets/Outdoor_Retreat.pdf lists Weatherwood and Weather Wood, with no chip.
   - Koffeekinggamer/faf-pricing-3.0 sheets/Siesta_Outdoors.pdf lists Weatherwood as a poly stock color.
   - Koffeekinggamer/faf-pricing-3.0 sheets/Hershy_Way_LTD.pdf lists Weatherwood/Black as a poly color pair.
   - A scan of all 180 builder PDFs in Koffeekinggamer/faf-pricing-3.0 found Weatherwood only on those poly and outdoor sheets. Hochstetler and Lehman list Weathered Wood, which is a different poly name.
+  - https://www.shipshewanafurniture.com/images/polyvinyl/polyvinyl-weathered-wood.jpg
+  - Shipshewana publishes a poly sample named Weathered Wood, not Weatherwood. That sample is embossed poly, not a hardwood stain chip, so it is not used here.
 - On each species:
   - Brown Maple: Unverified. No official Weatherwood hardwood chip was found for Brown Maple.
   - Cherry: Unverified. No official Weatherwood hardwood chip was found for Cherry.
@@ -215,11 +230,22 @@ One page owner sheet: `docs/stain-reference.html` and `docs/stain-reference.png`
   - https://www.preferredcolorlist.com/images/stain-colors/Spectrum-Finishing-Quarter-Sawn-White-Oak-PCL-Manchester-D22N11686.jpg
   - https://cdn.lsfhome.com/wp-content/uploads/2021/11/Spectrum-Quarter-Sawn-White-Oak-Manchester-FC-42633.jpg
   - https://lsfhome.com/color-options/quarter-sawn-white-oak/
-  - Koffeekinggamer/faf-pricing-3.0 Woodside Woodworks PCL Color List names Manchester (FC 42633).
-  - https://finishworks.com/resources/media
-  - https://www.flipsnack.com/B78786BBDC9/finishworks-catalog-57th-edition/full-view.html
+  - https://www.shipshewanafurniture.com/stains-paints.php
+  - https://www.shipshewanafurniture.com/images/stains/brown-maple-manchester-fc-42633.jpg
+  - https://www.shipshewanafurniture.com/images/stains/cherry-manchester-fc-42633.jpg
+  - https://www.shipshewanafurniture.com/images/stains/hickory-manchester-fc-42633.jpg
+  - https://www.shipshewanafurniture.com/images/stains/oak-manchester-fc-42633.jpg
+  - https://www.shipshewanafurniture.com/images/stains/quarter-sawn-white-oak-manchester-fc-42633.jpg
+  - https://farmsteadamishfurniture.com/stains-on-brown-maple/
+  - https://farmsteadamishfurniture.com/wp-content/uploads/2023/12/Spectrum-Finishing-PCL-Brown-Maple-Manchester-FC-42633.jpg
+  - https://sawyerandthegrove.com/finishworks-stains/
+  - https://sawyerandthegrove.com/wp-content/uploads/2026/05/Hickory-Manchester-FC-42633.jpg
+  - Koffeekinggamer/faf-pricing-3.0 Woodside Woodworks PCL Color List names Manchester (FC 42633). Other builder sheets use Manchester as a collection or product name, not as a stain chip.
   - https://shop.finishworks.com/store/individual-premier-samples/brown-maple-samples/
-  - FinishWorks is the FC maker. The 57th edition catalog is a coatings catalog on Flipsnack. The public shop sample list for Brown Maple does not include Almond or Manchester. No official FinishWorks chip image for FC-42633 was readable, so the chip used here is the Spectrum image that retailers label FC-42633.
+  - https://shop.finishworks.com/store/individual-premier-samples/cherry-samples/
+  - https://shop.finishworks.com/store/individual-premier-samples/red-oak-samples/
+  - https://shop.finishworks.com/store/individual-premier-samples/quarter-sawn-white-oak-samples/
+  - FinishWorks is the FC maker. Public FinishWorks sample pages for Brown Maple, Cherry, Red Oak, and Quarter Sawn White Oak do not list Manchester FC-42633. No official FinishWorks chip image was readable. Farmstead publishes the Spectrum Brown Maple Manchester image under the filename Manchester-FC-42633, and that file matches the Spectrum PCL Manchester chip. Shipshewana and Sawyer publish chips labeled FC-42633. Those FC-labeled chips are the same deep brown as the Spectrum chip used here.
 - On each species:
   - Brown Maple: FC-42633 Manchester on Brown Maple is a deep brown. Grain stays visible. It is darker than Almond and less red than Michaels.
   - Cherry: FC-42633 Manchester on Cherry is a deep brown with darker streaks. It is less red than Michaels on Cherry.
@@ -241,7 +267,8 @@ One page owner sheet: `docs/stain-reference.html` and `docs/stain-reference.png`
 - Sources:
   - https://www.barkmanfurniture.com/styles-options/ocs-finishes/
   - https://www.barkmanfurniture.com/wp-content/uploads/2023/04/OCS-343-BLACK-Painted.jpg
-  - Koffeekinggamer/faf-pricing-3.0 Salt Creek Tables lists OCS-343 Black. Barkman OCS finishes page lists OCS-343 BLACK under Paints.
+  - Koffeekinggamer/faf-pricing-3.0 Salt Creek Tables lists OCS-343 Black. Barkman OCS finishes page lists OCS-343 BLACK under Paints. The builder PDFs name Black and do not include a black paint chip image.
+  - https://www.shipshewanafurniture.com/images/paints/brown-maple-black.jpg
 - On each species:
   - Brown Maple: OCS-343 Black paint covers Brown Maple. The official chip is opaque black and hides the grain.
   - Cherry: OCS-343 Black paint covers Cherry. The official chip is opaque black and hides the grain.

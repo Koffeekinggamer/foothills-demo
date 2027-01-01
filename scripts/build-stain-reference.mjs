@@ -41,9 +41,9 @@ const md = [
   '',
   '## Could not verify',
   '',
-  '- Antique Mahogany: a scan of all 180 builder PDFs found it only as a poly or lawn color. No hardwood chip was found.',
-  '- Weatherwood: a scan of all 180 builder PDFs found it only as a poly or outdoor color. No hardwood chip was found.',
-  '- FinishWorks is the FC maker. The 57th edition catalog and public shop samples did not yield a readable Almond or Manchester chip. Almond FC-42000 and Manchester FC-42633 use Spectrum chips that retailers label with those FC codes.',
+  '- Antique Mahogany: a scan of all 180 builder PDFs found it only as a poly or lawn color. No hardwood chip was found. A retailer poly sample exists and was not used as a hardwood chip.',
+  '- Weatherwood: a scan of all 180 builder PDFs found it only as a poly or outdoor color. No hardwood chip was found. A retailer poly sample named Weathered Wood exists and was not used as a hardwood chip.',
+  '- FinishWorks is the FC maker. Public FinishWorks sample pages do not list Almond FC-42000 or Manchester FC-42633. The chips used here are Spectrum images that retailers publish under those FC codes, and they match retailer chips labeled FC-42000 and FC-42633.',
   '- Spalted Maple, Rustic / Reclaimed, and Painted / Two-Tone have no official chips for the tinted stains.',
   '',
 ];
@@ -119,7 +119,7 @@ function htmlPage(prefix) {
 <body>
   <main>
     <h1>Stain reference</h1>
-    <p class="lead">Owner sheet for See It in My Space. Notes come from official OCS chips, Spectrum chips labeled with FC codes, and builder sheets. Antique Mahogany and Weatherwood have no official hardwood chip. Full notes and every source URL are in docs/stain-reference.md.</p>
+    <p class="lead">Owner sheet for See It in My Space. Notes come from official OCS chips, retailer chips labeled FC-42000 and FC-42633, and builder sheets. Antique Mahogany and Weatherwood have no official hardwood chip. Full notes and every source URL are in docs/stain-reference.md.</p>
     <div class="grid">
     ${cards}
     </div>
