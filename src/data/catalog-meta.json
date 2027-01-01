@@ -2,10 +2,10 @@
   "fetched_at": "2026-12-15T00:42:13.506Z",
   "source": "https://foothillsamishfurniture.com",
   "live_products": 1973,
-  "product_pages": 1924,
+  "product_pages": 1927,
   "collections": 51,
   "alt_shopify": 0,
-  "alt_generated": 1924,
+  "alt_generated": 1927,
   "images_missing": 0,
   "image_bytes": 108821182,
   "excluded": [
@@ -116,7 +116,7 @@
     {
       "handle": "living-room-collections",
       "shopify_count": 53,
-      "fetched": 39
+      "fetched": 40
     },
     {
       "handle": "living-room-chairs-recliners",
@@ -161,7 +161,7 @@
     {
       "handle": "sofas-loveseats",
       "shopify_count": 198,
-      "fetched": 43
+      "fetched": 45
     },
     {
       "handle": "tv-stands-media-consoles",
@@ -171,7 +171,7 @@
     {
       "handle": "living-room-furniture",
       "shopify_count": 1081,
-      "fetched": 620
+      "fetched": 623
     },
     {
       "handle": "office-furniture-collections",
@@ -246,7 +246,7 @@
     {
       "handle": "smith-brothers-upholstery",
       "shopify_count": 319,
-      "fetched": 240
+      "fetched": 243
     }
   ],
   "unmatched": []

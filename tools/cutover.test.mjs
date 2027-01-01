@@ -166,11 +166,9 @@ test('redirect map sends ads and appointment URLs to the new site', () => {
   check('/collections/ottomans/products/smith-brothers-ottoman-961', '/collections/ottomans');
   check('/products/smith-brothers-stationary-chair-259', '/collections/living-room-chairs-recliners');
   check('/products/smith-brothers-ottoman-259', '/collections/ottomans');
-  check('/products/smith-brothers-sectional-259', '/collections/sofas-loveseats');
-  check('/products/smith-brothers-large-sofa-259', '/collections/sofas-loveseats');
-  check('/products/smith-brothers-259-c-fabric-sectional-559-fabric-swivel-chair', '/collections/living-room-collections');
-  check('/products/smith-brothers-259-c-fabric-sectional-559-fabric-swivel-chair/', '/collections/living-room-collections');
-  check('/collections/living-room-collections/products/smith-brothers-259-c-fabric-sectional-559-fabric-swivel-chair', '/collections/living-room-collections');
+  assert.equal(rules.has('/products/smith-brothers-sectional-259'), false);
+  assert.equal(rules.has('/products/smith-brothers-large-sofa-259'), false);
+  assert.equal(rules.has('/products/smith-brothers-259-c-fabric-sectional-559-fabric-swivel-chair'), false);
   assert.equal([...rules.values()].some((r) => r.dest.includes('/visit/appointment')), false);
   assert.equal([...rules.values()].some((r) => r.dest.includes('?')), false);
   const dynamic = [...rules.keys()].filter((s) => s.includes(':') || s.includes('*')).length;

@@ -54,13 +54,13 @@ const VISIBLE = {
   "wine-cabinets": 16,
   "living-room-chairs-recliners": 81,
   "living-room-accent-furniture": 109,
-  "living-room-furniture": 620,
-  "living-room-collections": 39,
+  "living-room-furniture": 623,
+  "living-room-collections": 40,
   "ottomans": 94,
   "reclaimed-wood-dining-furniture": 133,
   "rockers-gliders": 17,
-  "smith-brothers-upholstery": 240,
-  "sofas-loveseats": 43,
+  "smith-brothers-upholstery": 243,
+  "sofas-loveseats": 45,
   "mckinley-upholstery": 0
 };
 
@@ -86,7 +86,7 @@ test('each collection has its own hero image, alt text, and visible product coun
   assert.equal(cols['amish-hardwood-furniture'].title, 'Amish Hardwood Furniture');
   assert.equal(cols['amish-hardwood-furniture'].total, 1553);
   assert.equal(cols['smith-brothers-upholstery'].title, 'Smith Brothers Upholstery');
-  assert.equal(cols['smith-brothers-upholstery'].total, 240);
+  assert.equal(cols['smith-brothers-upholstery'].total, 243);
   assert.equal(cols['amish-upholstery'].title, 'Amish Upholstery');
   assert.equal(cols['amish-upholstery'].total, 17);
   for (const h of ['amish-hardwood-furniture', 'smith-brothers-upholstery', 'amish-upholstery']) {
