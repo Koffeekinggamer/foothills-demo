@@ -923,6 +923,10 @@ export function bootVisualizer() {
         const mapped = classifyVisualizerError({ status: res.status, error: payload.error, code: payload.code });
         flow = markRenderFailed(flow, mapped);
         setStatus(mapped.message, true);
+        if (mapped.message === "Please upload a photo of the room where the table will go, with the floor visible. Photos of people can't be used.") {
+          showPhotoError(mapped.message);
+          setStep('photo');
+        }
         if (payload.needsLead && leadCard) {
           leadCard.hidden = false;
           remountTurnstile(leadForm);
@@ -1151,6 +1155,7 @@ export function bootVisualizer() {
     changeBtn.addEventListener('click', function () {
       photo = null;
       flow = createFlowState({ handles: handles, product: flow.table });
+      showPhotoError('');
       thumb.hidden = true;
       idle.hidden = false;
       drop.classList.remove('has-file');

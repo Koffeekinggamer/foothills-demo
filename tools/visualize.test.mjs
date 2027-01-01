@@ -32,7 +32,18 @@ function withKv(env, kv) {
   return { ...env, VISUALIZER_KV: kv || memoryKv() };
 }
 
-async function postVisualize(fields, env, { ip = '203.0.113.9', siteverify, openaiError, cookie, kv } = {}) {
+const ROOM_REJECT = "Please upload a photo of the room where the table will go, with the floor visible. Photos of people can't be used.";
+
+function chatCompletion(content) {
+  return new Response(JSON.stringify({
+    choices: [{ message: { role: 'assistant', content: typeof content === 'string' ? content : JSON.stringify(content) } }],
+  }), {
+    status: 200,
+    headers: { 'content-type': 'application/json' },
+  });
+}
+
+async function postVisualize(fields, env, { ip = '203.0.113.9', siteverify, openaiError, cookie, kv, classify } = {}) {
   env = withKv(env, kv);
   const calls = [];
   const original = globalThis.fetch;
@@ -54,6 +65,21 @@ async function postVisualize(fields, env, { ip = '203.0.113.9', siteverify, open
         status: 200,
         headers: { 'content-type': 'image/webp' },
       });
+    }
+    if (href === 'https://api.openai.com/v1/chat/completions') {
+      const payload = JSON.parse(init.body);
+      calls.push({
+        classifyModel: payload.model,
+        detail: payload.messages?.[0]?.content?.find?.((part) => part.type === 'image_url')?.image_url?.detail,
+      });
+      if (classify?.error) {
+        return new Response(JSON.stringify({ error: { message: 'classifier down' } }), {
+          status: classify.status || 500,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      if (classify?.raw) return chatCompletion(classify.raw);
+      return chatCompletion(classify?.result ?? { is_room: true, person_dominant: false, reason: 'dining room with floor visible' });
     }
     if (href === 'https://api.openai.com/v1/images/edits') {
       const form = init.body;
@@ -335,7 +361,73 @@ test('a chosen species reaches the OpenAI prompt and a third swatch image', asyn
   assert.equal(posted.model, 'gpt-image-2.6-sunburst');
   assert.match(posted.prompt, /REPLACES the catalog photo(?:'s|’) stain entirely/i);
   assert.match(posted.prompt, /pixel-faithful/i);
+  assert.match(posted.prompt, /Do not keep, add, or alter any people/i);
   assert.match(posted.prompt, /pub height/i);
+});
+
+test('a selfie is rejected before counting or the image model', async () => {
+  const kv = memoryKv();
+  const env = { ...ENV, VISUALIZER_KV: kv };
+  const rejected = await postVisualize(body(), env, {
+    ip: '198.51.100.40',
+    classify: { result: { is_room: false, person_dominant: true, reason: 'selfie closeup' } },
+  });
+  assert.equal(rejected.status, 400);
+  assert.equal(rejected.payload.ok, false);
+  assert.equal(rejected.payload.error, ROOM_REJECT);
+  assert.equal(kv.store.size, 0);
+  assert.equal(rejected.calls.includes('https://api.openai.com/v1/images/edits'), false);
+  assert.equal(rejected.calls.includes('https://api.openai.com/v1/chat/completions'), true);
+  const classified = rejected.calls.find((call) => call && call.classifyModel);
+  assert.equal(classified.classifyModel, 'gpt-6-luna');
+  assert.equal(classified.detail, 'low');
+});
+
+test('a room photo is accepted and the free preview still counts', async () => {
+  const kv = memoryKv();
+  const env = { ...ENV, VISUALIZER_KV: kv };
+  const accepted = await postVisualize(body(), env, {
+    ip: '198.51.100.41',
+    classify: { result: { is_room: true, person_dominant: false, reason: 'dining room, floor visible' } },
+  });
+  assert.equal(accepted.status, 200);
+  assert.equal(accepted.payload.ok, true);
+  assert.equal(accepted.payload.needsLead, true);
+  assert.equal(kv.store.size, 1);
+  assert.equal(accepted.calls.includes('https://api.openai.com/v1/images/edits'), true);
+});
+
+test('a room with a small background person is accepted', async () => {
+  const accepted = await postVisualize(body(), ENV, {
+    ip: '198.51.100.42',
+    classify: { result: { is_room: true, person_dominant: false, reason: 'dining room with a small person in the background' } },
+  });
+  assert.equal(accepted.status, 200);
+  assert.equal(accepted.payload.ok, true);
+  assert.equal(accepted.calls.includes('https://api.openai.com/v1/images/edits'), true);
+});
+
+test('a classifier error lets the render proceed', async () => {
+  const kv = memoryKv();
+  const env = { ...ENV, VISUALIZER_KV: kv };
+  const passed = await postVisualize(body(), env, {
+    ip: '198.51.100.43',
+    classify: { error: true, status: 503 },
+  });
+  assert.equal(passed.status, 200);
+  assert.equal(passed.payload.ok, true);
+  assert.equal(passed.calls.includes('https://api.openai.com/v1/images/edits'), true);
+  assert.equal(kv.store.size, 1);
+});
+
+test('unparseable classifier JSON lets the render proceed', async () => {
+  const passed = await postVisualize(body(), ENV, {
+    ip: '198.51.100.44',
+    classify: { raw: 'not-json' },
+  });
+  assert.equal(passed.status, 200);
+  assert.equal(passed.payload.ok, true);
+  assert.equal(passed.calls.includes('https://api.openai.com/v1/images/edits'), true);
 });
 
 test('xAI is used only when OpenAI is not configured', async () => {

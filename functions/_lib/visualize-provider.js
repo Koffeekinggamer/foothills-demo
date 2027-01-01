@@ -131,6 +131,7 @@ export function finishPrompt(finishLabel, note, options = {}) {
   lines.push(chairInstruction(extra));
   lines.push(`The room photo in ${roomPhoto} must stay pixel-faithful everywhere outside the table and its contact shadow. Never recolor, retexture, or replace floors, walls, baseboards, rugs, or decor.`);
   lines.push('Keep the rest of the room as it is. Do not add extra tables.');
+  lines.push('Do not keep, add, or alter any people. If people appear, remove them and show only the room.');
   if (extra) lines.push(`Shopper note: ${extra}`);
   return lines.join(' ');
 }

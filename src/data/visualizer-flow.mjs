@@ -7,6 +7,7 @@ const SIZE_ERROR = 'That photo is too large. Please choose a smaller JPEG, PNG, 
 const TIMEOUT_ERROR = 'The preview took too long. Please try again.';
 const UPSTREAM_ERROR = 'We could not generate that preview. Please try again, or call (864) 457-2400.';
 const TURNSTILE_ERROR = 'We could not verify that submission. Please try again, or call the store at (864) 457-2400.';
+const ROOM_PHOTO_ERROR = "Please upload a photo of the room where the table will go, with the floor visible. Photos of people can't be used.";
 
 export function createFlowState({ handles = [], product = '' } = {}) {
   const allowed = handles.filter(Boolean);
@@ -97,6 +98,7 @@ export function classifyVisualizerError({ status, error, code, aborted, timedOut
   }
   if (/too large/i.test(text)) return { retry: false, message: text || SIZE_ERROR };
   if (/JPEG, PNG, or WebP/i.test(text)) return { retry: false, message: text || TYPE_ERROR };
+  if (text === ROOM_PHOTO_ERROR) return { retry: false, message: ROOM_PHOTO_ERROR };
   if (status === 400 && text) return { retry: true, message: text };
   if (status === 400) return { retry: true, message: TURNSTILE_ERROR };
   if (text && /[.!]/.test(text) && text.length > 24) return { retry: true, message: text };
