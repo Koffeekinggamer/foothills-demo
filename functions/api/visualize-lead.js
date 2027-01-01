@@ -2,6 +2,7 @@ import { checkTurnstile, deliverLead, subscribeOmnisend } from '../_lib/deliver.
 import { diningTable } from '../_lib/dining-tables.js';
 import { finishAllowed } from '../_lib/table-woods.js';
 import { canonicalProductUrl } from '../_lib/validate.js';
+import { createUnlock } from '../_lib/visualize-gate.js';
 import {
   bytesToBase64,
   finishLabel,
@@ -144,7 +145,15 @@ export async function handleVisualizeLead(context) {
     previewB64,
   });
 
-  return json({ ok: true, emailedShopper }, 200);
+  const unlock = await createUnlock(env, request);
+  const payload = {
+    ok: true,
+    emailedShopper,
+    remaining: unlock.remaining,
+    needsLead: false,
+  };
+  if (unlock.cookie) return json(payload, 200, { 'set-cookie': unlock.cookie });
+  return json(payload, 200);
 }
 
 export function onRequest(context) {

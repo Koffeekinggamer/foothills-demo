@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { handleVisualize } from '../functions/api/visualize.js';
 import { handleVisualizeLead } from '../functions/api/visualize-lead.js';
 import { subscribeOmnisend } from '../functions/_lib/deliver.js';
 
@@ -27,7 +28,22 @@ function leadBody(extra = {}) {
   };
 }
 
-async function postLead(fields, env, { shopperStatus = 200 } = {}) {
+function memoryKv() {
+  const store = new Map();
+  return {
+    store,
+    async get(key) { return store.has(key) ? store.get(key) : null; },
+    async put(key, value) { store.set(key, String(value)); },
+  };
+}
+
+function cookieFrom(headers) {
+  const raw = headers.get('set-cookie') || '';
+  const match = raw.match(/viz_unlock=([^;]+)/);
+  return match ? `viz_unlock=${match[1]}` : '';
+}
+
+async function postLead(fields, env, { shopperStatus = 200, ip = '203.0.113.9' } = {}) {
   const emails = [];
   const omnisend = [];
   const original = globalThis.fetch;
@@ -62,12 +78,13 @@ async function postLead(fields, env, { shopperStatus = 200 } = {}) {
         accept: 'application/json',
         'content-type': 'application/json',
         origin: 'https://foothillsamishfurniture.com',
+        'cf-connecting-ip': ip,
       },
       body: JSON.stringify(fields),
     });
     const response = await handleVisualizeLead({ request, env });
     const payload = await response.json();
-    return { status: response.status, payload, emails, omnisend };
+    return { status: response.status, payload, emails, omnisend, headers: response.headers };
   } finally {
     globalThis.fetch = original;
   }
@@ -137,6 +154,21 @@ test('honeypot submissions look successful and send nothing', async () => {
   assert.equal(status, 200);
   assert.equal(payload.ok, true);
   assert.equal(emails.length, 0);
+});
+
+test('a successful lead sets an unlock cookie when KV is bound', async () => {
+  const kv = memoryKv();
+  const { status, payload, headers } = await postLead(leadBody(), { ...ENV, VISUALIZER_KV: kv });
+  assert.equal(status, 200);
+  assert.equal(payload.ok, true);
+  assert.equal(payload.needsLead, false);
+  assert.equal(typeof payload.remaining, 'number');
+  const setCookie = headers.get('set-cookie') || '';
+  assert.match(setCookie, /viz_unlock=[0-9a-f-]{36}/i);
+  assert.match(setCookie, /HttpOnly/i);
+  assert.match(setCookie, /Secure/i);
+  assert.match(setCookie, /SameSite=Lax/i);
+  assert.equal([...kv.store.keys()].some((key) => key.startsWith('vis:unlock:')), true);
 });
 
 test('subscribeOmnisend still defaults to the website-signup tag', async () => {

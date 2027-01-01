@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { handleVisualize } from '../functions/api/visualize.js';
+import { handleVisualizeLead } from '../functions/api/visualize-lead.js';
 
 const JPEG_B64 = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
 const HANDLE = 'arts-crafts-pub-table';
@@ -26,7 +27,13 @@ function body(extra = {}) {
   };
 }
 
-async function postVisualize(fields, env, { ip = '203.0.113.9', siteverify, openaiError } = {}) {
+function withKv(env, kv) {
+  if (!env || env.VISUALIZER_KV || kv === false) return env;
+  return { ...env, VISUALIZER_KV: kv || memoryKv() };
+}
+
+async function postVisualize(fields, env, { ip = '203.0.113.9', siteverify, openaiError, cookie, kv } = {}) {
+  env = withKv(env, kv);
   const calls = [];
   const original = globalThis.fetch;
   globalThis.fetch = async (target, init) => {
@@ -102,12 +109,13 @@ async function postVisualize(fields, env, { ip = '203.0.113.9', siteverify, open
         'content-type': 'application/json',
         origin: 'https://foothillsamishfurniture.com',
         'cf-connecting-ip': ip,
+        ...(cookie ? { cookie } : {}),
       },
       body: JSON.stringify(fields),
     });
     const response = await handleVisualize({ request, env });
     const payload = await response.json();
-    return { status: response.status, payload, calls };
+    return { status: response.status, payload, calls, headers: response.headers };
   } finally {
     globalThis.fetch = original;
   }
@@ -189,27 +197,65 @@ test('GIF photos, oversized photos, unknown handles, and free URLs are rejected'
   assert.equal(note.status, 400);
 });
 
-test('KV allows 5 renders a day and returns 429 on the 6th', async () => {
+test('a visitor gets one free preview', async () => {
   const kv = memoryKv();
   const env = { ...ENV, VISUALIZER_KV: kv };
-  for (let i = 0; i < 5; i++) {
-    const { status, payload } = await postVisualize(body(), env, { ip: '198.51.100.20' });
-    assert.equal(status, 200, `render ${i + 1}`);
-    assert.equal(payload.ok, true);
-  }
-  const sixth = await postVisualize(body(), env, { ip: '198.51.100.20' });
-  assert.equal(sixth.status, 429);
-  assert.equal(sixth.payload.ok, false);
+  const first = await postVisualize(body(), env, { ip: '198.51.100.20' });
+  assert.equal(first.status, 200);
+  assert.equal(first.payload.ok, true);
+  assert.equal(first.payload.remaining, 0);
+  assert.equal(first.payload.needsLead, true);
   const keys = [...kv.store.keys()];
   assert.equal(keys.length, 1);
   assert.match(keys[0], /^vis:ip:198\.51\.100\.20:\d{4}-\d{2}-\d{2}$/);
 });
 
-test('an unbound VISUALIZER_KV skips the daily cap', async () => {
-  for (let i = 0; i < 6; i++) {
-    const { status } = await postVisualize(body(), ENV, { ip: '198.51.100.21' });
-    assert.equal(status, 200, `unbound render ${i + 1}`);
-  }
+test('a second preview is blocked before the lead form', async () => {
+  const kv = memoryKv();
+  const env = { ...ENV, VISUALIZER_KV: kv };
+  const first = await postVisualize(body(), env, { ip: '198.51.100.22' });
+  assert.equal(first.status, 200);
+  const second = await postVisualize(body(), env, { ip: '198.51.100.22' });
+  assert.equal(second.status, 429);
+  assert.equal(second.payload.ok, false);
+  assert.equal(second.payload.needsLead, true);
+  assert.equal(second.payload.remaining, 0);
+  assert.equal(second.calls.includes('https://api.openai.com/v1/images/edits'), false);
+});
+
+test('clearing cookies does not reset the free preview', async () => {
+  const kv = memoryKv();
+  const env = { ...ENV, VISUALIZER_KV: kv };
+  const first = await postVisualize(body(), env, { ip: '198.51.100.23' });
+  assert.equal(first.status, 200);
+  const again = await postVisualize(body(), env, { ip: '198.51.100.23', cookie: '' });
+  assert.equal(again.status, 429);
+  assert.equal(again.payload.needsLead, true);
+});
+
+test('an unbound VISUALIZER_KV fails closed and blocks renders', async () => {
+  const blocked = await postVisualize(body(), ENV, { ip: '198.51.100.21', kv: false });
+  assert.equal(blocked.status, 503);
+  assert.equal(blocked.payload.ok, false);
+  assert.match(blocked.payload.error, /temporarily unavailable|try again|call/i);
+  assert.equal(blocked.calls.includes('https://api.openai.com/v1/images/edits'), false);
+});
+
+test('an upstream failure is not charged against the free preview', async () => {
+  const kv = memoryKv();
+  const env = { ...ENV, VISUALIZER_KV: kv };
+  const openaiError = {
+    status: 500,
+    body: { error: { type: 'server_error', message: 'upstream failed' } },
+  };
+  const failed = await postVisualize(body(), env, { ip: '198.51.100.24', openaiError });
+  assert.equal(failed.status, 502);
+  assert.equal(failed.payload.ok, false);
+  assert.equal(kv.store.size, 0);
+  const retry = await postVisualize(body(), env, { ip: '198.51.100.24' });
+  assert.equal(retry.status, 200);
+  assert.equal(retry.payload.ok, true);
+  assert.equal(retry.payload.needsLead, true);
 });
 
 test('a missing image API key returns 503 after validation', async () => {
@@ -298,4 +344,120 @@ test('xAI is used only when OpenAI is not configured', async () => {
   assert.equal(payload.ok, true);
   assert.equal(calls.includes('https://api.x.ai/v1/images/edits'), true);
   assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
+});
+
+const LEAD_ENV = {
+  RESEND_API_KEY: 'test-key',
+  LEAD_FROM_EMAIL: 'leads@foothillsamishfurniture.com',
+  LEAD_TO_EMAIL: 'travis@foothillsamish.com',
+};
+
+function leadBody(extra = {}) {
+  return {
+    name: 'Pat',
+    email: 'pat@example.com',
+    phone: '(864) 555-0100',
+    handle: HANDLE,
+    finish: 'as-shown',
+    note: 'Replace my current table, keep my chairs',
+    roomImage: `data:image/jpeg;base64,${JPEG_B64}`,
+    previewImage: `data:image/jpeg;base64,${JPEG_B64}`,
+    ...extra,
+  };
+}
+
+async function postLead(fields, env, { ip = '203.0.113.9' } = {}) {
+  const original = globalThis.fetch;
+  globalThis.fetch = async (target) => {
+    const href = String(target);
+    if (href === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
+      return new Response(JSON.stringify({ success: true }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
+    if (href === 'https://api.resend.com/emails') {
+      return new Response('{"id":"email_test"}', {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
+    throw new Error(`unexpected fetch ${href}`);
+  };
+  try {
+    const request = new Request('https://foothillsamishfurniture.com/api/visualize-lead', {
+      method: 'POST',
+      headers: {
+        accept: 'application/json',
+        'content-type': 'application/json',
+        origin: 'https://foothillsamishfurniture.com',
+        'cf-connecting-ip': ip,
+      },
+      body: JSON.stringify(fields),
+    });
+    const response = await handleVisualizeLead({ request, env });
+    const payload = await response.json();
+    return { status: response.status, payload, headers: response.headers };
+  } finally {
+    globalThis.fetch = original;
+  }
+}
+
+function unlockCookie(headers) {
+  const raw = headers.get('set-cookie') || '';
+  const match = raw.match(/viz_unlock=([^;]+)/);
+  return match ? `viz_unlock=${match[1]}` : '';
+}
+
+test('a successful lead unlocks more previews', async () => {
+  const kv = memoryKv();
+  const env = { ...ENV, ...LEAD_ENV, VISUALIZER_KV: kv };
+  const ip = '198.51.100.30';
+  const first = await postVisualize(body(), env, { ip });
+  assert.equal(first.status, 200);
+  const blocked = await postVisualize(body(), env, { ip });
+  assert.equal(blocked.status, 429);
+  assert.equal(blocked.payload.needsLead, true);
+
+  const lead = await postLead(leadBody({ 'cf-turnstile-response': 'ok' }), env, { ip });
+  assert.equal(lead.status, 200);
+  assert.equal(lead.payload.ok, true);
+  assert.equal(lead.payload.remaining, 5);
+  assert.equal(lead.payload.needsLead, false);
+  const setCookie = lead.headers.get('set-cookie') || '';
+  assert.match(setCookie, /viz_unlock=/);
+  assert.match(setCookie, /HttpOnly/i);
+  assert.match(setCookie, /Secure/i);
+  assert.match(setCookie, /SameSite=Lax/i);
+  const cookie = unlockCookie(lead.headers);
+  assert.ok(cookie);
+
+  const second = await postVisualize(body(), env, { ip, cookie });
+  assert.equal(second.status, 200);
+  assert.equal(second.payload.ok, true);
+  assert.equal(second.payload.remaining, 4);
+  assert.equal(second.payload.needsLead, false);
+});
+
+test('unlocked visitors are capped at 6 previews', async () => {
+  const kv = memoryKv();
+  const env = { ...ENV, ...LEAD_ENV, VISUALIZER_KV: kv };
+  const ip = '198.51.100.31';
+  const first = await postVisualize(body(), env, { ip });
+  assert.equal(first.status, 200);
+  const lead = await postLead(leadBody(), env, { ip });
+  assert.equal(lead.status, 200);
+  const cookie = unlockCookie(lead.headers);
+  for (let i = 0; i < 5; i++) {
+    const next = await postVisualize(body(), env, { ip, cookie });
+    assert.equal(next.status, 200, `unlocked render ${i + 2}`);
+    assert.equal(next.payload.remaining, 4 - i);
+  }
+  const seventh = await postVisualize(body(), env, { ip, cookie });
+  assert.equal(seventh.status, 429);
+  assert.equal(seventh.payload.ok, false);
+  assert.equal(seventh.payload.needsLead, false);
+  assert.equal(seventh.payload.remaining, 0);
+  assert.match(seventh.payload.error, /preview limit/i);
+  assert.equal(seventh.calls.includes('https://api.openai.com/v1/images/edits'), false);
 });

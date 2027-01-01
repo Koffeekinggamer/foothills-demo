@@ -113,6 +113,7 @@ export function bootVisualizer() {
   const summaryTable = root.querySelector('[data-viz-summary-table]');
   const summaryWood = root.querySelector('[data-viz-summary-wood]');
   const retryWoods = root.querySelector('[data-viz-retry-woods]');
+  const remainingEl = root.querySelector('[data-viz-remaining]');
   const rerenderEl = root.querySelector('[data-viz-rerender]');
   const rerenderCopy = root.querySelector('[data-viz-rerender-copy]');
   const rerenderElapsed = root.querySelector('[data-viz-rerender-elapsed]');
@@ -134,6 +135,19 @@ export function bootVisualizer() {
     statusEl.hidden = !msg;
     statusEl.textContent = msg || '';
     statusEl.classList.toggle('is-error', !!isError);
+  }
+
+  function remainingCopy(remaining) {
+    const count = Number(remaining);
+    if (!Number.isFinite(count) || count <= 0) return '';
+    return count === 1 ? '1 preview left' : count + ' previews left';
+  }
+
+  function showRemaining(remaining, unlocked) {
+    if (!remainingEl) return;
+    const copy = unlocked ? remainingCopy(remaining) : '';
+    remainingEl.hidden = !copy;
+    remainingEl.textContent = copy;
   }
 
   function showPhotoError(msg) {
@@ -909,6 +923,10 @@ export function bootVisualizer() {
         const mapped = classifyVisualizerError({ status: res.status, error: payload.error, code: payload.code });
         flow = markRenderFailed(flow, mapped);
         setStatus(mapped.message, true);
+        if (payload.needsLead && leadCard) {
+          leadCard.hidden = false;
+          remountTurnstile(leadForm);
+        }
         remountTurnstile(generateWidget());
         updateDock();
         return;
@@ -924,12 +942,23 @@ export function bootVisualizer() {
       }
       previewWrap.hidden = false;
       if (previewWait) previewWait.hidden = true;
-      leadCard.hidden = false;
-      unlock.hidden = true;
-      remountTurnstile(leadForm);
+      if (payload.needsLead) {
+        leadCard.hidden = false;
+        if (unlock) unlock.hidden = true;
+        remountTurnstile(leadForm);
+        showRemaining(payload.remaining, false);
+        setStatus('Fill out the information below to receive your hi-res image and 5 more previews.');
+      } else if (Number(payload.remaining) === 0) {
+        if (leadCard) leadCard.hidden = true;
+        showRemaining(0, false);
+        setStatus("You have reached today's preview limit. Please try again tomorrow, or call (864) 457-2400.", true);
+      } else {
+        if (leadCard) leadCard.hidden = true;
+        showRemaining(payload.remaining, true);
+        setStatus(remainingCopy(payload.remaining) || 'Your preview is ready.');
+      }
       setCompare(50);
       flow = markRenderReady(flow);
-      setStatus('Your preview is ready. Share your details to unlock the full resolution photo.');
       renderRetryWoods(offeredFinishes());
     } catch (err) {
       const timedOut = err && err.name === 'AbortError' && Date.now() - renderStarted >= RENDER_TIMEOUT_MS - 250;
@@ -1337,6 +1366,8 @@ export function bootVisualizer() {
         unlock.hidden = false;
         leadCard.hidden = true;
         if (leadStatus) leadStatus.hidden = true;
+        showRemaining(payload.remaining, true);
+        if (payload.remaining != null) setStatus(remainingCopy(payload.remaining));
       } catch (err) {
         if (leadStatus) {
           leadStatus.hidden = false;

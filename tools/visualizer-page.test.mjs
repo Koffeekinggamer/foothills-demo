@@ -61,6 +61,8 @@ test('source pages link See It in My Space from home, nav, and dining table prod
   assert.match(page, /role="dialog"/);
   assert.match(page, /aria-modal="true"/);
   assert.match(page, /Generate room preview/);
+  assert.match(page, /Fill out the information below to receive your hi-res image and 5 more previews/);
+  assert.match(page, /data-viz-remaining/);
   assert.equal(page.includes('viz-step__kicker'), false);
   assert.match(page, /35 to 40 seconds/);
   assert.match(page, /viz-progress-nav__bar/);

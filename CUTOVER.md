@@ -77,7 +77,7 @@ Set these on the Cloudflare Pages project (runtime env, not `PUBLIC_` build vars
 | `XAI_IMAGE_MODEL` | No | Defaults to `grok-imagine-image-2.0`. |
 | `XAI_API_BASE` | No | Defaults to `https://api.x.ai`. |
 | `VISUALIZER_PROVIDER` | No | `openai` or `xai`. Defaults to OpenAI when `OPENAI_API_KEY` is set. |
-| `VISUALIZER_KV` | No | Optional KV binding. Caps each IP at 5 renders per UTC day. When unbound, the cap is skipped. |
+| `VISUALIZER_KV` | Yes, for the preview gate | KV binding for the See It in My Space render gate. Each IP gets 1 free preview per UTC day. A successful lead unlocks 5 more, 6 total. When unbound, renders fail closed. |
 
 `PUBLIC_TURNSTILE_SITE_KEY` is a build variable. Set it on production and preview. Create the widget in Managed mode. Each lead form (contact, product inquiry, footer signup, reviews, and the room visualizer) renders that widget only when the sitekey is present at build time. A build without it leaves the forms as they are and does not show an empty widget.
 
