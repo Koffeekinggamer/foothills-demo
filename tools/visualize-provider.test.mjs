@@ -227,9 +227,9 @@ test('the xAI payload puts the room in IMAGE_0 and the table in IMAGE_1', () => 
   assert.match(payload.prompt, /dining table from <IMAGE_1>/);
 });
 
-test('OpenAI is the default when OPENAI_API_KEY is set, and xAI is the fallback', () => {
+test('OpenAI is the default unless VISUALIZER_PROVIDER is explicitly xai', () => {
   assert.equal(resolveProvider({ OPENAI_API_KEY: 'oa', XAI_API_KEY: 'xai' }), 'openai');
-  assert.equal(resolveProvider({ XAI_API_KEY: 'xai' }), 'xai');
+  assert.equal(resolveProvider({ XAI_API_KEY: 'xai' }), 'openai');
   assert.equal(resolveProvider({ OPENAI_API_KEY: 'oa', VISUALIZER_PROVIDER: 'xai', XAI_API_KEY: 'xai' }), 'xai');
   assert.equal(resolveProvider({ XAI_API_KEY: 'xai', VISUALIZER_PROVIDER: 'openai', OPENAI_API_KEY: 'oa' }), 'openai');
   assert.equal(resolveProvider({}), 'openai');
@@ -456,9 +456,20 @@ test('input_fidelity is omitted when the OpenAI model is not gpt-image-1', async
   assert.equal(form.get('input_fidelity'), null);
 });
 
-test('xAI remains available when OPENAI_API_KEY is unset', async () => {
+test('xAI is used only when VISUALIZER_PROVIDER is explicitly xai', async () => {
   let posted = null;
-  const result = await editRoomImage({ XAI_API_KEY: 'test-xai' }, {
+  const blocked = await editRoomImage({ XAI_API_KEY: 'test-xai' }, {
+    roomDataUrl: ROOM,
+    tableDataUrl: TABLE,
+    finishLabel: "Keep table's shown wood & stain",
+    fetchImpl: async () => {
+      throw new Error('xAI should not be called');
+    },
+  });
+  assert.equal(blocked.ok, false);
+  assert.equal(blocked.status, 503);
+
+  const result = await editRoomImage({ XAI_API_KEY: 'test-xai', VISUALIZER_PROVIDER: 'xai' }, {
     roomDataUrl: ROOM,
     tableDataUrl: TABLE,
     finishLabel: "Keep table's shown wood & stain",

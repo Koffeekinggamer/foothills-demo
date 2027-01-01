@@ -164,6 +164,7 @@ export function bootTeamVisualizer() {
       }
     } catch { /* try HEIC converter next */ }
     if (shouldLoadHeicConverter({ type: file.type, name: file.name, nativeDecoded: false })) {
+      // heic2any@0.0.4 is unmaintained; load it only after a HEIC file fails native decode.
       const mod = await import('heic2any');
       const convert = mod.default || mod;
       const converted = await convert({ blob: file, toType: 'image/jpeg', quality: TEAM_JPEG_QUALITY });

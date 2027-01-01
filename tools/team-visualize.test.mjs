@@ -48,33 +48,53 @@ function memoryKv() {
   };
 }
 
-function memoryLedger({ spentUsd = 0, failReserve = false } = {}) {
+function memoryLedger({ spentUsd = 0, failReserve = false, dailyCount = 0 } = {}) {
   const reservations = new Map();
   let spent = spentUsd;
+  let daily = dailyCount;
   let seq = 0;
+  let chain = Promise.resolve();
+  const lock = (fn) => {
+    const run = chain.then(fn, fn);
+    chain = run.then(() => {}, () => {});
+    return run;
+  };
   return {
     reservations,
     get spentUsd() { return spent; },
-    async reserve({ estimatedCostUsd }) {
-      if (failReserve) return { ok: false, code: 'unavailable' };
-      const cost = Number(estimatedCostUsd) || 0;
-      if (spent + cost > 480) {
-        return { ok: false, code: 'budget', spentUsd: spent, budgetUsd: 500, stopAtUsd: 480 };
-      }
-      const reservationId = `r${++seq}`;
-      reservations.set(reservationId, cost);
-      spent += cost;
-      return { ok: true, reservationId, spentUsd: spent, budgetUsd: 500, stopAtUsd: 480 };
+    get dailyCount() { return daily; },
+    reserve(payload) {
+      return lock(async () => {
+        if (failReserve) return { ok: false, code: 'unavailable' };
+        const dailyReq = payload?.daily;
+        if (dailyReq && daily >= Number(dailyReq.limit || 60)) {
+          return { ok: false, code: 'daily_limit', dailyCount: daily, dailyLimit: dailyReq.limit };
+        }
+        const cost = Number(payload?.estimatedCostUsd) || 0;
+        if (spent + cost > 480) {
+          return { ok: false, code: 'budget', spentUsd: spent, budgetUsd: 500, stopAtUsd: 480 };
+        }
+        const reservationId = `r${++seq}`;
+        reservations.set(reservationId, { cost, daily: !!dailyReq });
+        spent += cost;
+        if (dailyReq) daily += 1;
+        return { ok: true, reservationId, spentUsd: spent, budgetUsd: 500, stopAtUsd: 480, dailyCount: daily };
+      });
     },
-    async commit({ reservationId }) {
-      reservations.delete(reservationId);
-      return { ok: true, spentUsd: spent, budgetUsd: 500, stopAtUsd: 480 };
+    commit({ reservationId }) {
+      return lock(async () => {
+        reservations.delete(reservationId);
+        return { ok: true, spentUsd: spent, budgetUsd: 500, stopAtUsd: 480 };
+      });
     },
-    async release({ reservationId }) {
-      const cost = reservations.get(reservationId) || 0;
-      reservations.delete(reservationId);
-      spent = Math.max(0, spent - cost);
-      return { ok: true, spentUsd: spent };
+    release({ reservationId }) {
+      return lock(async () => {
+        const held = reservations.get(reservationId);
+        reservations.delete(reservationId);
+        spent = Math.max(0, spent - (held?.cost || 0));
+        if (held?.daily) daily = Math.max(0, daily - 1);
+        return { ok: true, spentUsd: spent, dailyCount: daily };
+      });
     },
     async status() {
       return { ok: true, spentUsd: spent, budgetUsd: 500, stopAtUsd: 480, monthKey: '2027-01' };
@@ -104,9 +124,11 @@ function baseEnv(extra = {}) {
   };
 }
 
-async function postTeam(fields, env, { jwt = staffJwt(), headers = {}, path = '/api/team/visualize' } = {}) {
-  const calls = [];
-  const original = globalThis.fetch;
+let fetchDepth = 0;
+const originalFetch = globalThis.fetch;
+
+function installTeamFetch(calls) {
+  fetchDepth += 1;
   globalThis.fetch = async (target, init) => {
     const href = String(target);
     calls.push(href);
@@ -130,6 +152,16 @@ async function postTeam(fields, env, { jwt = staffJwt(), headers = {}, path = '/
     }
     throw new Error(`unexpected fetch ${href}`);
   };
+}
+
+function restoreTeamFetch() {
+  fetchDepth = Math.max(0, fetchDepth - 1);
+  if (fetchDepth === 0) globalThis.fetch = originalFetch;
+}
+
+async function postTeam(fields, env, { jwt = staffJwt(), headers = {}, path = '/api/team/visualize', omitOrigin = false, rawBody, streamBody = false } = {}) {
+  const calls = [];
+  installTeamFetch(calls);
   try {
     const requestHeaders = {
       accept: 'application/json',
@@ -137,18 +169,34 @@ async function postTeam(fields, env, { jwt = staffJwt(), headers = {}, path = '/
       origin: 'https://foothillsamishfurniture.com',
       ...headers,
     };
+    if (omitOrigin) delete requestHeaders.origin;
     if (jwt) requestHeaders['Cf-Access-Jwt-Assertion'] = jwt;
-    const request = new Request(`https://foothillsamishfurniture.com${path}`, {
+    const payloadBody = path.endsWith('/spend')
+      ? undefined
+      : (rawBody ?? JSON.stringify(fields));
+    const requestInit = {
       method: path.endsWith('/spend') ? 'GET' : 'POST',
       headers: requestHeaders,
-      body: path.endsWith('/spend') ? undefined : JSON.stringify(fields),
-    });
+    };
+    if (payloadBody !== undefined && streamBody) {
+      const bytes = new TextEncoder().encode(payloadBody);
+      requestInit.body = new ReadableStream({
+        start(controller) {
+          controller.enqueue(bytes);
+          controller.close();
+        },
+      });
+      requestInit.duplex = 'half';
+    } else if (payloadBody !== undefined) {
+      requestInit.body = payloadBody;
+    }
+    const request = new Request(`https://foothillsamishfurniture.com${path}`, requestInit);
     const handler = path.endsWith('/spend') ? handleTeamSpend : handleTeamVisualize;
     const response = await handler({ request, env });
     const payload = await response.json();
     return { status: response.status, payload, calls };
   } finally {
-    globalThis.fetch = original;
+    restoreTeamFetch();
   }
 }
 
@@ -236,6 +284,54 @@ test('spend status fails closed in production when the ledger binding is missing
   assert.equal(status, 503);
   assert.equal(payload.ok, false);
   assert.match(payload.error, /team renders paused/i);
+});
+
+test('unset, empty, and unknown site modes fail closed without a ledger', async () => {
+  for (const mode of [undefined, '', 'demo']) {
+    const env = baseEnv({
+      PUBLIC_SITE_MODE: mode,
+      VISUALIZER_LIMITS: undefined,
+      VISUALIZER_TESTER_SECRET: 'preview-secret',
+    });
+    if (mode === undefined) delete env.PUBLIC_SITE_MODE;
+    const { status, payload, calls } = await postTeam(body(), env, {
+      headers: { 'X-Visualizer-Tester-Secret': 'preview-secret' },
+    });
+    assert.equal(status, 503, `mode ${JSON.stringify(mode)}`);
+    assert.match(payload.error, /team renders paused/i);
+    assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
+  }
+});
+
+test('unset site mode still requires the tester secret before a paid call', async () => {
+  const env = baseEnv({ VISUALIZER_TESTER_SECRET: 'preview-secret' });
+  delete env.PUBLIC_SITE_MODE;
+  const blocked = await postTeam(body(), env);
+  assert.equal(blocked.status, 403);
+  assert.equal(blocked.calls.includes('https://api.openai.com/v1/images/edits'), false);
+});
+
+test('five parallel team renders at 59 of 60 allow exactly one success', async () => {
+  const env = baseEnv({ VISUALIZER_LIMITS: memoryLedger({ dailyCount: 59 }) });
+  const results = await Promise.all(Array.from({ length: 5 }, () => postTeam(body(), env)));
+  const passed = results.filter((row) => row.status === 200);
+  const blocked = results.filter((row) => row.status === 429);
+  assert.equal(passed.length, 1);
+  assert.equal(blocked.length, 4);
+  assert.equal(results.filter((row) => row.calls.includes('https://api.openai.com/v1/images/edits')).length, 1);
+});
+
+test('a streamed team body without Content-Length is rejected past the size cap', async () => {
+  const huge = JSON.stringify(body({ pad: 'x'.repeat(6 * 1024 * 1024) }));
+  const { status, calls } = await postTeam(body(), baseEnv(), { rawBody: huge, streamBody: true });
+  assert.equal(status, 413);
+  assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
+});
+
+test('a team POST without an Origin header is rejected', async () => {
+  const { status, calls } = await postTeam(body(), baseEnv(), { omitOrigin: true });
+  assert.equal(status, 403);
+  assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
 });
 
 test('spend status reports month-to-date spend against the $500 budget', async () => {

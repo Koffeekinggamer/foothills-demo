@@ -5,6 +5,11 @@ import { connectingIp } from './visualize-ip.js';
 import { requireJsonOrigin } from './visualize-request.js';
 
 export const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+export const MAX_JSON_BYTES = 6 * 1024 * 1024;
+export const TEAM_ORIGIN_ALLOWLIST = [
+  'https://foothillsamishfurniture.com',
+  'https://www.foothillsamishfurniture.com',
+];
 export const MAX_NOTE = 240;
 export const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
@@ -46,6 +51,53 @@ export function json(data, status, extraHeaders) {
 
 export function sameOrigin(request, env) {
   return requireJsonOrigin(request, env).ok;
+}
+
+export function teamOriginAllowed(request) {
+  const origin = String(request.headers.get('origin') || '').trim();
+  if (!origin) return false;
+  const allowed = new Set(TEAM_ORIGIN_ALLOWLIST);
+  try { allowed.add(new URL(request.url).origin); } catch { /* ignore bad request URL */ }
+  return allowed.has(origin);
+}
+
+export async function readJsonBody(request, maxBytes = MAX_JSON_BYTES) {
+  const declared = Number(request.headers.get('content-length') || 0);
+  if (declared > maxBytes) {
+    return { error: 'That photo is too large. Please choose an image under 4 MB.', status: 413 };
+  }
+  const reader = request.body?.getReader?.();
+  if (!reader) return { error: 'We could not read that request.', status: 400 };
+  const chunks = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const chunk = value instanceof Uint8Array ? value : new Uint8Array(value);
+      size += chunk.byteLength;
+      if (size > maxBytes) {
+        try { await reader.cancel(); } catch { /* already over the cap */ }
+        return { error: 'That photo is too large. Please choose an image under 4 MB.', status: 413 };
+      }
+      chunks.push(chunk);
+    }
+  } catch {
+    return { error: 'We could not read that request.', status: 400 };
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    const body = JSON.parse(new TextDecoder().decode(bytes));
+    if (!body || typeof body !== 'object') return { error: 'We could not read that request.', status: 400 };
+    return { body };
+  } catch {
+    return { error: 'We could not read that request.', status: 400 };
+  }
 }
 
 export function clientIp(request) {

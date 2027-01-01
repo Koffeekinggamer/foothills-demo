@@ -18,8 +18,8 @@ import {
   json,
   parseHandle,
   parseImage,
-  parseNote,
-  sameOrigin,
+  readJsonBody,
+  teamOriginAllowed,
 } from '../../_lib/visualize-validate.js';
 import {
   NATURAL_STAIN_ID,
@@ -41,15 +41,7 @@ const DISABLED_ERROR = 'Team renders paused. The visualizer is turned off.';
 const PREVIEW_ERROR = 'Preview deployments do not make paid renders unless a tester secret is present.';
 
 async function readJson(request) {
-  const length = Number(request.headers.get('content-length') || 0);
-  if (length > 6 * 1024 * 1024) return { error: 'That photo is too large. Please choose an image under 4 MB.', status: 413 };
-  try {
-    const body = await request.json();
-    if (!body || typeof body !== 'object') return { error: 'We could not read that request.', status: 400 };
-    return { body };
-  } catch {
-    return { error: 'We could not read that request.', status: 400 };
-  }
+  return readJsonBody(request);
 }
 
 async function fetchSiteImage(request, env, path, allowedPrefix) {
@@ -74,33 +66,16 @@ async function fetchSiteImage(request, env, path, allowedPrefix) {
   }
 }
 
-async function dailyLimit(env, email) {
-  const kv = env?.VISUALIZER_KV;
-  if (!kv || typeof kv.get !== 'function' || typeof kv.put !== 'function') {
-    if (String(env?.PUBLIC_SITE_MODE || '').trim().toLowerCase() === 'production') return { ok: false, paused: true };
-    return { ok: true, skipped: true };
-  }
-  const key = `team:day:${email}:${nyDayKey()}`;
-  const current = Number(await kv.get(key) || 0);
-  if (current >= DAILY_LIMIT) return { ok: false };
-  return { ok: true, kv, key, current };
-}
-
-async function recordDailyRender(limited) {
-  if (!limited?.kv || !limited.key) return;
-  await limited.kv.put(limited.key, String((limited.current || 0) + 1), { expirationTtl: 60 * 60 * 48 });
-}
-
 export async function handleTeamVisualize(context) {
   const { request, env } = context;
   if (request.method !== 'POST') return json({ ok: false, error: 'Method not allowed' }, 405);
 
   const access = await verifyTeamAccess(request, env);
   if (!access.ok) return json({ ok: false, error: access.error }, 401);
-  if (!sameOrigin(request)) return json({ ok: false, error: 'Bad origin' }, 403);
+  if (!teamOriginAllowed(request)) return json({ ok: false, error: 'Bad origin' }, 403);
 
   if (visualizerDisabled(env)) return json({ ok: false, error: DISABLED_ERROR, code: 'disabled' }, 503);
-  if (!testerSecretAllowed(request, env)) return json({ ok: false, error: PREVIEW_ERROR, code: 'preview_paid_blocked' }, 403);
+  if (!(await testerSecretAllowed(request, env))) return json({ ok: false, error: PREVIEW_ERROR, code: 'preview_paid_blocked' }, 403);
 
   const incoming = await readJson(request);
   if (incoming.error) return json({ ok: false, error: incoming.error }, incoming.status);
@@ -122,18 +97,16 @@ export async function handleTeamVisualize(context) {
     return json({ ok: false, error: STAIN_ERROR }, 400);
   }
 
-  const noted = parseNote(body.note);
-  if (noted.error) return json({ ok: false, error: noted.error }, 400);
-
   const room = parseImage(body.image || body.roomImage || body.room_image, body.imageType || body.mime);
   if (room.error) return json({ ok: false, error: room.error }, 400);
 
-  const limited = await dailyLimit(env, access.email);
-  if (limited.paused) return json({ ok: false, error: TEAM_PAUSED, code: 'paused' }, 503);
-  if (!limited.ok) return json({ ok: false, error: DAILY_ERROR, code: 'daily_limit' }, 429);
-
-  const hold = await reserveRender(env, { source: 'team', actor: access.email });
+  const hold = await reserveRender(env, {
+    source: 'team',
+    actor: access.email,
+    daily: { key: access.email, dayKey: nyDayKey(), limit: DAILY_LIMIT },
+  });
   if (!hold.ok) {
+    if (hold.dailyLimit) return json({ ok: false, error: DAILY_ERROR, code: 'daily_limit' }, 429);
     if (hold.budget) return json({ ok: false, error: BUDGET_ERROR, code: 'budget' }, 429);
     return json({ ok: false, error: TEAM_PAUSED, code: 'paused' }, 503);
   }
@@ -166,7 +139,7 @@ export async function handleTeamVisualize(context) {
     stainLabel: stain ? stainRenderLabel(finish, stain.id) : '',
     stainPrompt: stain && stain.id !== NATURAL_STAIN_ID ? stainPromptFor(finishId, stain.id) : '',
     stainType: stain ? stain.type : '',
-    note: noted.note,
+    note: '',
     tableTitle: table.title,
     tableHandle: handle,
   });
@@ -175,7 +148,6 @@ export async function handleTeamVisualize(context) {
     return json({ ok: false, error: rendered.error, code: rendered.code }, rendered.status);
   }
   await commitRender(hold);
-  await recordDailyRender(limited);
 
   return json({
     ok: true,

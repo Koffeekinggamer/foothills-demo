@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, sign } from 'node:crypto';
 import test from 'node:test';
-import { verifyTeamAccess } from '../functions/_lib/team-access.js';
+import { resetTeamJwksCache, verifyTeamAccess } from '../functions/_lib/team-access.js';
 
 const TEAM_DOMAIN = 'https://foothills.cloudflareaccess.com';
 const AUD = 'team-visualizer-aud';
@@ -131,6 +131,51 @@ test('missing Access env vars fail closed', async () => {
     assert.equal(missingBoth.ok, false);
     assert.equal(missingBoth.status, 401);
   });
+});
+
+test('a token with no iat is rejected', async () => {
+  await withJwks(async () => {
+    const payload = claims();
+    delete payload.iat;
+    const result = await verifyTeamAccess(requestWith(signJwt(payload)), env());
+    assert.equal(result.ok, false);
+    assert.equal(result.status, 401);
+  });
+});
+
+test('a token with iat more than 60 seconds in the future is rejected', async () => {
+  await withJwks(async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const result = await verifyTeamAccess(requestWith(signJwt(claims({ iat: now + 120 }))), env());
+    assert.equal(result.ok, false);
+    assert.equal(result.status, 401);
+  });
+});
+
+test('JWKS is reused from cache on a second valid token', async () => {
+  resetTeamJwksCache();
+  let fetches = 0;
+  const original = globalThis.fetch;
+  globalThis.fetch = async (target) => {
+    const href = String(target);
+    if (href === `${TEAM_DOMAIN}/cdn-cgi/access/certs`) {
+      fetches += 1;
+      return new Response(JSON.stringify({ keys: [jwk] }), {
+        status: 200,
+        headers: { 'content-type': 'application/json', 'cache-control': 'max-age=600' },
+      });
+    }
+    throw new Error(`unexpected fetch ${href}`);
+  };
+  try {
+    const first = await verifyTeamAccess(requestWith(signJwt(claims())), env());
+    const second = await verifyTeamAccess(requestWith(signJwt(claims({ sub: 'staff-2' }))), env());
+    assert.equal(first.ok, true);
+    assert.equal(second.ok, true);
+    assert.equal(fetches, 1);
+  } finally {
+    globalThis.fetch = original;
+  }
 });
 
 test('a missing Access JWT is rejected', async () => {

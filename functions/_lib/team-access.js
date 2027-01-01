@@ -3,6 +3,12 @@
 export const STAFF_EMAIL_DOMAINS = ['foothillsamishfurniture.com', 'millerbilt.com'];
 
 const UNAUTH = { ok: false, status: 401, error: 'Staff sign-in is required.' };
+const JWKS_TTL_MS = 10 * 60 * 1000;
+const jwksCache = new Map();
+
+export function resetTeamJwksCache() {
+  jwksCache.clear();
+}
 
 function teamIssuer(domain) {
   const raw = String(domain || '').trim().replace(/\/+$/, '');
@@ -48,13 +54,36 @@ async function importJwk(jwk) {
   );
 }
 
+function cacheTtlMs(header) {
+  const match = /(?:^|,)\s*max-age=(\d+)/i.exec(String(header || ''));
+  if (!match) return JWKS_TTL_MS;
+  const seconds = Number(match[1]);
+  if (!Number.isFinite(seconds) || seconds <= 0) return JWKS_TTL_MS;
+  return Math.min(seconds * 1000, JWKS_TTL_MS);
+}
+
 async function fetchJwks(issuer, fetchImpl) {
   const res = await fetchImpl(`${issuer}/cdn-cgi/access/certs`, {
     headers: { Accept: 'application/json' },
   });
-  if (!res.ok) return [];
+  if (!res.ok) throw new Error('jwks');
   const body = await res.json();
-  return Array.isArray(body?.keys) ? body.keys : [];
+  const keys = Array.isArray(body?.keys) ? body.keys : [];
+  jwksCache.set(issuer, {
+    keys,
+    expiresAt: Date.now() + cacheTtlMs(res.headers.get('cache-control')),
+  });
+  return keys;
+}
+
+async function loadJwks(issuer, fetchImpl, { force = false } = {}) {
+  const hit = jwksCache.get(issuer);
+  if (!force && hit && hit.expiresAt > Date.now()) return hit.keys;
+  return fetchJwks(issuer, fetchImpl);
+}
+
+function keysForKid(keys, kid) {
+  return kid ? keys.filter((key) => String(key.kid || '') === kid) : keys;
 }
 
 export async function verifyTeamAccess(request, env, { fetchImpl = fetch, now = Date.now() } = {}) {
@@ -77,14 +106,17 @@ export async function verifyTeamAccess(request, env, { fetchImpl = fetch, now = 
   }
   if (String(header?.alg || '') !== 'RS256') return UNAUTH;
 
+  const kid = String(header?.kid || '');
   let keys;
   try {
-    keys = await fetchJwks(issuer, fetchImpl);
+    keys = await loadJwks(issuer, fetchImpl);
+    if (kid && !keysForKid(keys, kid).length) {
+      keys = await loadJwks(issuer, fetchImpl, { force: true });
+    }
   } catch {
     return UNAUTH;
   }
-  const kid = String(header?.kid || '');
-  const candidates = kid ? keys.filter((key) => String(key.kid || '') === kid) : keys;
+  const candidates = keysForKid(keys, kid);
   if (!candidates.length) return UNAUTH;
 
   const signed = new TextEncoder().encode(`${parts[0]}.${parts[1]}`);
@@ -103,6 +135,7 @@ export async function verifyTeamAccess(request, env, { fetchImpl = fetch, now = 
 
   const nowSec = Math.floor(Number(now) / 1000);
   if (!Number.isFinite(payload?.exp) || payload.exp <= nowSec) return UNAUTH;
+  if (!Number.isFinite(payload?.iat) || payload.iat > nowSec + 60) return UNAUTH;
   if (payload.nbf != null && Number(payload.nbf) > nowSec + 60) return UNAUTH;
   if (String(payload.iss || '') !== issuer) return UNAUTH;
   if (!audienceMatches(payload.aud, audience)) return UNAUTH;

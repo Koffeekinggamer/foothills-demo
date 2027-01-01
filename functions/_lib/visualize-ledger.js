@@ -5,8 +5,16 @@
  *  Durable Object namespace: idFromName('visualizer-spend') plus fetch POST
  *  /reserve /commit /release /status with JSON bodies.
  *
+ *  Team reserve may include daily: { key, dayKey, limit }. The Durable Object
+ *  must increment that America/New_York day counter atomically with the spend
+ *  hold, return { ok:false, code:'daily_limit' } when the cap is reached, and
+ *  decrement the same counter on release.
+ *
  *  Calendar month is America/New_York. Budget $500. Stop new calls at $480.
+ *  Limits are enforced unless PUBLIC_SITE_MODE is exactly "development".
  */
+
+import { limitsRelaxed } from './visualize-guard.js';
 
 export const LEDGER_BUDGET_USD = 500;
 export const LEDGER_STOP_USD = 480;
@@ -14,6 +22,7 @@ export const DEFAULT_RENDER_COST_USD = 0.2;
 export const TEAM_PAUSED = 'Team renders paused. The monthly visualizer budget is unavailable.';
 export const PUBLIC_PAUSED = 'Room previews are paused. Please call (864) 457-2400.';
 export const BUDGET_ERROR = 'Visualizer renders are paused for the rest of this month.';
+export const DAILY_LIMIT_CODE = 'daily_limit';
 
 export function renderCostUsd(env) {
   const raw = Number(env?.VISUALIZER_RENDER_COST_USD);
@@ -44,8 +53,8 @@ export function nyDayKey(now = new Date()) {
   return `${year}-${month}-${day}`;
 }
 
-function isProduction(env) {
-  return String(env?.PUBLIC_SITE_MODE || '').trim().toLowerCase() === 'production';
+function limitsRequired(env) {
+  return !limitsRelaxed(env);
 }
 
 async function rpc(stub, path, payload) {
@@ -80,7 +89,7 @@ export function ledgerFromEnv(env) {
 export async function readLedgerStatus(env) {
   const ledger = ledgerFromEnv(env);
   if (!ledger || typeof ledger.status !== 'function') {
-    if (isProduction(env)) return { ok: false, paused: true };
+    if (limitsRequired(env)) return { ok: false, paused: true };
     return { ok: true, spentUsd: 0, budgetUsd: LEDGER_BUDGET_USD, stopAtUsd: LEDGER_STOP_USD, monthKey: nyMonthKey(), skipped: true };
   }
   try {
@@ -98,29 +107,35 @@ export async function readLedgerStatus(env) {
   }
 }
 
-export async function reserveRender(env, { source, actor } = {}) {
+export async function reserveRender(env, { source, actor, daily } = {}) {
   const ledger = ledgerFromEnv(env);
   if (!ledger) {
-    if (isProduction(env)) return { ok: false, paused: true, ledger: null };
+    if (limitsRequired(env)) return { ok: false, paused: true, ledger: null };
     return { ok: true, skipped: true, ledger: null, reservationId: '' };
   }
   try {
-    const reserved = await ledger.reserve({
+    const payload = {
       estimatedCostUsd: renderCostUsd(env),
       source: source || 'team',
       actor: actor || '',
       monthKey: nyMonthKey(),
-    });
+    };
+    if (daily) payload.daily = daily;
+    const reserved = await ledger.reserve(payload);
     if (!reserved || reserved.ok === false) {
       return {
         ok: false,
-        paused: reserved?.code !== 'budget',
+        paused: reserved?.code !== 'budget' && reserved?.code !== DAILY_LIMIT_CODE,
         budget: reserved?.code === 'budget',
+        dailyLimit: reserved?.code === DAILY_LIMIT_CODE,
         ledger,
         spentUsd: reserved?.spentUsd,
       };
     }
-    return { ok: true, ledger, reservationId: reserved.reservationId, spentUsd: reserved.spentUsd };
+    if (daily && reserved.dailyCount == null && limitsRequired(env)) {
+      return { ok: false, paused: true, ledger };
+    }
+    return { ok: true, ledger, reservationId: reserved.reservationId, spentUsd: reserved.spentUsd, dailyCount: reserved.dailyCount };
   } catch {
     return { ok: false, paused: true, ledger };
   }

@@ -81,6 +81,14 @@ test('the team picker uses the same dining tables as the public visualizer', () 
   assert.match(page, /visualizerTableHandles/);
 });
 
+test('team pages and APIs are private, uncached, and noindex', () => {
+  const headers = read('public/_headers');
+  assert.match(headers, /\/team\/\*/);
+  assert.match(headers, /Cache-Control: private, no-store/);
+  assert.match(headers, /X-Robots-Tag: noindex, nofollow/);
+  assert.match(headers, /\/api\/team\/\*/);
+});
+
 test('Pages Functions include the team APIs and the built team page stays noindex', { skip: !existsSync(join(root, 'dist/team/visualizer.html')) && 'run npm run build first' }, () => {
   const html = read('dist/team/visualizer.html');
   assert.match(html, /noindex,nofollow/);
