@@ -12,7 +12,7 @@ Do not deploy this Worker or change Pages bindings from an agent session. The ow
 
 The Durable Object name is `visualizer-spend` (`idFromName('visualizer-spend')`). The shared contract is `POST /reserve`, `/commit`, `/release`, and `/status`, matching the team app. Public site caps, classifier cache, circuit breaker, and preview reset stay on extra operations in the same object.
 
-Team daily counters use the Durable Object America/New_York day. A client `daily.dayKey` is ignored if sent and is not required. PR #64 should stop sending `dayKey`.
+Team daily counters use the Durable Object America/New_York day. A client `daily.dayKey` is ignored if sent and is not required. PR #64 should stop sending `dayKey`. Team renders are capped at 60 per staff key per Eastern day. The Durable Object uses `min(daily.limit, 60)` when a limit is sent, and 60 when it is omitted. A reserve with a `daily` object and no `source` or `clientId` is treated as `team-app`.
 
 While the quota circuit is tripped, both public and team reserves return `{ ok: false, code: "quota_paused", reason }`.
 

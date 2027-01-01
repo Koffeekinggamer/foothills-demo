@@ -13,6 +13,7 @@ export const CIRCUIT_TTL_MS = 15 * 60 * 1000;
 export const RESERVATION_TTL_MS = 3 * 60 * 1000;
 export const CLASSIFY_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 export const UNLOCK_EMAIL_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+export const TEAM_DAILY_LIMIT = 60;
 
 export const CLIENT_CAPS = {
   'public-site': {
@@ -85,6 +86,29 @@ function clientIdForSource(source) {
 
 function teamDailyKey(key, dayKey) {
   return `${String(key || '')}:${String(dayKey || '')}`;
+}
+
+function teamDailyLimit(daily) {
+  if (!daily || daily.limit == null || daily.limit === '') return TEAM_DAILY_LIMIT;
+  const requested = Number(daily.limit);
+  if (!Number.isFinite(requested)) return TEAM_DAILY_LIMIT;
+  return Math.min(TEAM_DAILY_LIMIT, Math.max(0, requested));
+}
+
+function resolveReserveClient(input, daily) {
+  const explicitClient = String(input?.clientId || '').trim();
+  const explicitSource = String(input?.source || '').trim();
+  if (explicitClient) {
+    return {
+      clientId: explicitClient,
+      source: explicitSource || (explicitClient === 'team-app' ? 'team' : 'public'),
+    };
+  }
+  if (explicitSource) {
+    return { clientId: clientIdForSource(explicitSource), source: explicitSource };
+  }
+  if (daily) return { clientId: 'team-app', source: 'team' };
+  return { clientId: 'public-site', source: 'public' };
 }
 
 export function etParts(now = Date.now()) {
@@ -365,8 +389,8 @@ export function reserve(state, input, now = Date.now()) {
   expireReservations(state, now);
   expireCache(state, now);
 
-  const source = String(input?.source || (input?.clientId === 'team-app' ? 'team' : 'public'));
-  const clientId = String(input?.clientId || clientIdForSource(source));
+  const daily = input?.daily && typeof input.daily === 'object' ? input.daily : null;
+  const { clientId } = resolveReserveClient(input, daily);
   const caps = capsFor(clientId);
   if (!caps) return deny('unknown_client', 'Unknown visualizer client.', { status: 400 });
   if (state.circuitUntil > now) {
@@ -389,7 +413,6 @@ export function reserve(state, input, now = Date.now()) {
     : (input?.costMicros != null ? Math.max(0, Math.round(Number(input.costMicros) || 0)) : usdToMicros(estimated));
   const unlocked = !!input?.unlocked;
   const emailKey = String(input?.emailKey || '');
-  const daily = input?.daily && typeof input.daily === 'object' ? input.daily : null;
   const client = clientState(state, clientId, now);
   const visitor = networkKey ? visitorState(client, networkKey, now) : null;
   const prefix = prefixState(client, prefixKey, now);
@@ -408,10 +431,10 @@ export function reserve(state, input, now = Date.now()) {
 
   let dailyCount;
   let dailyKey = '';
-  if (daily) {
-    const dailyLimit = Math.max(0, Number(daily.limit) || 0);
+  if (daily || (clientId === 'team-app' && kind === 'render')) {
+    const dailyLimit = teamDailyLimit(daily);
     // Client daily.dayKey is ignored. The Durable Object America/New_York day is the source of truth.
-    dailyKey = teamDailyKey(daily.key || networkKey, dayKey);
+    dailyKey = teamDailyKey(daily?.key || networkKey, dayKey);
     dailyCount = state.teamDaily[dailyKey] || 0;
     if (dailyCount >= dailyLimit) {
       return deny('daily_limit', 'This staff account has reached today\'s render limit.', {
@@ -561,7 +584,7 @@ export function reserve(state, input, now = Date.now()) {
     alerts: maybeAlert(state, clientId),
     queuedFinish: visitor?.queuedFinish || '',
   };
-  if (daily) result.dailyCount = dailyCount;
+  if (dailyKey) result.dailyCount = dailyCount;
   return result;
 }
 
@@ -570,7 +593,11 @@ export function commit(state, reservationId, now = Date.now()) {
   expireReservations(state, now);
   const row = state.reservations[String(reservationId || '')];
   if (!row) return { ok: false, code: 'missing_reservation', status: 409 };
-  if (row.status === 'committed') return { ok: true, already: true };
+  if (row.status === 'committed') {
+    const already = { ok: true, already: true, spentUsd: ledgerSpentUsd(state) };
+    if (row.dailyKey) already.dailyCount = state.teamDaily[row.dailyKey] || 0;
+    return already;
+  }
   if (row.status !== 'reserved') return { ok: false, code: 'not_reserved', status: 409 };
   const client = clientState(state, row.clientId, now);
   const visitor = row.networkKey ? visitorState(client, row.networkKey, now) : null;
@@ -603,7 +630,11 @@ export function release(state, reservationId, now = Date.now()) {
   rollWindows(state, now);
   const row = state.reservations[String(reservationId || '')];
   if (!row) return { ok: true, missing: true, spentUsd: ledgerSpentUsd(state) };
-  if (row.status !== 'reserved') return { ok: true, already: row.status, spentUsd: ledgerSpentUsd(state) };
+  if (row.status !== 'reserved') {
+    const already = { ok: true, already: row.status, spentUsd: ledgerSpentUsd(state) };
+    if (row.dailyKey) already.dailyCount = state.teamDaily[row.dailyKey] || 0;
+    return already;
+  }
   const dailyKey = row.dailyKey || '';
   releaseReservation(state, row, now);
   const result = { ok: true, spentUsd: ledgerSpentUsd(state) };

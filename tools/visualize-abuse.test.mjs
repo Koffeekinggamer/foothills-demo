@@ -34,7 +34,7 @@ function chatOk() {
   }), { status: 200, headers: { 'content-type': 'application/json' } });
 }
 
-async function withMocks(fn, { openaiTimeout = false, openaiStatus, classify = true } = {}) {
+async function withMocks(fn, { openaiTimeout = false, openaiStatus, openaiInvalid = false, classify = true } = {}) {
   const calls = [];
   const original = globalThis.fetch;
   globalThis.fetch = async (target, init) => {
@@ -69,6 +69,12 @@ async function withMocks(fn, { openaiTimeout = false, openaiStatus, classify = t
       if (openaiStatus) {
         return new Response(JSON.stringify({ error: { code: 'insufficient_quota', message: 'quota' } }), {
           status: openaiStatus,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      if (openaiInvalid) {
+        return new Response(JSON.stringify({ data: [{}] }), {
+          status: 200,
           headers: { 'content-type': 'application/json' },
         });
       }
@@ -207,6 +213,35 @@ test('timeouts stay counted', async () => {
     assert.equal(retry.status, 429);
     assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
   });
+});
+
+test('a timeout commits the reservation as spent', async () => {
+  const limits = memoryLimits();
+  const env = visualizerEnv({ VISUALIZER_LIMITS: limits });
+  await withMocks(async () => {
+    const timed = await post(handleVisualize, '/api/visualize', renderBody(), env, { ip: '198.51.100.41' });
+    assert.equal(timed.status, 504);
+  }, { openaiTimeout: true });
+  const render = Object.values(limits.state.reservations).find((row) => row.kind === 'render');
+  assert.equal(render.status, 'committed');
+  assert.equal(render.costMicros, 200_000);
+  assert.equal(limits.state.monthReservedMicros, 0);
+  assert.ok(limits.state.monthSpentMicros >= 200_000);
+});
+
+test('an invalid image payload commits the reservation as spent', async () => {
+  const limits = memoryLimits();
+  const env = visualizerEnv({ VISUALIZER_LIMITS: limits });
+  await withMocks(async () => {
+    const invalid = await post(handleVisualize, '/api/visualize', renderBody(), env, { ip: '198.51.100.42' });
+    assert.equal(invalid.status, 502);
+    assert.equal(invalid.payload.code, 'invalid_response');
+  }, { openaiInvalid: true });
+  const render = Object.values(limits.state.reservations).find((row) => row.kind === 'render');
+  assert.equal(render.status, 'committed');
+  assert.equal(render.costMicros, 200_000);
+  assert.equal(limits.state.monthReservedMicros, 0);
+  assert.ok(limits.state.monthSpentMicros >= 200_000);
 });
 
 test('photo and lead endpoints enforce their own limits', async () => {
@@ -412,6 +447,115 @@ test('team daily counters ignore a client dayKey and use the Durable Object New 
   assert.equal(blockedBody.code, 'daily_limit');
   assert.equal(blockedBody.dailyCount, 1);
   assert.equal(blockedBody.dailyLimit, 1);
+});
+
+test('a #64 payload with no clientId, kind, or source reserves as team-app render', async () => {
+  const limits = memoryLimits();
+  const stub = limits.get(limits.idFromName('visualizer-spend'));
+  const reserved = await stub.fetch('https://visualizer-limits/reserve', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      estimatedCostUsd: 0.2,
+      actor: 'lexi@foothillsamishfurniture.com',
+      monthKey: etParts().monthKey,
+      daily: { key: 'lexi@foothillsamishfurniture.com', dayKey: '1999-01-01', limit: 60 },
+    }),
+  });
+  const hold = await reserved.json();
+  assert.equal(hold.ok, true);
+  assert.equal(hold.dailyCount, 1);
+  const row = limits.state.reservations[hold.reservationId];
+  assert.equal(row.clientId, 'team-app');
+  assert.equal(row.kind, 'render');
+  assert.equal(limits.state.clients['public-site'], undefined);
+  assert.equal(limits.state.clients['team-app'].rendersDay, 0);
+});
+
+test('team daily limit allows 60 renders and denies the 61st', async () => {
+  const limits = memoryLimits();
+  const stub = limits.get(limits.idFromName('visualizer-spend'));
+  const monthKey = etParts().monthKey;
+  const payload = {
+    estimatedCostUsd: 0.2,
+    actor: 'lexi@foothillsamishfurniture.com',
+    monthKey,
+    daily: { key: 'lexi@foothillsamishfurniture.com', limit: 100 },
+  };
+  let lastHold;
+  for (let i = 1; i <= 60; i += 1) {
+    const reserved = await stub.fetch('https://visualizer-limits/reserve', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    lastHold = await reserved.json();
+    assert.equal(lastHold.ok, true, `team reserve ${i}`);
+    assert.equal(lastHold.dailyCount, i);
+  }
+
+  const blocked = await stub.fetch('https://visualizer-limits/reserve', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const blockedBody = await blocked.json();
+  assert.equal(blockedBody.ok, false);
+  assert.equal(blockedBody.code, 'daily_limit');
+  assert.equal(blockedBody.dailyCount, 60);
+  assert.equal(blockedBody.dailyLimit, 60);
+
+  const committed = await stub.fetch('https://visualizer-limits/commit', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ reservationId: lastHold.reservationId }),
+  });
+  const commitBody = await committed.json();
+  assert.equal(commitBody.ok, true);
+  assert.equal(commitBody.dailyCount, 60);
+
+  const released = await stub.fetch('https://visualizer-limits/release', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ reservationId: lastHold.reservationId }),
+  });
+  const releaseBody = await released.json();
+  assert.equal(releaseBody.ok, true);
+  assert.equal(releaseBody.already, 'committed');
+  assert.equal(releaseBody.dailyCount, 60);
+});
+
+test('the Durable Object serves /status with the shared ledger fields', async () => {
+  const limits = memoryLimits();
+  const stub = limits.get(limits.idFromName('visualizer-spend'));
+  const reserved = await stub.fetch('https://visualizer-limits/reserve', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      estimatedCostUsd: 0.2,
+      source: 'public',
+      actor: '203.0.113.9',
+      monthKey: etParts().monthKey,
+    }),
+  });
+  const hold = await reserved.json();
+  await stub.fetch('https://visualizer-limits/commit', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ reservationId: hold.reservationId }),
+  });
+  const status = await stub.fetch('https://visualizer-limits/status', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({}),
+  });
+  const body = await status.json();
+  assert.equal(status.status, 200);
+  assert.equal(body.ok, true);
+  assert.equal(body.spentUsd, 0.2);
+  assert.equal(body.budgetUsd, 500);
+  assert.equal(body.stopAtUsd, 480);
+  assert.equal(body.monthKey, etParts().monthKey);
 });
 
 test('missing VISUALIZER_TOKEN_SECRET returns 503 on every endpoint even when OPENAI_API_KEY is set', async () => {
