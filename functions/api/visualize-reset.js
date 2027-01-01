@@ -42,14 +42,7 @@ export async function handleVisualizeReset(context) {
   if (!originAllowed(request, env)) return json({ ok: false, error: 'Bad origin' }, 403);
 
   if (!(await isTesterRequest(env, request))) {
-    const legacy = String(request.headers.get('x-visualizer-tester-secret') || '').trim();
-    const expected = String(env?.VISUALIZER_TESTER_SECRET || '').trim();
-    if (!legacy || !expected) return json({ ok: false, error: 'Unauthorized' }, 401);
-    const headers = new Headers(request.headers);
-    headers.set('x-visualizer-tester', legacy);
-    if (!(await isTesterRequest(env, new Request(request.url, { headers })))) {
-      return json({ ok: false, error: 'Unauthorized' }, 401);
-    }
+    return json({ ok: false, error: 'Unauthorized' }, 401);
   }
 
   if (missingConfig(env)) return json({ ok: false, error: UNAVAILABLE }, 503);

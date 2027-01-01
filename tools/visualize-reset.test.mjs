@@ -192,3 +192,83 @@ test('a returning visitor can unlock and then render the pending preview', async
     globalThis.fetch = original;
   }
 });
+
+test('preview reset clears the caller durable object counters', async () => {
+  const kv = memoryKv();
+  kv.delete = async (key) => { kv.store.delete(key); };
+  const env = previewEnv({ VISUALIZER_KV: kv });
+  const ip = '203.0.113.66';
+  const original = globalThis.fetch;
+  globalThis.fetch = async (target) => {
+    const href = String(target);
+    if (href.includes('/catalog/') || href.includes('/swatches/')) {
+      return new Response(Uint8Array.from([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]), {
+        status: 200,
+        headers: { 'content-type': 'image/webp' },
+      });
+    }
+    if (href.includes('/chat/completions')) {
+      return new Response(JSON.stringify({
+        choices: [{ message: { content: JSON.stringify({ is_room: true, person_dominant: false, reason: 'dining room with floor visible' }) } }],
+      }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    if (href.includes('/images/edits')) {
+      return new Response(JSON.stringify({ data: [{ b64_json: JPEG_B64 }] }), { status: 200 });
+    }
+    if (href.includes('turnstile')) {
+      return new Response(JSON.stringify(turnstileOk('room_visualizer')), { status: 200 });
+    }
+    throw new Error(`unexpected fetch ${href}`);
+  };
+  try {
+    const first = await handleVisualize({
+      request: new Request('https://foothillsamishfurniture.com/api/visualize', {
+        method: 'POST',
+        headers: visualizeHeaders({ ip, tester: SECRET }),
+        body: JSON.stringify({
+          handle: HANDLE,
+          finish: 'as-shown',
+          image: `data:image/jpeg;base64,${JPEG_B64}`,
+          imageType: 'image/jpeg',
+          'cf-turnstile-response': 'ok',
+        }),
+      }),
+      env,
+    });
+    assert.equal(first.status, 200);
+    const blocked = await handleVisualize({
+      request: new Request('https://foothillsamishfurniture.com/api/visualize', {
+        method: 'POST',
+        headers: visualizeHeaders({ ip, tester: SECRET }),
+        body: JSON.stringify({
+          handle: HANDLE,
+          finish: 'cherry',
+          image: `data:image/jpeg;base64,${JPEG_B64}`,
+          imageType: 'image/jpeg',
+          'cf-turnstile-response': 'ok',
+        }),
+      }),
+      env,
+    });
+    assert.equal(blocked.status, 429);
+    const reset = await postReset(env, { secret: SECRET, ip });
+    assert.equal(reset.status, 200);
+    const again = await handleVisualize({
+      request: new Request('https://foothillsamishfurniture.com/api/visualize', {
+        method: 'POST',
+        headers: visualizeHeaders({ ip, tester: SECRET }),
+        body: JSON.stringify({
+          handle: HANDLE,
+          finish: 'cherry',
+          image: `data:image/jpeg;base64,${JPEG_B64}`,
+          imageType: 'image/jpeg',
+          'cf-turnstile-response': 'ok',
+        }),
+      }),
+      env,
+    });
+    assert.equal(again.status, 200);
+  } finally {
+    globalThis.fetch = original;
+  }
+});

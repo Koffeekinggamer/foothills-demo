@@ -135,7 +135,7 @@ export async function handleVisualizeLead(context) {
     networkKey: network.networkKey,
     prefixKey: network.prefixKey,
     emailKey,
-    costMicros: 0,
+    estimatedCostUsd: 0,
   });
   if (!reserved.ok) {
     return json({ ok: false, error: reserved.error, code: reserved.code }, reserved.status || 429, retryHeaders(reserved));

@@ -2,7 +2,7 @@ import { diningTable } from '../_lib/dining-tables.js';
 import { finishAllowed } from '../_lib/table-woods.js';
 import { chargeUnlockUse, inspectUnlock, recordPreview } from '../_lib/visualize-gate.js';
 import { resolveRoomPhoto, ROOM_PHOTO_ERROR } from '../_lib/visualize-room-check.js';
-import { editRoomImage, isKeepShownFinish, resolveProvider, toDataUrl } from '../_lib/visualize-provider.js';
+import { editRoomImage, isKeepShownFinish, toDataUrl } from '../_lib/visualize-provider.js';
 import { honeypotTripped } from '../_lib/validate.js';
 import { visitorNetwork } from '../_lib/visualize-ip.js';
 import { paidCallGate, UNAVAILABLE } from '../_lib/visualize-guard.js';
@@ -19,7 +19,8 @@ import {
   retryHeaders,
   tripBudgetCircuit,
 } from '../_lib/visualize-budget.js';
-import { estimateRenderCostMicros, isQuotaOrBillingError } from '../_lib/visualize-pricing.js';
+import { isQuotaOrBillingError } from '../_lib/visualize-pricing.js';
+import { renderCostUsd } from '../_lib/visualize-budget.js';
 import { previewCookieHeader, signPreviewReceipt } from '../_lib/visualize-sign.js';
 import {
   dataUrl,
@@ -135,10 +136,6 @@ export async function handleVisualize(context) {
 
   const unlock = await inspectUnlock(env, request);
   const preview = previewOverrides(gate.tester, body);
-  const provider = resolveProvider(env);
-  const model = String(preview.model || env.OPENAI_IMAGE_MODEL || 'gpt-image-2.6-sunburst');
-  const quality = String(preview.quality || env.OPENAI_IMAGE_QUALITY || 'high');
-  const imageCount = isKeepShownFinish(finish) ? 2 : 3;
 
   const reserved = await reserveBudget(env, {
     kind: 'render',
@@ -146,7 +143,7 @@ export async function handleVisualize(context) {
     prefixKey: network.prefixKey,
     unlocked: unlock.unlocked,
     finish: finishId,
-    costMicros: estimateRenderCostMicros({ provider, model, quality, size: '1k', imageCount }),
+    estimatedCostUsd: renderCostUsd(env),
   });
   if (!reserved.ok) return fail(reserved);
 

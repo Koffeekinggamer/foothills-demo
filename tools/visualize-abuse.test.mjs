@@ -4,7 +4,7 @@ import { handleVisualize } from '../functions/api/visualize.js';
 import { handleVisualizeLead } from '../functions/api/visualize-lead.js';
 import { handleVisualizePhoto } from '../functions/api/visualize-photo.js';
 import { memoryLimits } from '../functions/_lib/visualize-memory-limits.js';
-import { etParts, MONTHLY_HARD_STOP_MICROS } from '../workers/visualizer-limits/src/ledger.js';
+import { etParts, MONTHLY_HARD_STOP_MICROS, LEDGER_OBJECT_NAME } from '../workers/visualizer-limits/src/ledger.js';
 import {
   JPEG_B64,
   memoryKv,
@@ -395,6 +395,94 @@ test('missing VISUALIZER_TOKEN_SECRET returns 503 on every endpoint even when OP
     assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
     assert.equal(calls.includes('https://api.openai.com/v1/chat/completions'), false);
   });
+});
+
+test('ledger contract matches the team app reserve commit release and status shapes', async () => {
+  const limits = memoryLimits();
+  assert.equal(LEDGER_OBJECT_NAME, 'visualizer-spend');
+  const stub = limits.get(limits.idFromName('visualizer-spend'));
+  const monthKey = etParts().monthKey;
+  const reserved = await stub.fetch('https://visualizer-limits/reserve', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      estimatedCostUsd: 0.2,
+      source: 'public',
+      actor: '203.0.113.9',
+      monthKey,
+    }),
+  });
+  const hold = await reserved.json();
+  assert.equal(hold.ok, true);
+  assert.equal(typeof hold.reservationId, 'string');
+  assert.equal(hold.spentUsd, 0.2);
+  assert.equal(hold.budgetUsd, 500);
+  assert.equal(hold.stopAtUsd, 480);
+
+  const team = await stub.fetch('https://visualizer-limits/reserve', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      estimatedCostUsd: 0.2,
+      source: 'team',
+      actor: 'lexi@foothillsamishfurniture.com',
+      monthKey,
+      daily: { key: 'lexi@foothillsamishfurniture.com', dayKey: etParts().dayKey, limit: 60 },
+    }),
+  });
+  const teamHold = await team.json();
+  assert.equal(teamHold.ok, true);
+  assert.equal(teamHold.dailyCount, 1);
+
+  const committed = await stub.fetch('https://visualizer-limits/commit', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ reservationId: hold.reservationId }),
+  });
+  const commitBody = await committed.json();
+  assert.equal(commitBody.ok, true);
+  assert.equal(commitBody.spentUsd, 0.4);
+
+  const released = await stub.fetch('https://visualizer-limits/release', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ reservationId: teamHold.reservationId }),
+  });
+  const releaseBody = await released.json();
+  assert.equal(releaseBody.ok, true);
+  assert.equal(releaseBody.spentUsd, 0.2);
+  assert.equal(releaseBody.dailyCount, 0);
+
+  const status = await stub.fetch('https://visualizer-limits/status', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({}),
+  });
+  const statusBody = await status.json();
+  assert.equal(statusBody.ok, true);
+  assert.equal(statusBody.spentUsd, 0.2);
+  assert.equal(statusBody.budgetUsd, 500);
+  assert.equal(statusBody.stopAtUsd, 480);
+  assert.equal(statusBody.monthKey, monthKey);
+
+  limits.state.monthSpentMicros = 480_000_000;
+  limits.state.monthReservedMicros = 0;
+  const blocked = await stub.fetch('https://visualizer-limits/reserve', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      estimatedCostUsd: 0.2,
+      source: 'team',
+      actor: 'lexi@foothillsamishfurniture.com',
+      monthKey,
+      daily: { key: 'lexi@foothillsamishfurniture.com', dayKey: etParts().dayKey, limit: 60 },
+    }),
+  });
+  const budget = await blocked.json();
+  assert.equal(budget.ok, false);
+  assert.equal(budget.code, 'budget');
+  assert.equal(budget.budgetUsd, 500);
+  assert.equal(budget.stopAtUsd, 480);
 });
 
 test('lead requires a first preview and missing origin is rejected', async () => {

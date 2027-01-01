@@ -1,8 +1,12 @@
 /** Shared OpenAI spend ledger and atomic visualizer counters.
  *  Used by the SQLite Durable Object and by in-memory tests. */
 
+export const LEDGER_OBJECT_NAME = 'visualizer-spend';
+export const LEDGER_BUDGET_USD = 500;
+export const LEDGER_STOP_USD = 480;
 export const MONTHLY_BUDGET_MICROS = 500_000_000;
 export const MONTHLY_HARD_STOP_MICROS = 480_000_000;
+export const MICROS_PER_USD = 1_000_000;
 export const DAILY_ALERT_RATIO = 0.8;
 export const MONTHLY_ALERT_RATIO = 0.8;
 export const CIRCUIT_TTL_MS = 15 * 60 * 1000;
@@ -52,10 +56,35 @@ export function emptyState() {
     reservations: {},
     classifyCache: {},
     emailUnlocks: {},
+    teamDaily: {},
     circuitUntil: 0,
     circuitReason: '',
     alerts: { daily: '', monthly: '' },
   };
+}
+
+export function usdToMicros(usd) {
+  const value = Number(usd);
+  if (!Number.isFinite(value) || value <= 0) return 0;
+  return Math.round(value * MICROS_PER_USD);
+}
+
+export function microsToUsd(micros) {
+  return Math.round(Number(micros) || 0) / MICROS_PER_USD;
+}
+
+export function ledgerSpentUsd(state) {
+  return microsToUsd((state.monthSpentMicros || 0) + (state.monthReservedMicros || 0));
+}
+
+function clientIdForSource(source) {
+  const value = String(source || '').trim().toLowerCase();
+  if (value === 'team' || value === 'team-app') return 'team-app';
+  return 'public-site';
+}
+
+function teamDailyKey(key, dayKey) {
+  return `${String(key || '')}:${String(dayKey || '')}`;
 }
 
 export function etParts(now = Date.now()) {
@@ -222,7 +251,9 @@ function maybeAlert(state, clientId) {
       state.alerts.monthly = state.monthKey;
       alerts.push({
         kind: 'monthly',
+        spentUsd: ledgerSpentUsd(state),
         spentMicros: state.monthSpentMicros + state.monthReservedMicros,
+        capUsd: LEDGER_STOP_USD,
         capMicros: MONTHLY_HARD_STOP_MICROS,
       });
     }
@@ -248,6 +279,9 @@ export function inspectState(state, now = Date.now()) {
   return {
     ok: true,
     monthKey: state.monthKey,
+    spentUsd: ledgerSpentUsd(state),
+    budgetUsd: LEDGER_BUDGET_USD,
+    stopAtUsd: LEDGER_STOP_USD,
     monthSpentMicros: state.monthSpentMicros,
     monthReservedMicros: state.monthReservedMicros,
     circuitUntil: state.circuitUntil,
@@ -320,6 +354,9 @@ function releaseReservation(state, row, now, { expired = false } = {}) {
     client.leadsDay = Math.max(0, client.leadsDay - 1);
     if (visitor) visitor.leads = Math.max(0, visitor.leads - 1);
   }
+  if (row.dailyKey) {
+    state.teamDaily[row.dailyKey] = Math.max(0, (state.teamDaily[row.dailyKey] || 0) - 1);
+  }
   row.status = expired ? 'expired' : 'released';
 }
 
@@ -328,35 +365,66 @@ export function reserve(state, input, now = Date.now()) {
   expireReservations(state, now);
   expireCache(state, now);
 
-  const clientId = String(input?.clientId || '');
+  const source = String(input?.source || (input?.clientId === 'team-app' ? 'team' : 'public'));
+  const clientId = String(input?.clientId || clientIdForSource(source));
   const caps = capsFor(clientId);
   if (!caps) return deny('unknown_client', 'Unknown visualizer client.', { status: 400 });
   if (state.circuitUntil > now) {
     return deny('circuit_open', 'Room previews are temporarily unavailable. Please try again later, or call (864) 457-2400.', {
       status: 503,
       retryAfter: Math.max(1, Math.ceil((state.circuitUntil - now) / 1000)),
+      spentUsd: ledgerSpentUsd(state),
+      budgetUsd: LEDGER_BUDGET_USD,
+      stopAtUsd: LEDGER_STOP_USD,
     });
   }
 
-  const kind = String(input?.kind || '');
-  const networkKey = String(input?.networkKey || '');
+  const kind = String(input?.kind || 'render');
+  const networkKey = String(input?.networkKey || input?.actor || '');
   const prefixKey = String(input?.prefixKey || '');
-  const costMicros = Math.max(0, Math.round(Number(input?.costMicros) || 0));
+  const estimated = input?.estimatedCostUsd;
+  const costMicros = estimated == null && input?.costMicros == null
+    ? (kind === 'lead' || kind === 'unlock' ? 0 : usdToMicros(0.2))
+    : (input?.costMicros != null ? Math.max(0, Math.round(Number(input.costMicros) || 0)) : usdToMicros(estimated));
   const unlocked = !!input?.unlocked;
   const emailKey = String(input?.emailKey || '');
+  const daily = input?.daily && typeof input.daily === 'object' ? input.daily : null;
   const client = clientState(state, clientId, now);
   const visitor = networkKey ? visitorState(client, networkKey, now) : null;
   const prefix = prefixState(client, prefixKey, now);
+  const { dayKey } = etParts(now);
 
   if (kind === 'render' || kind === 'classify') {
     if (state.monthSpentMicros + state.monthReservedMicros + costMicros > MONTHLY_HARD_STOP_MICROS) {
-      return deny('monthly_budget', 'Room previews are paused for this month. Please call (864) 457-2400.', {
+      return deny('budget', 'Room previews are paused for this month. Please call (864) 457-2400.', {
         retryAfter: retryAfterSeconds(state, now, 'day'),
+        spentUsd: ledgerSpentUsd(state),
+        budgetUsd: LEDGER_BUDGET_USD,
+        stopAtUsd: LEDGER_STOP_USD,
       });
     }
   }
 
-  if (kind === 'render') {
+  let dailyCount;
+  let dailyKey = '';
+  if (daily) {
+    const dailyLimit = Math.max(0, Number(daily.limit) || 0);
+    dailyKey = teamDailyKey(daily.key || networkKey, dayKey);
+    dailyCount = state.teamDaily[dailyKey] || 0;
+    if (dailyCount >= dailyLimit) {
+      return deny('daily_limit', 'This staff account has reached today\'s render limit.', {
+        dailyCount,
+        dailyLimit,
+        spentUsd: ledgerSpentUsd(state),
+        budgetUsd: LEDGER_BUDGET_USD,
+        stopAtUsd: LEDGER_STOP_USD,
+      });
+    }
+  }
+
+  if (clientId === 'team-app' && (kind === 'render' || kind === 'classify')) {
+    if (!networkKey) return deny('missing_network', 'Room previews are temporarily unavailable. Please try again later, or call (864) 457-2400.', { status: 503 });
+  } else if (kind === 'render') {
     if (!networkKey) return deny('missing_network', 'Room previews are temporarily unavailable. Please try again later, or call (864) 457-2400.', { status: 503 });
     if (client.rendersDay >= caps.rendersPerDay) {
       return deny('daily_cap', "Today's preview limit is reached. Please try again tomorrow, or call (864) 457-2400.", {
@@ -459,9 +527,13 @@ export function reserve(state, input, now = Date.now()) {
     return deny('unknown_kind', 'Unknown reservation kind.', { status: 400 });
   }
 
+  if (dailyKey) {
+    state.teamDaily[dailyKey] = (state.teamDaily[dailyKey] || 0) + 1;
+    dailyCount = state.teamDaily[dailyKey];
+  }
   state.monthReservedMicros += costMicros;
   const id = String(input?.reservationId || crypto.randomUUID());
-  const remaining = kind === 'render'
+  const remaining = kind === 'render' && visitor
     ? Math.max(0, (unlocked ? caps.visitorRendersPerDay : caps.visitorFreeRenders) - visitor.renders)
     : undefined;
   state.reservations[id] = {
@@ -474,15 +546,21 @@ export function reserve(state, input, now = Date.now()) {
     createdAt: now,
     status: 'reserved',
     unlocked,
+    dailyKey,
   };
-  return {
+  const result = {
     ok: true,
     reservationId: id,
+    spentUsd: ledgerSpentUsd(state),
+    budgetUsd: LEDGER_BUDGET_USD,
+    stopAtUsd: LEDGER_STOP_USD,
     remaining,
     needsLead: kind === 'render' && !unlocked && remaining === 0,
     alerts: maybeAlert(state, clientId),
     queuedFinish: visitor?.queuedFinish || '',
   };
+  if (daily) result.dailyCount = dailyCount;
+  return result;
 }
 
 export function commit(state, reservationId, now = Date.now()) {
@@ -505,22 +583,42 @@ export function commit(state, reservationId, now = Date.now()) {
   const remaining = row.kind === 'render' && visitor && caps
     ? Math.max(0, (row.unlocked ? caps.visitorRendersPerDay : caps.visitorFreeRenders) - visitor.renders)
     : undefined;
-  return {
+  const result = {
     ok: true,
+    spentUsd: ledgerSpentUsd(state),
+    budgetUsd: LEDGER_BUDGET_USD,
+    stopAtUsd: LEDGER_STOP_USD,
     remaining,
     needsLead: row.kind === 'render' && !row.unlocked && remaining === 0,
     queuedFinish: visitor?.queuedFinish || '',
     alerts: maybeAlert(state, row.clientId),
   };
+  if (row.dailyKey) result.dailyCount = state.teamDaily[row.dailyKey] || 0;
+  return result;
 }
 
 export function release(state, reservationId, now = Date.now()) {
   rollWindows(state, now);
   const row = state.reservations[String(reservationId || '')];
-  if (!row) return { ok: true, missing: true };
-  if (row.status !== 'reserved') return { ok: true, already: row.status };
+  if (!row) return { ok: true, missing: true, spentUsd: ledgerSpentUsd(state) };
+  if (row.status !== 'reserved') return { ok: true, already: row.status, spentUsd: ledgerSpentUsd(state) };
+  const dailyKey = row.dailyKey || '';
   releaseReservation(state, row, now);
-  return { ok: true };
+  const result = { ok: true, spentUsd: ledgerSpentUsd(state) };
+  if (dailyKey) result.dailyCount = state.teamDaily[dailyKey] || 0;
+  return result;
+}
+
+export function status(state, now = Date.now()) {
+  rollWindows(state, now);
+  expireReservations(state, now);
+  return {
+    ok: true,
+    spentUsd: ledgerSpentUsd(state),
+    budgetUsd: LEDGER_BUDGET_USD,
+    stopAtUsd: LEDGER_STOP_USD,
+    monthKey: state.monthKey,
+  };
 }
 
 export function resetVisitor(state, clientId, networkKey, now = Date.now()) {
@@ -546,7 +644,7 @@ export function applyLedgerOp(state, op, payload = {}, now = Date.now()) {
   if (op === 'reserve') return reserve(state, payload, now);
   if (op === 'commit') return commit(state, payload.reservationId, now);
   if (op === 'release') return release(state, payload.reservationId, now);
-  if (op === 'inspect') return inspectState(state, now);
+  if (op === 'status' || op === 'inspect') return op === 'status' ? status(state, now) : inspectState(state, now);
   if (op === 'trip') return tripCircuit(state, payload.reason, now);
   if (op === 'cache-get') return { ok: true, cached: readClassifyCache(state, payload.hash, now) };
   if (op === 'cache-put') return writeClassifyCache(state, payload.hash, payload.verdict, payload.reason, now);

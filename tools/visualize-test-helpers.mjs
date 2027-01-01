@@ -47,7 +47,7 @@ export function visualizeHeaders({ ip = '203.0.113.9', cookie, origin = 'https:/
     origin,
     'cf-connecting-ip': ip,
     ...(cookie ? { cookie } : {}),
-    ...(tester ? { 'x-visualizer-tester': tester } : {}),
+    ...(tester ? { 'x-visualizer-tester-secret': tester } : {}),
   };
 }
 

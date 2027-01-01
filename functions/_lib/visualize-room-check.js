@@ -3,7 +3,8 @@
 import { DEFAULT_OPENAI_BASE } from './visualize-provider.js';
 import { decodeBase64Url, encodeBase64Url, hmacSign, visualizerPurposeSecret } from './visualize-sign.js';
 import { dataUrl } from './visualize-validate.js';
-import { estimateClassifyCostMicros, isQuotaOrBillingError } from './visualize-pricing.js';
+import { isQuotaOrBillingError } from './visualize-pricing.js';
+import { classifyCostUsd } from './visualize-budget.js';
 import {
   commitBudget,
   readClassifyCache,
@@ -122,7 +123,7 @@ export async function classifyRoomPhoto(env, roomDataUrl, {
     kind: 'classify',
     networkKey,
     prefixKey,
-    costMicros: estimateClassifyCostMicros(ROOM_CHECK_MODEL),
+    estimatedCostUsd: classifyCostUsd(env),
   });
   if (!reserved.ok) return { ok: false, limited: true, ...reserved };
 

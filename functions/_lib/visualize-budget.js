@@ -1,18 +1,34 @@
-/** Pages client for the VISUALIZER_LIMITS Durable Object. Fail closed. */
+/** Pages client for the VISUALIZER_LIMITS Durable Object. Fail closed.
+ *  Speaks the PR #64 ledger contract: idFromName('visualizer-spend') and
+ *  POST /reserve /commit /release /status.
+ */
 
 import { alertBudget, limitsBinding, UNAVAILABLE } from './visualize-guard.js';
+import { LEDGER_OBJECT_NAME, etParts } from '../../workers/visualizer-limits/src/ledger.js';
 
 export const PUBLIC_CLIENT_ID = 'public-site';
+export const DEFAULT_RENDER_COST_USD = 0.2;
+export const DEFAULT_CLASSIFY_COST_USD = 0.005;
+
+export function renderCostUsd(env) {
+  const raw = Number(env?.VISUALIZER_RENDER_COST_USD);
+  return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_RENDER_COST_USD;
+}
+
+export function classifyCostUsd(env) {
+  const raw = Number(env?.VISUALIZER_CLASSIFY_COST_USD);
+  return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_CLASSIFY_COST_USD;
+}
 
 async function callLimits(env, op, payload) {
   const binding = limitsBinding(env);
   if (!binding) return { ok: false, status: 503, error: UNAVAILABLE, code: 'not_configured' };
   try {
-    const id = binding.idFromName('shared-ledger');
+    const id = binding.idFromName(LEDGER_OBJECT_NAME);
     const stub = binding.get(id);
     const response = await stub.fetch(`https://visualizer-limits/${op}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
       body: JSON.stringify(payload || {}),
     });
     const data = await response.json().catch(() => null);
@@ -32,7 +48,19 @@ async function callLimits(env, op, payload) {
 }
 
 export async function reserveBudget(env, payload) {
-  const result = await callLimits(env, 'reserve', { clientId: PUBLIC_CLIENT_ID, ...payload });
+  const kind = String(payload?.kind || 'render');
+  const estimatedCostUsd = payload?.estimatedCostUsd != null
+    ? Number(payload.estimatedCostUsd)
+    : (kind === 'classify' ? classifyCostUsd(env) : (kind === 'lead' || kind === 'unlock' ? 0 : renderCostUsd(env)));
+  const result = await callLimits(env, 'reserve', {
+    estimatedCostUsd,
+    source: 'public',
+    actor: payload?.actor || payload?.networkKey || '',
+    monthKey: payload?.monthKey || etParts().monthKey,
+    clientId: PUBLIC_CLIENT_ID,
+    ...payload,
+    estimatedCostUsd,
+  });
   if (result.ok) await alertBudget(env, result.alerts);
   return result;
 }
@@ -46,6 +74,10 @@ export async function commitBudget(env, reservationId) {
 export async function releaseBudget(env, reservationId) {
   if (!reservationId) return { ok: true };
   return callLimits(env, 'release', { reservationId });
+}
+
+export async function readLedgerStatus(env) {
+  return callLimits(env, 'status', {});
 }
 
 export async function tripBudgetCircuit(env, reason) {

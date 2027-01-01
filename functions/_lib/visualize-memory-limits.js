@@ -20,7 +20,7 @@ export function memoryLimits(state = emptyState()) {
   };
   return {
     state,
-    idFromName(name) { return String(name || 'shared-ledger'); },
+    idFromName(name) { return String(name || 'visualizer-spend'); },
     get() {
       return {
         fetch(input, init) {

@@ -10,7 +10,7 @@ Do not deploy this Worker or change Pages bindings from an agent session. The ow
 - Public site caps: 75 renders per day, 15 per hour, 3 concurrent, reset at midnight Eastern.
 - Per network visitor caps, classifier caps, lead caps, one in-flight render per network, classify cache, circuit breaker.
 
-The Durable Object API is `reserve`, `commit`, `release`, `inspect`, `trip`, `cache-get`, `cache-put`, `queue`, and `queue-get`. Callers pass a client id such as `public-site` or `team-app`.
+The Durable Object name is `visualizer-spend` (`idFromName('visualizer-spend')`). The shared contract is `POST /reserve`, `/commit`, `/release`, and `/status`, matching the team app. Public site caps, classifier cache, circuit breaker, and preview reset stay on extra operations in the same object.
 
 ## Deploy
 
@@ -67,7 +67,9 @@ Set these on the Pages project. Do not put secrets in git.
 | `VISUALIZER_TOKEN_SECRET` | Yes | HMAC root for purpose-specific keys. Missing secret returns 503. No `OPENAI_API_KEY` fallback |
 | `TURNSTILE_SECRET_KEY` | Yes | Turnstile siteverify |
 | `OPENAI_API_KEY` | Yes | Image edits and photo classification |
-| `VISUALIZER_TESTER_SECRET` | Preview testers | Compared in constant time with the `X-Visualizer-Tester` header |
+| `VISUALIZER_TESTER_SECRET` | Preview testers | Compared in constant time with the `X-Visualizer-Tester-Secret` header |
+| `VISUALIZER_RENDER_COST_USD` | No | Estimated cost per render. Default `0.20` |
+| `VISUALIZER_CLASSIFY_COST_USD` | No | Estimated cost per classifier call. Default `0.005` |
 | `VISUALIZER_DISABLED` | No | Kill switch. `1` or `true` stops paid visualizer calls |
 | `VISUALIZER_ALERT_WEBHOOK` | No | Optional POST target when daily or monthly use hits 80 percent |
 | `VISUALIZER_TURNSTILE_HOSTS` | Preview | Extra Turnstile hostnames for authorized preview hosts, comma separated |

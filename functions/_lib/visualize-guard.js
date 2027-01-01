@@ -10,7 +10,7 @@ function kvStore(env) {
 }
 
 export const UNAVAILABLE = 'Room previews are temporarily unavailable. Please try again later, or call (864) 457-2400.';
-export const TESTER_HEADER = 'x-visualizer-tester';
+export const TESTER_HEADER = 'x-visualizer-tester-secret';
 
 export function visualizerDisabled(env) {
   const value = String(env?.VISUALIZER_DISABLED || '').trim().toLowerCase();
