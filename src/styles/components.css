@@ -638,7 +638,7 @@ iframe#podium-bubble,
     width: min(100%, 52rem);
     margin-inline: auto;
   }
-  .partner-grid--solo { grid-template-columns: minmax(0, 46rem); margin-inline: auto; }
+  .partner-grid--solo { grid-template-columns: minmax(0, 46rem); justify-content: center; }
   .partner-grid--solo .partner-card {
     grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);
     align-items: center; gap: var(--sp-7); padding: var(--sp-7);
