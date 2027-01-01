@@ -626,9 +626,45 @@ export function bootVisualizer() {
       const submit = leadCard && !leadCard.hidden ? leadCard.querySelector('[type="submit"]') : null;
       const box = submit ? submit.getBoundingClientRect() : null;
       const leadOnScreen = !!(box && box.height > 0 && box.top < window.innerHeight - 12 && box.bottom > 72);
-      dock.hidden = flow.step === 'photo' || flow.step === 'table' || flow.step === 'wood' || !!(leadOnScreen && flow.hasPreview && !flow.rendering);
+      const mobilePhoto = flow.step === 'photo' && window.matchMedia('(max-width: 767px)').matches;
+      dock.hidden = (!mobilePhoto && (flow.step === 'photo' || flow.step === 'table' || flow.step === 'wood')) || !!(leadOnScreen && flow.hasPreview && !flow.rendering);
     }
     syncDockMetrics();
+    syncPhotoFrameCap();
+  }
+
+  function syncPhotoFrameCap() {
+    const frame = thumb && !thumb.hidden ? thumb.querySelector('.viz-thumb__frame') : null;
+    if (!frame) {
+      root.style.removeProperty('--viz-photo-max-h');
+      return;
+    }
+    const mobile = window.matchMedia('(max-width: 767px)').matches;
+    if (mobile) {
+      const top = frame.getBoundingClientRect().top + window.scrollY;
+      const dockH = dock && !dock.hidden ? Math.ceil(dock.getBoundingClientRect().height) : 0;
+      const changeH = changeBtn && !changeBtn.hidden ? Math.ceil(changeBtn.getBoundingClientRect().height) : 48;
+      const vhCap = window.innerHeight * 0.55;
+      const fitCap = window.innerHeight - top - changeH - 24 - dockH - 8;
+      const cap = Math.max(160, Math.min(vhCap, fitCap));
+      root.style.setProperty('--viz-photo-max-h', Math.round(cap) + 'px');
+      return;
+    }
+    const top = frame.getBoundingClientRect().top + window.scrollY;
+    const actions = root.querySelector('.viz-photo-panel__actions');
+    const actionH = Math.ceil((actions ? actions.getBoundingClientRect().height : 48) + 24);
+    const vhCap = window.innerHeight * 0.6;
+    const fitCap = window.innerHeight - top - actionH - 16;
+    const cap = Math.max(120, Math.min(vhCap, fitCap));
+    root.style.setProperty('--viz-photo-max-h', Math.round(cap) + 'px');
+  }
+
+  function fitThumbToPhoto() {
+    if (!thumbImg || !thumbImg.naturalWidth || !thumbImg.naturalHeight) return;
+    thumbImg.width = thumbImg.naturalWidth;
+    thumbImg.height = thumbImg.naturalHeight;
+    thumbImg.style.aspectRatio = thumbImg.naturalWidth + ' / ' + thumbImg.naturalHeight;
+    syncPhotoFrameCap();
   }
 
   function canvasToBlob(canvasEl, type, quality) {
@@ -897,9 +933,11 @@ export function bootVisualizer() {
       photoCheckSeq += 1;
       const seq = photoCheckSeq;
       photo = { blob: blob, dataUrl: dataUrl, type: blob.type || 'image/jpeg', token: '', check: null };
+      thumbImg.style.aspectRatio = '';
+      thumbImg.removeAttribute('width');
+      thumbImg.removeAttribute('height');
       thumbImg.src = dataUrl;
-      thumbImg.width = 320;
-      thumbImg.height = 240;
+      if (thumbImg.complete) fitThumbToPhoto();
       showRoomStill(dataUrl);
       thumb.hidden = false;
       idle.hidden = true;
@@ -1582,9 +1620,11 @@ export function bootVisualizer() {
   ensureTurnstile(photoTurnstileScope());
   watchTurnstileToken();
   window.addEventListener('scroll', updateDock, { passive: true });
+  if (thumbImg) thumbImg.addEventListener('load', fitThumbToPhoto);
   window.addEventListener('resize', function () {
     updateDock();
     syncDockMetrics();
+    syncPhotoFrameCap();
   });
 
   if (cancelBtn) {

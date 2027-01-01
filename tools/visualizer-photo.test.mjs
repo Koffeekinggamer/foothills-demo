@@ -305,3 +305,118 @@ test('HEIC uses the converter only when the browser cannot decode the file', {
     server.close();
   }
 });
+
+async function photoJpeg(width, height) {
+  return sharp({
+    create: { width, height, channels: 3, background: { r: 92, g: 74, b: 52 } },
+  }).jpeg({ quality: 82 }).toBuffer();
+}
+
+async function openPhotoStep(browser, server, viewport, buffer, name) {
+  const page = await browser.newPage({ viewport });
+  await page.route('**/api/visualize-photo', async (route) => {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, token: 'test-token', hash: 'abc' }) });
+  });
+  await page.goto(`${server.origin}/see-it-in-my-space`, { waitUntil: 'load' });
+  await page.setInputFiles('#viz-photo', { name, mimeType: 'image/jpeg', buffer });
+  await page.locator('[data-viz-thumb]').waitFor({ state: 'visible', timeout: 10000 });
+  await page.waitForFunction(() => {
+    const img = document.querySelector('[data-viz-thumb-img]');
+    return img && img.naturalWidth > 0 && img.getBoundingClientRect().height > 0;
+  });
+  return page;
+}
+
+test('the photo frame hugs a wide panorama and the actions sit 24px below', {
+  skip: !distFile('see-it-in-my-space.html') && 'run npm run build first',
+}, async () => {
+  const { chromium } = await import('playwright-core');
+  const server = await startStatic();
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const pano = await photoJpeg(2400, 700);
+  try {
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+      const page = await openPhotoStep(browser, server, viewport, pano, 'pano.jpg');
+      const layout = await page.evaluate(() => {
+        const frame = document.querySelector('.viz-thumb__frame').getBoundingClientRect();
+        const img = document.querySelector('[data-viz-thumb-img]');
+        const image = img.getBoundingClientRect();
+        const change = document.querySelector('[data-viz-change]').getBoundingClientRect();
+        const next = document.querySelector('[data-step="photo"] [data-viz-next="table"]');
+        const nextBox = next.getBoundingClientRect();
+        const nextVisible = getComputedStyle(next).display !== 'none' && nextBox.height > 0;
+        const firstActionTop = nextVisible ? Math.min(change.top, nextBox.top) : change.top;
+        return {
+          frameH: frame.height,
+          imgH: image.height,
+          gap: firstActionTop - frame.bottom,
+          natural: img.naturalWidth / img.naturalHeight,
+          rendered: image.width / image.height,
+        };
+      });
+      assert.ok(Math.abs(layout.frameH - layout.imgH) <= 4, `${viewport.width} panorama frame hugs the image, frame ${layout.frameH} image ${layout.imgH}`);
+      assert.ok(Math.abs(layout.rendered - layout.natural) < 0.05, `${viewport.width} panorama keeps its natural aspect ratio`);
+      assert.ok(layout.gap >= 20 && layout.gap <= 28, `${viewport.width} actions sit 24px below the photo, gap ${layout.gap}`);
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
+test('a tall portrait keeps the photo actions on screen', {
+  skip: !distFile('see-it-in-my-space.html') && 'run npm run build first',
+}, async () => {
+  const { chromium } = await import('playwright-core');
+  const server = await startStatic();
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const portrait = await photoJpeg(900, 1600);
+  try {
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }]) {
+      const page = await openPhotoStep(browser, server, viewport, portrait, 'portrait.jpg');
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const change = await page.locator('[data-viz-change]').boundingBox();
+      const next = await page.locator('[data-step="photo"] [data-viz-next="table"]').boundingBox();
+      assert.ok(change && change.y + change.height <= viewport.height + 1, `${viewport.width}x${viewport.height} Change photo stays in view`);
+      assert.ok(next && next.y + next.height <= viewport.height + 1, `${viewport.width}x${viewport.height} Continue stays in view`);
+      await page.close();
+    }
+
+    const mobile = await openPhotoStep(browser, server, { width: 390, height: 844 }, portrait, 'portrait.jpg');
+    const mobileLayout = await mobile.evaluate(() => {
+      const img = document.querySelector('[data-viz-thumb-img]').getBoundingClientRect();
+      const frame = document.querySelector('.viz-thumb__frame');
+      const change = document.querySelector('[data-viz-change]');
+      const inlineNext = document.querySelector('[data-step="photo"] [data-viz-next="table"]');
+      const dock = document.querySelector('[data-viz-dock]');
+      const dockBtn = document.querySelector('[data-viz-dock-primary]');
+      return {
+        imgH: img.height,
+        imgW: img.width,
+        frameW: frame.getBoundingClientRect().width,
+        frameBottom: frame.getBoundingClientRect().bottom,
+        dockTop: dock.getBoundingClientRect().top,
+        changeBottom: change.getBoundingClientRect().bottom,
+        objectFit: getComputedStyle(document.querySelector('[data-viz-thumb-img]')).objectFit,
+        changeVisible: getComputedStyle(change).display !== 'none' && !change.hidden,
+        inlineNextHidden: getComputedStyle(inlineNext).display === 'none',
+        dockVisible: !dock.hidden && getComputedStyle(dock).display !== 'none',
+        dockLabel: dockBtn.textContent,
+      };
+    });
+    assert.ok(mobileLayout.imgH <= 844 * 0.55 + 2, `390 portrait height stays within 55dvh, got ${mobileLayout.imgH}`);
+    assert.ok(mobileLayout.frameBottom <= mobileLayout.dockTop + 1, `390 portrait frame stays above the Continue bar, frame ${mobileLayout.frameBottom} dock ${mobileLayout.dockTop}`);
+    assert.ok(mobileLayout.changeBottom <= mobileLayout.dockTop + 1, `390 Change photo stays above the Continue bar, change ${mobileLayout.changeBottom} dock ${mobileLayout.dockTop}`);
+    assert.ok(mobileLayout.frameW > mobileLayout.imgW + 8, '390 portrait letterboxes inside the full-width frame');
+    assert.equal(mobileLayout.objectFit, 'contain');
+    assert.equal(mobileLayout.changeVisible, true);
+    assert.equal(mobileLayout.inlineNextHidden, true);
+    assert.equal(mobileLayout.dockVisible, true);
+    assert.match(mobileLayout.dockLabel || '', /Continue to table/);
+    await mobile.close();
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
