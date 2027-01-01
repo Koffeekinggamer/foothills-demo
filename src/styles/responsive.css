@@ -21,8 +21,8 @@
 .facet summary { min-height: 2.75rem; }
 .check { min-height: 2.75rem; }
 @media (min-width: 1024px) {
-  .nav > ul > li > a { min-width: 2.75rem; justify-content: center; }
-  .header__tel { min-width: 2.75rem; justify-content: center; }
+  .nav > ul > li > a, .nav__shop { min-width: 2.75rem; justify-content: center; }
+  .announce__tel { min-width: 0; }
 }
 @media (max-width: 1023px), (pointer: coarse) {
   /* Footer link lists: full 44px rows. */
@@ -85,33 +85,33 @@
   .visit { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-7); align-items: start; }
 }
 
-/* ---- 6. Header: nav, search, phone, and booking stay on one line ---- */
+/* ---- 6. Header: logo, Shop, remaining links, search, and booking stay on one line ---- */
 @media (min-width: 1024px) {
-  .header__inner { gap: 0.55rem; }
+  .header__inner { gap: 0.85rem; }
   .brand { flex: 0 0 auto; }
   .header__actions { flex: 0 0 auto; }
   .nav { flex: 1 1 auto; }
-  .nav > ul { flex-wrap: nowrap; gap: 0.45rem; }
+  .nav > ul { flex-wrap: nowrap; gap: 1.15rem; }
   .header__search { flex: 0 0 11.25rem; width: 11.25rem; }
 }
-/* 1024–1199 is the tight desktop: slightly smaller logo, type, and pill so nothing clips. */
+/* 1024 to 1199 is the tight desktop: slightly smaller logo and type so nothing clips. Search pill stays the same field. */
 @media (min-width: 1024px) and (max-width: 1199px) {
-  .header__inner { gap: 0.4rem; }
+  .header__inner { gap: 0.65rem; }
   .header .brand img { width: 136px; }
-  .nav > ul { gap: 0.3rem; }
-  .nav > ul > li > a { font-size: .8125rem; min-width: 0; }
+  .nav > ul { gap: 0.85rem; }
+  .nav > ul > li > a, .nav__shop { font-size: .8125rem; min-width: 0; }
   .header__search { flex-basis: 9.5rem; width: 9.5rem; }
   .header__actions { gap: 0.35rem; }
   .header__cta { padding-inline: .75rem; }
 }
 @media (min-width: 1280px) {
-  .header__inner { gap: 0.65rem; }
-  .nav > ul { gap: 0.55rem; }
+  .header__inner { gap: 1.25rem; }
+  .nav > ul { gap: 1.5rem; }
   .header__search { flex-basis: 12.25rem; width: 12.25rem; }
 }
 @media (min-width: 1440px) {
-  .header__inner { gap: 0.85rem; }
-  .nav > ul { gap: 0.8rem; }
+  .header__inner { gap: 1.75rem; }
+  .nav > ul { gap: 1.85rem; }
   .header__search { flex-basis: 13.125rem; width: 13.125rem; }
 }
 /* More small links that need 44px hit areas on touch screens. */
