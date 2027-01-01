@@ -228,7 +228,7 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
 
       <li class="viz-step" data-step="generate" hidden>
         <h2 class="h3">Your room preview</h2>
-        <p class="muted">This usually takes 35 to 40 seconds.</p>
+        <p class="muted" data-viz-generate-hint>This usually takes 35 to 40 seconds.</p>
         <div class="viz-generate">
         <div class="viz-preview-slot" data-viz-preview-slot>
         <div class="viz-preview-wait" data-viz-preview-wait>
@@ -313,8 +313,8 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
         </div>
 
         <div class="form-card viz-lead" data-viz-lead hidden>
-          <h3 class="h4">Get the full resolution photo</h3>
-          <p class="muted">Fill out the information below to receive your hi-res image and 5 more previews.</p>
+          <h3 class="h4" data-viz-lead-title>Get the full resolution photo</h3>
+          <p class="muted" data-viz-lead-copy>Fill out the information below to receive your hi-res image and 5 more previews.</p>
           <form class="form" id="visualize-lead" data-viz-lead-form novalidate>
             <Honeypot id="hp-visualizer" />
             <div class="field"><label for="viz-name">Name</label><input class="input" id="viz-name" name="name" autocomplete="name" required aria-describedby="viz-name-err" /><span class="field__error" id="viz-name-err" hidden>Add your name so we know who to reply to.</span></div>
@@ -322,7 +322,7 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
             <div class="field"><label for="viz-phone">Phone <span class="opt">(optional)</span></label><input class="input" id="viz-phone" name="phone" type="tel" autocomplete="tel" /></div>
             <label class="check"><input type="checkbox" name="omnisend" value="true" />Send me occasional showroom updates</label>
             <Turnstile action="room_visualizer_lead" />
-            <button class="btn btn--block" type="submit">Send my photo and quote</button>
+            <button class="btn btn--block" type="submit" data-viz-lead-submit>Send my photo and quote</button>
             <p class="form__status" data-viz-lead-status role="status" tabindex="-1" hidden></p>
           </form>
         </div>

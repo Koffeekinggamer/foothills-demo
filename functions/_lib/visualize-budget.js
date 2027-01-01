@@ -65,6 +65,10 @@ export async function queueNetworkFinish(env, networkKey, finish) {
   return callLimits(env, 'queue', { clientId: PUBLIC_CLIENT_ID, networkKey, finish });
 }
 
+export async function resetVisitorBudget(env, networkKey) {
+  return callLimits(env, 'reset-visitor', { clientId: PUBLIC_CLIENT_ID, networkKey });
+}
+
 export function retryHeaders(result) {
   if (!result?.retryAfter) return undefined;
   return { 'retry-after': String(result.retryAfter) };

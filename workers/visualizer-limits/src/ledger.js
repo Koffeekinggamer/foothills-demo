@@ -523,6 +523,25 @@ export function release(state, reservationId, now = Date.now()) {
   return { ok: true };
 }
 
+export function resetVisitor(state, clientId, networkKey, now = Date.now()) {
+  rollWindows(state, now);
+  const caps = capsFor(clientId);
+  if (!caps) return deny('unknown_client', 'Unknown visualizer client.', { status: 400 });
+  if (!networkKey) return deny('missing_network', 'Room previews are temporarily unavailable. Please try again later, or call (864) 457-2400.', { status: 503 });
+  const client = clientState(state, clientId, now);
+  const visitor = client.visitors[networkKey];
+  if (visitor) {
+    if (visitor.inFlight) client.concurrent = Math.max(0, client.concurrent - visitor.inFlight);
+    visitor.renders = 0;
+    visitor.classify = 0;
+    visitor.leads = 0;
+    visitor.unlocks = 0;
+    visitor.inFlight = 0;
+    visitor.queuedFinish = '';
+  }
+  return { ok: true, cleared: true };
+}
+
 export function applyLedgerOp(state, op, payload = {}, now = Date.now()) {
   if (op === 'reserve') return reserve(state, payload, now);
   if (op === 'commit') return commit(state, payload.reservationId, now);
@@ -533,5 +552,6 @@ export function applyLedgerOp(state, op, payload = {}, now = Date.now()) {
   if (op === 'cache-put') return writeClassifyCache(state, payload.hash, payload.verdict, payload.reason, now);
   if (op === 'queue') return queueFinish(state, payload.clientId, payload.networkKey, payload.finish, now);
   if (op === 'queue-get') return readQueuedFinish(state, payload.clientId, payload.networkKey, now);
+  if (op === 'reset-visitor') return resetVisitor(state, payload.clientId, payload.networkKey, now);
   return { ok: false, code: 'unknown_op', status: 400 };
 }

@@ -58,7 +58,11 @@ export function bootVisualizer() {
   let photo = null;
   let photoCheckSeq = 0;
   let lastRenderedFinish = '';
+  let pendingPick = '';
   let photoMustAccept = false;
+  const previewUi = { phase: 'idle', message: '', needsLead: false, retry: false };
+  const WAIT_HINT = 'This usually takes 35 to 40 seconds.';
+  const LEAD_GATE_COPY = 'Fill out the information below to receive your hi-res image and 5 more previews.';
   const ROOM_PHOTO_ERROR = "Please upload a photo of the room where the table will go, with the floor visible. Photos of people can't be used.";
   let selected = flow.table ? (byHandle[flow.table] || null) : null;
   let previewClean = '';
@@ -135,7 +139,10 @@ export function bootVisualizer() {
   const rerenderEl = root.querySelector('[data-viz-rerender]');
   const rerenderCopy = root.querySelector('[data-viz-rerender-copy]');
   const rerenderElapsed = root.querySelector('[data-viz-rerender-elapsed]');
-  const generateHint = root.querySelector('[data-step="generate"] > .muted');
+  const generateHint = root.querySelector('[data-viz-generate-hint]') || root.querySelector('[data-step="generate"] > .muted');
+  const leadTitle = root.querySelector('[data-viz-lead-title]');
+  const leadCopy = root.querySelector('[data-viz-lead-copy]');
+  const leadSubmit = root.querySelector('[data-viz-lead-submit]');
   const turnstileSlot = root.querySelector('[data-viz-render-turnstile]');
   const turnstileHint = root.querySelector('[data-viz-turnstile-hint]');
   let turnstileReady = false;
@@ -535,6 +542,7 @@ export function bootVisualizer() {
     });
     document.body.classList.toggle('is-viz-result', !!flow.hasPreview);
     updateDock();
+    syncPreviewUi();
     document.body.classList.toggle('is-viz-flow', !flow.hasPreview);
     if (flow.step === 'photo') {
       ensureTurnstile(photoTurnstileScope());
@@ -574,15 +582,56 @@ export function bootVisualizer() {
     return PREPARING_COPY;
   }
 
+  function syncLeadCopy() {
+    const hasRender = !!previewClean;
+    if (leadTitle) leadTitle.textContent = hasRender ? 'Get the full resolution photo' : 'Unlock 5 more previews';
+    if (leadCopy) {
+      leadCopy.textContent = hasRender
+        ? 'Fill out the information below to receive your hi-res image and 5 more previews.'
+        : 'Fill out the information below to unlock 5 more previews.';
+    }
+    if (leadSubmit) leadSubmit.textContent = hasRender ? 'Send my photo and quote' : 'Unlock my previews';
+  }
+
+  function syncPreviewUi() {
+    const rendering = previewUi.phase === 'rendering' || flow.rendering;
+    const blocked = !rendering && (previewUi.phase === 'gated' || previewUi.phase === 'error');
+    if (generateHint) {
+      generateHint.hidden = false;
+      generateHint.textContent = blocked && previewUi.message ? previewUi.message : WAIT_HINT;
+    }
+    if (blocked && previewWait && !(previewWrap && !previewWrap.hidden)) {
+      previewWait.hidden = false;
+      if (waitCopy) {
+        waitCopy.hidden = false;
+        waitCopy.textContent = previewUi.message;
+      }
+    }
+    if (leadCard && !rendering) leadCard.hidden = !previewUi.needsLead;
+    syncLeadCopy();
+    if (retryBtn && !rendering) {
+      retryBtn.hidden = !previewUi.retry;
+      retryBtn.disabled = waitingForToken();
+      retryBtn.textContent = waitingForToken() ? PREPARING_COPY : 'Try again';
+    }
+  }
+
+  function setPreviewUi(next) {
+    previewUi.phase = next.phase || previewUi.phase;
+    previewUi.message = next.message == null ? previewUi.message : next.message;
+    previewUi.needsLead = next.needsLead == null ? previewUi.needsLead : !!next.needsLead;
+    previewUi.retry = next.retry == null ? previewUi.retry : !!next.retry;
+    syncPreviewUi();
+  }
+
   function syncGenerateControls() {
     const waiting = waitingForToken();
-    const errored = !!(flow.error && flow.error.retry && !flow.rendering && !flow.hasPreview);
     if (generateBtn) {
       generateBtn.hidden = true;
     }
     if (changeWoodBtn) changeWoodBtn.hidden = !flow.hasPreview || flow.rendering;
     if (retryBtn) {
-      retryBtn.hidden = !errored;
+      retryBtn.hidden = !(previewUi.retry && !flow.rendering);
       retryBtn.disabled = waiting;
       retryBtn.textContent = waiting ? PREPARING_COPY : 'Try again';
     }
@@ -1061,7 +1110,7 @@ export function bootVisualizer() {
       renderPhoto.src = photo.dataUrl;
     }
     if (previewWait) previewWait.hidden = busy || !!(previewWrap && !previewWrap.hidden);
-    if (generateHint) generateHint.hidden = false;
+    if (!busy) syncPreviewUi();
     root.classList.toggle('is-busy', busy);
     root.classList.toggle('is-rerendering', rerender);
     updateDock();
@@ -1123,6 +1172,7 @@ export function bootVisualizer() {
 
   function requestPreview(finishId) {
     const finish = applyFinish(finishId);
+    pendingPick = finish;
     const widgetPresent = !!generateWidget();
     const tokenReady = !widgetPresent || !!currentRenderToken();
     const plan = planRender(renderGate, finish, { tokenReady: tokenReady, widgetPresent: widgetPresent });
@@ -1203,6 +1253,8 @@ export function bootVisualizer() {
       remountTurnstile(generateWidget());
       return;
     }
+    pendingPick = currentFinish();
+    setPreviewUi({ phase: 'rendering', message: '', needsLead: previewUi.needsLead, retry: false });
     renderGate = { ...renderGate, inFlight: true, queuedFinish: renderGate.queuedFinish };
     flow = startRender(flow);
     setStep('generate');
@@ -1238,6 +1290,13 @@ export function bootVisualizer() {
           setPhotoRejected(true);
           setStep('photo');
         }
+        const gated = res.status === 429 && !!payload.needsLead;
+        setPreviewUi({
+          phase: gated ? 'gated' : 'error',
+          message: mapped.message || LEAD_GATE_COPY,
+          needsLead: !!payload.needsLead,
+          retry: !!mapped.retry,
+        });
         if (payload.needsLead && leadCard) {
           leadCard.hidden = false;
           remountTurnstile(leadForm);
@@ -1245,6 +1304,7 @@ export function bootVisualizer() {
         if (res.status === 429 && lastRenderedFinish) applyFinish(lastRenderedFinish);
         remountTurnstile(generateWidget());
         updateDock();
+        syncPreviewUi();
         return;
       }
       previewMime = payload.mime || 'image/jpeg';
@@ -1264,17 +1324,21 @@ export function bootVisualizer() {
         remountTurnstile(leadForm);
         showRemaining(payload.remaining, false);
         setStatus('Fill out the information below to receive your hi-res image and 5 more previews.');
+        setPreviewUi({ phase: 'ready', message: '', needsLead: true, retry: false });
       } else if (Number(payload.remaining) === 0) {
         if (leadCard) leadCard.hidden = true;
         showRemaining(0, false);
         setStatus('Your preview is ready.');
+        setPreviewUi({ phase: 'ready', message: '', needsLead: false, retry: false });
       } else {
         if (leadCard) leadCard.hidden = true;
         showRemaining(payload.remaining, true);
         setStatus(remainingCopy(payload.remaining) || 'Your preview is ready.');
+        setPreviewUi({ phase: 'ready', message: '', needsLead: false, retry: false });
       }
       setCompare(50);
       lastRenderedFinish = currentFinish();
+      pendingPick = lastRenderedFinish;
       flow = markRenderReady(flow);
       renderRetryWoods(offeredFinishes());
     } catch (err) {
@@ -1286,9 +1350,11 @@ export function bootVisualizer() {
       } else if (aborted) {
         flow = markRenderFailed(flow, classifyVisualizerError({ aborted: true }));
         setStatus(flow.error.message);
+        setPreviewUi({ phase: 'error', message: flow.error.message, needsLead: previewUi.needsLead, retry: true });
       } else {
         flow = markRenderFailed(flow, mapped);
         setStatus(mapped.message, true);
+        setPreviewUi({ phase: 'error', message: mapped.message, needsLead: previewUi.needsLead, retry: !!mapped.retry });
       }
       updateDock();
     } finally {
@@ -1336,6 +1402,7 @@ export function bootVisualizer() {
     flow = goToStep(flow, 'table');
     flow = goToStep(flow, 'wood');
     flow = startRender(flow);
+    setPreviewUi({ phase: 'rendering', message: '', needsLead: false, retry: false });
     setStep('generate');
     setBusy(true);
     if (params.get('mockPreparing') === '1') {
@@ -1372,6 +1439,7 @@ export function bootVisualizer() {
     actx.fillText('Mock preview with watermark', 64, 120);
     const img = new Image();
     img.onload = function () {
+      previewClean = img.src;
       drawWatermark(img);
       if (beforeImg) beforeImg.src = photo.dataUrl;
       previewWrap.hidden = false;
@@ -1379,6 +1447,7 @@ export function bootVisualizer() {
       leadCard.hidden = false;
       remountTurnstile(leadForm);
       flow = markRenderReady(flow);
+      setPreviewUi({ phase: 'ready', message: '', needsLead: true, retry: false });
       setStep('generate');
       setCompare(50);
       setStatus('Mock result for local screenshots. This is not a live render.');
@@ -1485,6 +1554,9 @@ export function bootVisualizer() {
       photo = null;
       photoCheckSeq += 1;
       lastRenderedFinish = '';
+      pendingPick = '';
+      previewClean = '';
+      setPreviewUi({ phase: 'idle', message: '', needsLead: false, retry: false });
       flow = createFlowState({ handles: handles, product: flow.table });
       showPhotoError('');
       setPhotoRejected(false);
@@ -1667,7 +1739,16 @@ export function bootVisualizer() {
   if (leadForm) {
     leadForm.addEventListener('submit', async function (e) {
       e.preventDefault();
-      if (!previewClean || !photo || !selected) return;
+      if (!photo || !selected) {
+        if (leadStatus) {
+          leadStatus.hidden = false;
+          leadStatus.textContent = !photo
+            ? 'Add a room photo before unlocking more previews.'
+            : 'Choose a dining table before unlocking more previews.';
+          leadStatus.classList.add('is-error');
+        }
+        return;
+      }
       const name = leadForm.querySelector('#viz-name');
       const email = leadForm.querySelector('#viz-email');
       let bad = null;
@@ -1683,27 +1764,29 @@ export function bootVisualizer() {
       if (btn) btn.disabled = true;
       if (leadStatus) { leadStatus.hidden = true; }
       try {
-        const previewBlob = await (await fetch(previewClean)).blob();
-        const previewData = await blobToDataUrl(previewBlob);
         const phone = leadForm.querySelector('#viz-phone');
         const opt = leadForm.querySelector('[name=omnisend]');
         const hp = leadForm.querySelector('[name=company_website]');
+        const body = {
+          name: name.value,
+          email: email.value,
+          phone: phone ? phone.value : '',
+          omnisend: !!(opt && opt.checked),
+          company_website: hp ? hp.value : '',
+          'cf-turnstile-response': turnstileToken(leadForm),
+          handle: selected.handle,
+          finish: pendingPick || currentFinish(),
+          note: noteEl ? noteEl.value : '',
+        };
+        if (photo.dataUrl) body.roomImage = photo.dataUrl;
+        if (previewClean) {
+          const previewBlob = await (await fetch(previewClean)).blob();
+          body.previewImage = await blobToDataUrl(previewBlob);
+        }
         const res = await fetch(root.getAttribute('data-lead'), {
           method: 'POST',
           headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Requested-With': 'fetch' },
-          body: JSON.stringify({
-            name: name.value,
-            email: email.value,
-            phone: phone ? phone.value : '',
-            omnisend: !!(opt && opt.checked),
-            company_website: hp ? hp.value : '',
-            'cf-turnstile-response': turnstileToken(leadForm),
-            handle: selected.handle,
-            finish: currentFinish(),
-            note: noteEl ? noteEl.value : '',
-            roomImage: photo.dataUrl,
-            previewImage: previewData,
-          }),
+          body: JSON.stringify(body),
         });
         const payload = await res.json().catch(function () { return {}; });
         if (!res.ok || !payload.ok) {
@@ -1714,12 +1797,16 @@ export function bootVisualizer() {
           }
           return;
         }
-        cleanImg.src = previewClean;
-        unlock.hidden = false;
+        const hadPreview = !!previewClean;
+        if (hadPreview && cleanImg) cleanImg.src = previewClean;
+        if (unlock) unlock.hidden = !hadPreview;
         leadCard.hidden = true;
         if (leadStatus) leadStatus.hidden = true;
         showRemaining(payload.remaining, true);
         if (payload.remaining != null) setStatus(remainingCopy(payload.remaining));
+        setPreviewUi({ phase: hadPreview ? 'ready' : 'idle', message: '', needsLead: false, retry: false });
+        const finish = pendingPick || currentFinish();
+        if (!hadPreview || (finish && finish !== lastRenderedFinish)) requestPreview(finish);
       } catch (err) {
         if (leadStatus) {
           leadStatus.hidden = false;

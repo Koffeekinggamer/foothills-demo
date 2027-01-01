@@ -365,6 +365,35 @@ test('the photo frame hugs a wide panorama and the actions sit 24px below', {
   }
 });
 
+test('a small photo hugs the frame and a large landscape keeps Continue on screen at 1920', {
+  skip: !distFile('see-it-in-my-space.html') && 'run npm run build first',
+}, async () => {
+  const { chromium } = await import('playwright-core');
+  const server = await startStatic();
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  try {
+    const small = await openPhotoStep(browser, server, { width: 1440, height: 900 }, await photoJpeg(420, 280), 'small.jpg');
+    const smallLayout = await small.evaluate(() => {
+      const frame = document.querySelector('.viz-thumb__frame').getBoundingClientRect();
+      const image = document.querySelector('[data-viz-thumb-img]').getBoundingClientRect();
+      const panel = document.querySelector('.viz-photo-panel').getBoundingClientRect();
+      return { frameW: frame.width, imgW: image.width, panelW: panel.width };
+    });
+    assert.ok(Math.abs(smallLayout.frameW - smallLayout.imgW) <= 4, `small photo frame hugs the image, frame ${smallLayout.frameW} image ${smallLayout.imgW}`);
+    assert.ok(smallLayout.frameW < smallLayout.panelW - 40, `small photo frame is narrower than the column, frame ${smallLayout.frameW} panel ${smallLayout.panelW}`);
+    await small.close();
+
+    const wide = await openPhotoStep(browser, server, { width: 1920, height: 1072 }, await photoJpeg(2400, 1400), 'wide.jpg');
+    await wide.evaluate(() => window.scrollTo(0, 0));
+    const next = await wide.locator('[data-step="photo"] [data-viz-next="table"]').boundingBox();
+    assert.ok(next && next.y + next.height <= 1073, `1920x1072 Continue stays in view, bottom ${next && next.y + next.height}`);
+    await wide.close();
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
 test('a tall portrait keeps the photo actions on screen', {
   skip: !distFile('see-it-in-my-space.html') && 'run npm run build first',
 }, async () => {
@@ -408,7 +437,7 @@ test('a tall portrait keeps the photo actions on screen', {
     assert.ok(mobileLayout.imgH <= 844 * 0.55 + 2, `390 portrait height stays within 55dvh, got ${mobileLayout.imgH}`);
     assert.ok(mobileLayout.frameBottom <= mobileLayout.dockTop + 1, `390 portrait frame stays above the Continue bar, frame ${mobileLayout.frameBottom} dock ${mobileLayout.dockTop}`);
     assert.ok(mobileLayout.changeBottom <= mobileLayout.dockTop + 1, `390 Change photo stays above the Continue bar, change ${mobileLayout.changeBottom} dock ${mobileLayout.dockTop}`);
-    assert.ok(mobileLayout.frameW > mobileLayout.imgW + 8, '390 portrait letterboxes inside the full-width frame');
+    assert.ok(Math.abs(mobileLayout.frameW - mobileLayout.imgW) <= 4, `390 portrait frame hugs the image width, frame ${mobileLayout.frameW} image ${mobileLayout.imgW}`);
     assert.equal(mobileLayout.objectFit, 'contain');
     assert.equal(mobileLayout.changeVisible, true);
     assert.equal(mobileLayout.inlineNextHidden, true);
