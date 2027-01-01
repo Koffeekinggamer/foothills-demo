@@ -25,6 +25,15 @@ import {
   selectTable as selectTableState,
   startRender,
 } from '../data/visualizer-flow.mjs';
+import {
+  PREPARING_COPY,
+  WOOD_PICK_DEBOUNCE_MS,
+  createRenderGate,
+  finishRender,
+  noteWoodPick,
+  planRender,
+  tokenIsFresh,
+} from '../data/visualizer-render.mjs';
 import { WOOD_FINISHES } from '../data/visualizer.mjs';
 
 const FINISH_LABEL = Object.fromEntries(WOOD_FINISHES.map((row) => [row.id, row.label]));
@@ -80,6 +89,7 @@ export function bootVisualizer() {
   const woodTitleEl = root.querySelector('[data-viz-wood-title]');
   const noteEl = root.querySelector('#viz-note');
   const generateBtn = root.querySelector('[data-viz-generate]');
+  const changeWoodBtn = root.querySelector('[data-viz-change-wood]');
   const cancelBtn = root.querySelector('[data-viz-cancel]');
   const retryBtn = root.querySelector('[data-viz-retry]');
   const statusEl = root.querySelector('[data-viz-status]');
@@ -117,16 +127,32 @@ export function bootVisualizer() {
   const rerenderCopy = root.querySelector('[data-viz-rerender-copy]');
   const rerenderElapsed = root.querySelector('[data-viz-rerender-elapsed]');
   const generateHint = root.querySelector('[data-step="generate"] > .muted');
+  const turnstileSlot = root.querySelector('[data-viz-render-turnstile]');
+  const turnstileHint = root.querySelector('[data-viz-turnstile-hint]');
   let turnstileReady = false;
   let pendingGenerate = null;
   let tokenWatch = 0;
+  let renderGate = createRenderGate();
+  let woodPickTimer = 0;
+  let pendingWood = '';
+  let restartAfterAbort = false;
+  let turnstileShown = false;
 
   function asset(path) {
     return base + String(path || '').replace(/^\//, '');
   }
 
   function generateScope() {
+    return root.querySelector('[data-viz-render-turnstile]') || root.querySelector("[data-step='generate']");
+  }
+
+  function generateHoneypotScope() {
     return root.querySelector("[data-step='generate']");
+  }
+
+  function setTurnstileInteractive(on) {
+    if (turnstileSlot) turnstileSlot.classList.toggle('is-interactive', !!on);
+    if (turnstileHint) turnstileHint.hidden = !on;
   }
 
   function setStatus(msg, isError) {
@@ -173,13 +199,22 @@ export function bootVisualizer() {
     return scope ? scope.querySelector('[data-turnstile][data-action="room_visualizer"]') : null;
   }
 
+  function currentRenderToken() {
+    const token = turnstileToken(generateScope());
+    if (!token) return '';
+    if (renderGate.tokenIssuedAt && !tokenIsFresh(renderGate.tokenIssuedAt, Date.now())) return '';
+    return token;
+  }
+
   function markTurnstileReady(ready) {
     turnstileReady = !!ready;
+    if (turnstileReady && !renderGate.tokenIssuedAt) renderGate.tokenIssuedAt = Date.now();
+    if (!turnstileReady) renderGate.tokenIssuedAt = 0;
     updateDock();
     if (turnstileReady && pendingGenerate !== null) {
-      const finish = pendingGenerate === true ? undefined : pendingGenerate;
+      const finish = pendingGenerate === true ? currentFinish() : pendingGenerate;
       pendingGenerate = null;
-      runGenerate(finish);
+      requestPreview(finish);
     }
   }
 
@@ -189,16 +224,19 @@ export function bootVisualizer() {
       markTurnstileReady(true);
       return;
     }
-    markTurnstileReady(!!turnstileToken(generateScope()));
+    markTurnstileReady(!!currentRenderToken() || !generateWidget());
   }
 
   function watchTurnstileToken() {
     if (tokenWatch) return;
     tokenWatch = window.setInterval(function () {
-      if (flow.step !== 'generate' || flow.rendering) return;
-      const token = turnstileToken(generateScope());
+      ensureTurnstile(generateScope());
+      const token = currentRenderToken();
       if (token && !turnstileReady) markTurnstileReady(true);
-      if (!token && turnstileReady && generateWidget()) markTurnstileReady(false);
+      if (!token && generateWidget() && renderGate.tokenIssuedAt && !tokenIsFresh(renderGate.tokenIssuedAt, Date.now())) {
+        markTurnstileReady(false);
+        remountTurnstile(generateWidget());
+      } else if (!token && turnstileReady && generateWidget()) markTurnstileReady(false);
     }, 200);
   }
 
@@ -207,17 +245,32 @@ export function bootVisualizer() {
     const sitekey = el.getAttribute('data-sitekey');
     if (!sitekey) return;
     let size = el.getAttribute('data-size') || 'flexible';
-    if (size === 'flexible' && el.getBoundingClientRect().width < 300) size = 'compact';
+    const renderWidget = el.getAttribute('data-action') === 'room_visualizer';
+    if (!renderWidget && size === 'flexible' && el.getBoundingClientRect().width < 300) size = 'compact';
     const opts = { sitekey: sitekey, size: size };
     const action = el.getAttribute('data-action');
     const theme = el.getAttribute('data-theme');
+    const appearance = el.getAttribute('data-appearance');
     if (action) opts.action = action;
     if (theme) opts.theme = theme;
+    if (appearance) opts.appearance = appearance;
     if (el.getAttribute('data-action') === 'room_visualizer') {
-      opts.callback = function () { markTurnstileReady(true); };
-      opts['expired-callback'] = function () { markTurnstileReady(false); };
+      opts.callback = function () {
+        renderGate.tokenIssuedAt = Date.now();
+        setTurnstileInteractive(false);
+        markTurnstileReady(true);
+      };
+      opts['expired-callback'] = function () {
+        markTurnstileReady(false);
+        remountTurnstile(generateWidget());
+      };
       opts['error-callback'] = function () { markTurnstileReady(false); };
-      opts['timeout-callback'] = function () { markTurnstileReady(false); };
+      opts['timeout-callback'] = function () {
+        markTurnstileReady(false);
+        remountTurnstile(generateWidget());
+      };
+      opts['before-interactive-callback'] = function () { setTurnstileInteractive(true); };
+      opts['after-interactive-callback'] = function () { setTurnstileInteractive(false); };
     }
     const id = window.turnstile.render(el, opts);
     if (id) el.setAttribute('data-widget-id', String(id));
@@ -352,12 +405,11 @@ export function bootVisualizer() {
       keepSwatch.src = sized;
       keepSwatch.hidden = false;
     }
-    root.querySelectorAll('[data-handle]').forEach(function (btn) {
-      if (btn.classList.contains('viz-pick') || btn.hasAttribute('data-handle')) {
-        if (btn.classList.contains('viz-pick')) {
-          btn.setAttribute('aria-pressed', btn.getAttribute('data-handle') === handle ? 'true' : 'false');
-        }
-      }
+    root.querySelectorAll('.viz-pick[data-handle]').forEach(function (btn) {
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-handle') === handle ? 'true' : 'false');
+    });
+    root.querySelectorAll('[data-viz-card-continue]').forEach(function (btn) {
+      btn.hidden = btn.getAttribute('data-handle') !== handle;
     });
     syncFinishes(row.finishes || ['as-shown']);
     updateDock();
@@ -422,8 +474,10 @@ export function bootVisualizer() {
     updateDock();
     document.body.classList.toggle('is-viz-flow', !flow.hasPreview);
     if (flow.step === 'generate') {
-      const genWidget = generateWidget();
-      remountTurnstile(genWidget);
+      if (!turnstileShown && generateWidget() && !currentRenderToken()) remountTurnstile(generateWidget());
+      turnstileShown = true;
+    } else {
+      turnstileShown = false;
     }
     syncDockMetrics();
     if (!focusHeading) return;
@@ -440,39 +494,45 @@ export function bootVisualizer() {
   }
 
   function waitingForToken() {
-    return flow.step === 'generate' && !flow.rendering && !flow.hasPreview && !!generateWidget() && !turnstileReady;
+    return !!pendingGenerate && !!generateWidget() && !currentRenderToken();
   }
 
   function dockLabel() {
     if (flow.rendering) return 'Cancel';
     if (flow.step === 'photo') return 'Continue to table';
     if (flow.step === 'table') return 'Continue to wood';
-    if (flow.step === 'wood') return 'Continue to preview';
-    if (waitingForToken()) return 'Getting ready';
+    if (flow.step === 'wood') return 'Pick a wood';
+    if (waitingForToken()) return PREPARING_COPY;
     if (flow.error && flow.error.retry) return 'Try again';
     if (flow.hasPreview) return 'Get the full photo';
-    return 'Generate room preview';
+    return PREPARING_COPY;
   }
 
   function syncGenerateControls() {
     const waiting = waitingForToken();
     const errored = !!(flow.error && flow.error.retry && !flow.rendering && !flow.hasPreview);
     if (generateBtn) {
-      generateBtn.hidden = errored || flow.rendering || flow.hasPreview;
-      generateBtn.disabled = flow.rendering || waiting || !(flow.photoReady && flow.table);
-      generateBtn.textContent = waiting ? 'Getting ready' : 'Generate room preview';
+      generateBtn.hidden = true;
     }
+    if (changeWoodBtn) changeWoodBtn.hidden = !flow.hasPreview || flow.rendering;
     if (retryBtn) {
       retryBtn.hidden = !errored;
       retryBtn.disabled = waiting;
-      retryBtn.textContent = waiting ? 'Getting ready' : 'Try again';
+      retryBtn.textContent = waiting ? PREPARING_COPY : 'Try again';
     }
   }
 
   function syncDockMetrics() {
+    const header = document.querySelector('.header');
+    if (header) {
+      const headerH = Math.ceil(header.getBoundingClientRect().height) + 'px';
+      document.body.style.setProperty('--viz-header-h', headerH);
+      document.documentElement.style.setProperty('--viz-header-h', headerH);
+    }
     const mobile = window.matchMedia('(max-width: 767px)').matches;
     if (!mobile || !dock || dock.hidden) {
       document.body.style.setProperty('--viz-dock-h', '0px');
+      document.documentElement.style.setProperty('--viz-dock-h', '0px');
       return;
     }
     const height = Math.ceil(dock.getBoundingClientRect().height);
@@ -493,13 +553,14 @@ export function bootVisualizer() {
     }
     const next = root.querySelector('[data-viz-next="table"]');
     if (next) next.disabled = !flow.photoReady;
-    const woodNext = root.querySelector('[data-viz-next="wood"]');
-    if (woodNext) woodNext.disabled = !flow.table;
+    root.querySelectorAll('[data-viz-next="wood"]').forEach(function (woodNext) {
+      woodNext.disabled = !flow.table;
+    });
     if (dock) {
       const submit = leadCard && !leadCard.hidden ? leadCard.querySelector('[type="submit"]') : null;
       const box = submit ? submit.getBoundingClientRect() : null;
       const leadOnScreen = !!(box && box.height > 0 && box.top < window.innerHeight - 12 && box.bottom > 72);
-      dock.hidden = !!(leadOnScreen && flow.hasPreview && !flow.rendering);
+      dock.hidden = flow.step === 'table' || flow.step === 'wood' || !!(leadOnScreen && flow.hasPreview && !flow.rendering);
     }
     syncDockMetrics();
   }
@@ -853,6 +914,86 @@ export function bootVisualizer() {
     progressTimer = window.setInterval(tick, 1000);
   }
 
+  function applyFinish(finishId) {
+    const id = finishId || currentFinish();
+    const input = root.querySelector('input[name="finish"][value="' + id + '"]');
+    if (input && !input.disabled) input.checked = true;
+    flow = selectFinish(flow, id, offeredFinishes());
+    renderRetryWoods(offeredFinishes());
+    updateSummary();
+    return flow.finish;
+  }
+
+  function showPreparing() {
+    flow = startRender(flow);
+    setStep('generate');
+    setBusy(true);
+    if (renderCopy) renderCopy.textContent = PREPARING_COPY;
+    if (waitCopy) waitCopy.textContent = PREPARING_COPY;
+    setStatus(PREPARING_COPY);
+  }
+
+  function requestPreview(finishId) {
+    const finish = applyFinish(finishId);
+    const widgetPresent = !!generateWidget();
+    const tokenReady = !widgetPresent || !!currentRenderToken();
+    const plan = planRender(renderGate, finish, { tokenReady: tokenReady, widgetPresent: widgetPresent });
+    renderGate = plan.gate;
+    if (plan.action === 'ignore') return;
+    if (plan.action === 'restart') {
+      restartAfterAbort = true;
+      pendingWood = plan.finish;
+      if (abort) abort.abort();
+      return;
+    }
+    if (plan.action === 'wait-token') {
+      pendingGenerate = plan.finish;
+      showPreparing();
+      if (generateWidget() && renderGate.tokenIssuedAt && !tokenIsFresh(renderGate.tokenIssuedAt, Date.now())) {
+        remountTurnstile(generateWidget());
+      } else {
+        ensureTurnstile(generateScope());
+      }
+      updateDock();
+      return;
+    }
+    runGenerate(plan.finish);
+  }
+
+  function cancelPendingPreview() {
+    if (woodPickTimer) {
+      window.clearTimeout(woodPickTimer);
+      woodPickTimer = 0;
+    }
+    pendingWood = '';
+    pendingGenerate = null;
+    restartAfterAbort = false;
+    renderGate = { ...renderGate, queuedFinish: null, inFlight: false };
+    if (abort) abort.abort();
+    else if (flow.rendering) {
+      flow = markRenderFailed(flow, classifyVisualizerError({ aborted: true }));
+      setBusy(false);
+      stopProgressClock();
+      setStatus(flow.error.message);
+    }
+  }
+
+  function pickWood(finishId) {
+    const noted = noteWoodPick(renderGate, finishId, Date.now(), WOOD_PICK_DEBOUNCE_MS);
+    if (!noted.accepted) return;
+    renderGate = noted.gate;
+    pendingWood = finishId;
+    applyFinish(finishId);
+    showPreparing();
+    if (woodPickTimer) window.clearTimeout(woodPickTimer);
+    woodPickTimer = window.setTimeout(function () {
+      woodPickTimer = 0;
+      const next = pendingWood;
+      pendingWood = '';
+      requestPreview(next);
+    }, WOOD_PICK_DEBOUNCE_MS);
+  }
+
   async function runGenerate(finishOverride) {
     if (!photo) {
       showPhotoError(photoErrorMessage('type'));
@@ -865,16 +1006,18 @@ export function bootVisualizer() {
       setStep('table');
       return;
     }
-    if (finishOverride) {
-      const input = root.querySelector('input[name="finish"][value="' + finishOverride + '"]');
-      if (input && !input.disabled) input.checked = true;
-      flow = selectFinish(flow, finishOverride, offeredFinishes());
-      renderRetryWoods(offeredFinishes());
-      updateSummary();
-    } else {
-      flow = selectFinish(flow, currentFinish(), offeredFinishes());
+    if (finishOverride) applyFinish(finishOverride);
+    else flow = selectFinish(flow, currentFinish(), offeredFinishes());
+    if (generateWidget() && !currentRenderToken()) {
+      renderGate = { ...renderGate, inFlight: false };
+      pendingGenerate = finishOverride || currentFinish();
+      showPreparing();
+      remountTurnstile(generateWidget());
+      return;
     }
+    renderGate = { ...renderGate, inFlight: true, queuedFinish: renderGate.queuedFinish };
     flow = startRender(flow);
+    setStep('generate');
     abort = new AbortController();
     const timer = window.setTimeout(function () { if (abort) abort.abort(); }, RENDER_TIMEOUT_MS);
     setBusy(true);
@@ -882,13 +1025,6 @@ export function bootVisualizer() {
     if (flow.hasPreview) scrollPreviewIntoView();
     if (retryBtn) retryBtn.hidden = true;
     if (generateBtn) generateBtn.hidden = true;
-    if (generateWidget() && !turnstileToken(generateScope())) {
-      pendingGenerate = finishOverride || true;
-      remountTurnstile(generateWidget());
-      window.clearTimeout(timer);
-      abort = null;
-      return;
-    }
     try {
       const res = await fetch(root.getAttribute('data-visualize'), {
         method: 'POST',
@@ -899,8 +1035,8 @@ export function bootVisualizer() {
           note: noteEl ? noteEl.value : '',
           image: photo.dataUrl,
           imageType: photo.type,
-          company_website: honeypotValue(generateScope()),
-          'cf-turnstile-response': turnstileToken(generateScope()),
+          company_website: honeypotValue(generateHoneypotScope()),
+          'cf-turnstile-response': currentRenderToken() || turnstileToken(generateScope()),
         }),
         signal: abort.signal,
       });
@@ -909,7 +1045,6 @@ export function bootVisualizer() {
         const mapped = classifyVisualizerError({ status: res.status, error: payload.error, code: payload.code });
         flow = markRenderFailed(flow, mapped);
         setStatus(mapped.message, true);
-        remountTurnstile(generateWidget());
         updateDock();
         return;
       }
@@ -935,21 +1070,31 @@ export function bootVisualizer() {
       const timedOut = err && err.name === 'AbortError' && Date.now() - renderStarted >= RENDER_TIMEOUT_MS - 250;
       const aborted = err && err.name === 'AbortError' && !timedOut;
       const mapped = classifyVisualizerError({ aborted: aborted, timedOut: timedOut || (err && err.name === 'AbortError' && timedOut), status: 502 });
-      if (aborted) {
+      if (aborted && restartAfterAbort) {
+        restartAfterAbort = false;
+      } else if (aborted) {
         flow = markRenderFailed(flow, classifyVisualizerError({ aborted: true }));
         setStatus(flow.error.message);
       } else {
         flow = markRenderFailed(flow, mapped);
         setStatus(mapped.message, true);
       }
-      remountTurnstile(generateWidget());
       updateDock();
     } finally {
       window.clearTimeout(timer);
       stopProgressClock();
-      setBusy(false);
-      if (!flow.hasPreview) remountTurnstile(generateWidget());
+      const done = finishRender(renderGate);
+      renderGate = done.gate;
+      const queued = done.queuedFinish || (restartAfterAbort ? pendingWood : '');
+      restartAfterAbort = false;
+      remountTurnstile(generateWidget());
       abort = null;
+      if (queued) {
+        setBusy(true);
+        requestPreview(queued);
+      } else {
+        setBusy(false);
+      }
     }
   }
 
@@ -972,7 +1117,7 @@ export function bootVisualizer() {
   function showMockLoading() {
     const host = window.location.hostname;
     if (host !== 'localhost' && host !== '127.0.0.1') return;
-    if (params.get('mockLoading') !== '1' || params.get('mockResult') === '1') return;
+    if ((params.get('mockLoading') !== '1' && params.get('mockPreparing') !== '1') || params.get('mockResult') === '1') return;
     photo = { blob: null, dataUrl: mockRoomPhoto(), type: 'image/jpeg' };
     if (thumbImg) thumbImg.src = photo.dataUrl;
     showRoomStill(photo.dataUrl);
@@ -982,6 +1127,13 @@ export function bootVisualizer() {
     flow = startRender(flow);
     setStep('generate');
     setBusy(true);
+    if (params.get('mockPreparing') === '1') {
+      pendingGenerate = 'as-shown';
+      if (renderCopy) renderCopy.textContent = PREPARING_COPY;
+      if (waitCopy) waitCopy.textContent = PREPARING_COPY;
+      setStatus(PREPARING_COPY);
+      return;
+    }
     startProgressClock();
     setStatus('Mock loading state for local screenshots. This is not a live render.');
   }
@@ -1136,7 +1288,21 @@ export function bootVisualizer() {
   }
 
   root.querySelectorAll('.viz-pick[data-handle]').forEach(function (btn) {
-    btn.addEventListener('click', function () { selectTable(btn.getAttribute('data-handle')); });
+    btn.addEventListener('click', function () {
+      const handle = btn.getAttribute('data-handle');
+      if (flow.step === 'table' && flow.table === handle) {
+        setStep('wood');
+        return;
+      }
+      selectTable(handle);
+    });
+  });
+  root.querySelectorAll('[data-viz-card-continue]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const handle = btn.getAttribute('data-handle');
+      if (handle && flow.table !== handle) selectTable(handle);
+      setStep('wood');
+    });
   });
   root.querySelectorAll('[data-viz-next]').forEach(function (btn) {
     btn.addEventListener('click', function () { setStep(btn.getAttribute('data-viz-next')); });
@@ -1182,42 +1348,47 @@ export function bootVisualizer() {
       updateSummary();
     });
   });
+  root.querySelectorAll('.viz-swatch[data-finish-id]').forEach(function (label) {
+    label.addEventListener('click', function () {
+      const id = label.getAttribute('data-finish-id');
+      const input = label.querySelector('input');
+      if (!id || (input && input.disabled) || flow.step !== 'wood') return;
+      pickWood(id);
+    });
+  });
+  if (changeWoodBtn) {
+    changeWoodBtn.addEventListener('click', function () {
+      pendingGenerate = null;
+      setStep('wood');
+    });
+  }
   if (retryWoods) {
     retryWoods.addEventListener('click', function (e) {
       const btn = e.target.closest('[data-retry-finish]');
-      if (!btn || flow.rendering) return;
+      if (!btn) return;
       const id = btn.getAttribute('data-retry-finish');
       const input = root.querySelector('input[name="finish"][value="' + id + '"]');
       if (input && !input.disabled) input.checked = true;
       flow = selectFinish(flow, id, offeredFinishes());
       renderRetryWoods(offeredFinishes());
       updateSummary();
-      remountTurnstile(generateWidget());
       scrollPreviewIntoView();
-      runGenerate(id);
+      requestPreview(id);
     });
   }
   if (dockBtn) {
     dockBtn.addEventListener('click', function () {
       if (flow.rendering) {
-        pendingGenerate = null;
-        if (abort) abort.abort();
-        else {
-          flow = markRenderFailed(flow, classifyVisualizerError({ aborted: true }));
-          setBusy(false);
-          stopProgressClock();
-          setStatus(flow.error.message);
-        }
+        cancelPendingPreview();
         return;
       }
       if (flow.step === 'photo') setStep('table');
       else if (flow.step === 'table') setStep('wood');
-      else if (flow.step === 'wood') setStep('generate');
+      else if (flow.step === 'wood') return;
       else if (flow.hasPreview && leadCard && !leadCard.hidden) leadCard.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       else if (waitingForToken()) {
-        pendingGenerate = true;
         updateDock();
-      } else runGenerate();
+      } else if (flow.error && flow.error.retry) requestPreview(currentFinish());
     });
   }
 
@@ -1229,6 +1400,7 @@ export function bootVisualizer() {
   }
   applyFilters();
   syncStepUi(false);
+  remountTurnstile(generateWidget());
   watchTurnstileToken();
   window.addEventListener('scroll', updateDock, { passive: true });
   window.addEventListener('resize', function () {
@@ -1238,21 +1410,11 @@ export function bootVisualizer() {
 
   if (cancelBtn) {
     cancelBtn.addEventListener('click', function () {
-      if (abort) abort.abort();
+      cancelPendingPreview();
     });
   }
   if (retryBtn) retryBtn.addEventListener('click', function () {
-    remountTurnstile(generateWidget());
-    if (waitingForToken() || (generateWidget() && !turnstileToken(generateScope()))) {
-      pendingGenerate = true;
-      updateDock();
-      return;
-    }
-    runGenerate();
-  });
-  if (generateBtn) generateBtn.addEventListener('click', function () {
-    if (waitingForToken()) return;
-    runGenerate();
+    requestPreview(currentFinish());
   });
 
   if (compareRange) {

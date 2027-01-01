@@ -106,12 +106,13 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
 
       <li class="viz-step" data-step="table" hidden>
         <h2 class="h3">Choose your table</h2>
-        <div class="viz-selected" data-viz-selected>
+        <div class="viz-selected viz-selected--table" data-viz-selected>
           <img data-viz-selected-img alt="Selected dining table" width="160" height="120" decoding="async" hidden />
           <div>
             <p class="viz-selected__title" data-viz-title></p>
             <a class="textlink" data-viz-product-link href={withBase('/collections/dining-tables')}>View this table</a>
           </div>
+          <button class="btn viz-selected__continue" type="button" data-viz-table-continue data-viz-next="wood" disabled>Continue</button>
         </div>
         <div class="viz-toolbar">
           <div class="field viz-search">
@@ -158,11 +159,16 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
         <ul class="viz-picker" role="list" aria-labelledby="viz-picker-label">
           {catalog.map((piece) => (
             <li data-viz-card data-handle={piece.handle} data-shape={piece.shape} data-base={piece.base} data-styles={piece.styles.join(' ')} data-search={`${piece.title} ${piece.rawTitle} ${piece.handle} ${piece.type} ${piece.wood} ${(piece.tags || []).join(' ')}`.toLowerCase()}>
-              <button class="viz-pick" type="button" data-handle={piece.handle} aria-pressed="false" aria-label={piece.title}>
-                <CatalogImg file={piece.image} alt={piece.alt} width={piece.width} height={piece.height} variant={piece.card ? 'card' : 'thumb'} thumb={piece.thumb} card={piece.card} sizes="(max-width: 767px) 44vw, 180px" />
-                <span>{piece.title}</span>
-                <span class="viz-pick__check" aria-hidden="true"></span>
-              </button>
+              <div class="viz-card">
+                <button class="viz-pick" type="button" data-handle={piece.handle} aria-pressed="false" aria-label={piece.title}>
+                  <span class="viz-pick__media">
+                    <CatalogImg file={piece.image} alt={piece.alt} width={piece.width} height={piece.height} variant={piece.card ? 'card' : 'thumb'} thumb={piece.thumb} card={piece.card} sizes="(max-width: 767px) 44vw, 180px" />
+                    <span class="viz-pick__check" aria-hidden="true"></span>
+                  </span>
+                  <span>{piece.title}</span>
+                </button>
+                <button class="btn viz-pick__continue" type="button" data-viz-card-continue data-handle={piece.handle} hidden>Continue to wood</button>
+              </div>
             </li>
           ))}
         </ul>
@@ -175,7 +181,7 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
 
       <li class="viz-step" data-step="wood" hidden>
         <h2 class="h3">Choose your wood</h2>
-        <p class="muted">Keep the wood shown on this table, or pick another wood species offered for it.</p>
+        <p class="muted">Keep the wood shown on this table, or pick another wood species offered for it. Your preview starts when you pick a wood.</p>
         <div class="viz-wood">
         <div class="viz-selected viz-selected--wood" data-viz-wood-selected>
           <img data-viz-wood-img alt="Selected dining table" width="320" height="240" decoding="async" hidden />
@@ -203,7 +209,6 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
         </fieldset>
         <div class="btn-row viz-step-actions">
           <button class="btn btn--secondary" type="button" data-viz-back="table">Back to table</button>
-          <button class="btn" type="button" data-viz-next="generate">Continue to preview</button>
         </div>
         </div>
       </li>
@@ -215,7 +220,7 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
         <div class="viz-preview-slot" data-viz-preview-slot>
         <div class="viz-preview-wait" data-viz-preview-wait>
           <img data-viz-room-still src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="Your dining room photo" width="1280" height="960" decoding="async" hidden />
-          <p class="muted" data-viz-wait-copy>Your room preview will appear here.</p>
+          <p class="muted" data-viz-wait-copy>Preparing your preview</p>
         </div>
         <div class="viz-render" data-viz-render hidden>
           <div class="viz-render__frame">
@@ -226,6 +231,10 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
               <p class="viz-elapsed tnum" data-viz-elapsed hidden></p>
             </div>
           </div>
+        </div>
+        <div class="viz-turnstile-slot" data-viz-render-turnstile>
+          <p class="viz-turnstile-hint" data-viz-turnstile-hint hidden>Tap to confirm you're human and your preview will start.</p>
+          <Turnstile action="room_visualizer" appearance="interaction-only" />
         </div>
         <div class="viz-preview" data-viz-preview hidden>
           <div class="viz-preview__stage">
@@ -266,13 +275,6 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
         </div>
         <div class="viz-generate__side">
         <Honeypot id="hp-visualizer-generate" />
-        <Turnstile action="room_visualizer" />
-        <div class="btn-row viz-step-actions">
-          <button class="btn btn--secondary" type="button" data-viz-back="wood">Back to wood</button>
-          <button class="btn" type="button" data-viz-generate disabled>Generate room preview</button>
-          <button class="btn btn--secondary" type="button" data-viz-cancel hidden>Cancel</button>
-          <button class="btn" type="button" data-viz-retry hidden>Try again</button>
-        </div>
         <div class="viz-summary" data-viz-summary>
           <p><span class="muted">Table</span> <span data-viz-summary-table></span></p>
           <p><span class="muted">Wood</span> <span data-viz-summary-wood>As shown</span></p>
@@ -284,6 +286,11 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
             <textarea class="textarea" id="viz-note" name="note" maxlength="240" rows="3" placeholder="Replace my current table, keep my chairs"></textarea>
           </div>
         </details>
+        <div class="btn-row viz-step-actions">
+          <button class="btn btn--secondary" type="button" data-viz-change-wood hidden>Change wood</button>
+          <button class="btn btn--secondary" type="button" data-viz-cancel hidden>Cancel</button>
+          <button class="btn" type="button" data-viz-retry hidden>Try again</button>
+        </div>
         <p class="viz-status" data-viz-status role="status" aria-live="polite" hidden></p>
         <div class="viz-progress" data-viz-progress hidden>
           <span class="viz-progress__bar" aria-hidden="true"></span>

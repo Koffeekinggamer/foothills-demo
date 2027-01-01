@@ -25,6 +25,10 @@ function barePath(pathname) {
   return String(pathname || '').replace(/\.html$/, '').replace(/\/$/, '') || '/';
 }
 
+function requestNow(context) {
+  return context && context.now instanceof Date ? context.now : new Date();
+}
+
 function applyPageHeaders(response) {
   const headers = new Headers(response.headers);
   for (const [name, value] of Object.entries(PAGE_HEADERS)) {
@@ -132,7 +136,7 @@ async function failOpen(context, url) {
 export async function handleSaleRequest(context) {
   const url = new URL(context.request.url);
   try {
-    const phase = promoPhase(new Date(), url.search, url.hostname);
+    const phase = promoPhase(requestNow(context), url.search, url.hostname);
     const redirectTo = saleRedirect(url.pathname, phase, url.search, url.hostname);
     if (redirectTo) {
       return applyPageHeaders(Response.redirect(withQuery(redirectTo, url), 302));
@@ -161,7 +165,7 @@ export async function handleSaleRequest(context) {
 export async function handleSitemapRequest(context) {
   try {
     const url = new URL(context.request.url);
-    const phase = promoPhase(new Date(), url.search, url.hostname);
+    const phase = promoPhase(requestNow(context), url.search, url.hostname);
     const response = await context.next();
     if (phase === 'december') return response;
     const xml = await response.text();

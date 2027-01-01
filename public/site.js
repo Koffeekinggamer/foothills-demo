@@ -330,6 +330,7 @@
     if (!window.turnstile) return;
     document.querySelectorAll("[data-turnstile]").forEach(function (el) {
       if (el.getAttribute("data-widget-id")) return;
+      if (el.closest("[data-viz-render-turnstile]")) return;
       var sitekey = el.getAttribute("data-sitekey");
       if (!sitekey) return;
       var size = el.getAttribute("data-size") || "flexible";
@@ -337,8 +338,10 @@
       var opts = { sitekey: sitekey, size: size };
       var action = el.getAttribute("data-action");
       var theme = el.getAttribute("data-theme");
+      var appearance = el.getAttribute("data-appearance");
       if (action) opts.action = action;
       if (theme) opts.theme = theme;
+      if (appearance) opts.appearance = appearance;
       var id = window.turnstile.render(el, opts);
       if (id) el.setAttribute("data-widget-id", String(id));
     });
