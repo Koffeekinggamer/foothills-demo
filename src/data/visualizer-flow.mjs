@@ -2,8 +2,8 @@
 
 export const STEPS = ['photo', 'table', 'wood', 'generate'];
 
-const TYPE_ERROR = 'Please choose a JPEG, PNG, or WebP photo of your room.';
-const SIZE_ERROR = 'That photo is too large. Please choose a smaller JPEG, PNG, or WebP image.';
+const TYPE_ERROR = 'Please choose a JPEG, PNG, WebP, or HEIC photo of your room.';
+const SIZE_ERROR = 'That photo is too large. Please choose a smaller photo.';
 const TIMEOUT_ERROR = 'The preview took too long. Please try again.';
 const UPSTREAM_ERROR = 'We could not generate that preview. Please try again, or call (864) 457-2400.';
 const TURNSTILE_ERROR = 'We could not verify that submission. Please try again, or call the store at (864) 457-2400.';
@@ -97,7 +97,7 @@ export function classifyVisualizerError({ status, error, code, aborted, timedOut
     return { retry: true, message: text || TURNSTILE_ERROR };
   }
   if (/too large/i.test(text)) return { retry: false, message: text || SIZE_ERROR };
-  if (/JPEG, PNG, or WebP/i.test(text)) return { retry: false, message: text || TYPE_ERROR };
+  if (/JPEG, PNG, WebP, or HEIC/i.test(text) || /JPEG, PNG, or WebP/i.test(text)) return { retry: false, message: text || TYPE_ERROR };
   if (text === ROOM_PHOTO_ERROR) return { retry: false, message: ROOM_PHOTO_ERROR };
   if (status === 400 && text) return { retry: true, message: text };
   if (status === 400) return { retry: true, message: TURNSTILE_ERROR };

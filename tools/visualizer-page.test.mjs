@@ -55,6 +55,7 @@ test('source pages link See It in My Space from home, nav, and dining table prod
   assert.match(base, /\/see-it-in-my-space/);
   assert.match(customize, /See It in My Space/);
   assert.match(page, /Add your room photo/);
+  assert.match(page, /Use a well-lit photo with the floor visible/);
   assert.match(page, /data-viz-photo-reject/);
   assert.match(page, /role="alert"/);
   assert.match(page, /Please upload a photo of the room where the table will go, with the floor visible/);
@@ -78,7 +79,7 @@ test('source pages link See It in My Space from home, nav, and dining table prod
   assert.equal(page.includes('viz-step__kicker'), false);
   assert.match(page, /35 to 40 seconds/);
   assert.match(page, /viz-progress-nav__bar/);
-  assert.match(page, /id="viz-camera-capture"[^>]*accept="image\/jpeg,image\/png,image\/webp"/);
+  assert.match(page, /id="viz-camera-capture"[^>]*accept="image\/jpeg,image\/png,image\/webp,image\/heic,image\/heif"/);
   assert.match(page, /viz-pick__check/);
   assert.match(page, /data-viz-card-continue/);
   assert.match(page, /data-viz-table-continue/);
@@ -130,8 +131,8 @@ test('built visualizer and dining table pages keep the entry points, with no das
   assert.match(viz, /Keep table(?:'|&#39;)s shown wood &amp; stain|Keep table's shown wood &amp; stain/);
   assert.match(viz, /Take a photo/);
   assert.match(viz, /Upload a photo/);
-  assert.match(viz, /accept="image\/jpeg,image\/png,image\/webp"/);
-  assert.match(viz, /id="viz-camera-capture"[^>]*accept="image\/jpeg,image\/png,image\/webp"/);
+  assert.match(viz, /accept="image\/jpeg,image\/png,image\/webp,image\/heic,image\/heif"/);
+  assert.match(viz, /id="viz-camera-capture"[^>]*accept="image\/jpeg,image\/png,image\/webp,image\/heic,image\/heif"/);
   assert.equal(viz.includes('accept="image/*"'), false);
   assert.match(viz, /capture="environment"/);
   assert.match(viz, /role="dialog"/);

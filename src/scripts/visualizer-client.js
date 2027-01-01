@@ -1,16 +1,17 @@
 /* See It in My Space: room photo, table picker, wood, preview, and lead gate. */
 import {
-  MAX_SOURCE_BYTES,
-  TARGET_BYTES,
+  JPEG_QUALITY,
+  MAX_UPLOAD_BYTES,
   fitLongEdge,
   isAllowedPhotoType,
-  nextCompressPass,
+  nextFitPass,
   orientationDrawParams,
   orientedSize,
   photoErrorMessage,
   readJpegOrientation,
   readJpegSize,
   shouldApplyExif,
+  shouldLoadHeicConverter,
 } from '../data/visualizer-photo.mjs';
 import {
   canAdvance,
@@ -590,7 +591,7 @@ export function bootVisualizer() {
       const submit = leadCard && !leadCard.hidden ? leadCard.querySelector('[type="submit"]') : null;
       const box = submit ? submit.getBoundingClientRect() : null;
       const leadOnScreen = !!(box && box.height > 0 && box.top < window.innerHeight - 12 && box.bottom > 72);
-      dock.hidden = flow.step === 'table' || flow.step === 'wood' || !!(leadOnScreen && flow.hasPreview && !flow.rendering);
+      dock.hidden = flow.step === 'photo' || flow.step === 'table' || flow.step === 'wood' || !!(leadOnScreen && flow.hasPreview && !flow.rendering);
     }
     syncDockMetrics();
   }
@@ -641,39 +642,73 @@ export function bootVisualizer() {
     }
   }
 
-  function loadBitmap(file) {
-    if (window.createImageBitmap) {
-      return createImageBitmap(file, { imageOrientation: 'none' }).then(function (bitmap) {
-        return { source: bitmap, raw: true };
-      }).catch(function () {
-        return createImageBitmap(file).then(function (bitmap) {
-          return { source: bitmap, raw: false };
-        });
-      }).catch(function () {
-        return loadHtmlImage(file).then(function (img) {
-          return { source: img, raw: false };
-        });
-      });
+  async function convertHeicFile(file) {
+    const mod = await import('heic2any');
+    const convert = mod.default || mod;
+    const result = await convert({ blob: file, toType: 'image/jpeg', quality: 0.92 });
+    const blob = Array.isArray(result) ? result[0] : result;
+    if (!blob) throw { kind: 'read' };
+    return blob;
+  }
+
+  async function decodeOrientedBitmap(file) {
+    if (!window.createImageBitmap) return null;
+    try {
+      const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      return { source: bitmap, oriented: true, raw: false };
+    } catch (e) {
+      return null;
     }
-    return loadHtmlImage(file).then(function (img) {
-      return { source: img, raw: false };
-    });
+  }
+
+  async function decodeRawBitmap(file) {
+    if (window.createImageBitmap) {
+      try {
+        const bitmap = await createImageBitmap(file, { imageOrientation: 'none' });
+        return { source: bitmap, oriented: false, raw: true };
+      } catch (e) {}
+      try {
+        const bitmap = await createImageBitmap(file);
+        return { source: bitmap, oriented: false, raw: false };
+      } catch (e) {}
+    }
+    const img = await loadHtmlImage(file);
+    return { source: img, oriented: false, raw: false };
+  }
+
+  async function loadPhotoSource(file) {
+    const oriented = await decodeOrientedBitmap(file);
+    if (oriented) {
+      const turn = readJpegOrientation(new Uint8Array(await file.arrayBuffer()));
+      const stored = readJpegSize(new Uint8Array(await file.arrayBuffer()));
+      const bitW = oriented.source.width || 0;
+      const bitH = oriented.source.height || 0;
+      const ignored = stored && turn >= 5 && bitW === stored.width && bitH === stored.height && stored.width !== stored.height;
+      if (!ignored) return oriented;
+      if (oriented.source.close) oriented.source.close();
+    }
+    if (shouldLoadHeicConverter({ type: file.type, name: file.name, nativeDecoded: false })) {
+      const converted = await convertHeicFile(file);
+      const decoded = await decodeOrientedBitmap(converted) || await decodeRawBitmap(converted);
+      return decoded;
+    }
+    return decodeRawBitmap(file);
   }
 
   async function preparePhoto(file) {
     if (!file) throw { kind: 'type' };
     if (!isAllowedPhotoType(file.type, file.name)) throw { kind: 'type' };
-    if (file.size > MAX_SOURCE_BYTES) throw { kind: 'size' };
     const buffer = await file.arrayBuffer();
     const bytes = new Uint8Array(buffer);
     const orientation = readJpegOrientation(bytes);
     const jpegSize = readJpegSize(bytes);
-    const source = new Blob([bytes], { type: file.type || 'image/jpeg' });
-    const loaded = await loadBitmap(source);
+    const source = new Blob([bytes], { type: file.type || 'application/octet-stream' });
+    const named = new File([source], file.name || 'room.jpg', { type: file.type || source.type });
+    const loaded = await loadPhotoSource(named);
     const bitmap = loaded.source;
     const rawW = bitmap.width || bitmap.naturalWidth;
     const rawH = bitmap.height || bitmap.naturalHeight;
-    let applyExif = loaded.raw && shouldApplyExif({
+    let applyExif = !loaded.oriented && loaded.raw && shouldApplyExif({
       orientation: orientation,
       bitmapWidth: rawW,
       bitmapHeight: rawH,
@@ -689,7 +724,7 @@ export function bootVisualizer() {
     const fitted = fitLongEdge(sized.width, sized.height);
     let width = fitted.width;
     let height = fitted.height;
-    let quality = 0.82;
+    let quality = JPEG_QUALITY;
     const canvasEl = document.createElement('canvas');
     const draw = function (w, h) {
       canvasEl.width = w;
@@ -707,20 +742,14 @@ export function bootVisualizer() {
       ctx.restore();
     };
     draw(width, height);
-    const preferWebp = canvasEl.toDataURL('image/webp').indexOf('image/webp') !== -1;
     let blob = null;
-    for (let i = 0; i < 12; i++) {
-      const jpeg = await canvasToBlob(canvasEl, 'image/jpeg', quality);
-      let chosen = jpeg;
-      if (preferWebp) {
-        try {
-          const webp = await canvasToBlob(canvasEl, 'image/webp', quality);
-          if (webp && webp.size < chosen.size) chosen = webp;
-        } catch (e) {}
+    for (let i = 0; i < 6; i++) {
+      blob = await canvasToBlob(canvasEl, 'image/jpeg', quality);
+      const next = nextFitPass({ quality: quality, bytes: blob.size, width: width, height: height, limit: MAX_UPLOAD_BYTES });
+      if (next.done) {
+        if (next.failed) throw { kind: 'size' };
+        break;
       }
-      blob = chosen;
-      const next = nextCompressPass({ quality: quality, bytes: blob.size, width: width, height: height, target: TARGET_BYTES });
-      if (next.done) break;
       quality = next.quality;
       width = next.width;
       height = next.height;
@@ -728,6 +757,7 @@ export function bootVisualizer() {
     }
     if (bitmap.close) bitmap.close();
     if (!blob) throw { kind: 'read' };
+    if (blob.size > MAX_UPLOAD_BYTES) throw { kind: 'size' };
     return blob;
   }
 
@@ -818,6 +848,7 @@ export function bootVisualizer() {
       thumb.hidden = false;
       idle.hidden = true;
       drop.classList.add('has-file');
+      if (changeBtn) changeBtn.hidden = false;
       thumb.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       setCameraNote('');
       showPhotoError('');
@@ -1361,6 +1392,7 @@ export function bootVisualizer() {
       thumb.hidden = true;
       idle.hidden = false;
       drop.classList.remove('has-file');
+      if (changeBtn) changeBtn.hidden = true;
       if (fileInput) fileInput.value = '';
       previewWrap.hidden = true;
       if (previewWait) previewWait.hidden = false;

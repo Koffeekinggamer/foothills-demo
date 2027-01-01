@@ -105,7 +105,7 @@ test('timeout, upstream, Turnstile, type, and size errors map to friendly retry 
   assert.match(upstream.message, /could not generate|try again/i);
   assert.equal(turnstile.retry, true);
   assert.match(turnstile.message, /verify|try again/i);
-  assert.match(type.message, /JPEG, PNG, or WebP/);
+  assert.match(type.message, /JPEG, PNG, WebP, or HEIC/);
   assert.match(size.message, /too large|smaller/i);
   assert.equal(room.retry, false);
   assert.equal(room.message, "Please upload a photo of the room where the table will go, with the floor visible. Photos of people can't be used.");

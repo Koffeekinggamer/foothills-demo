@@ -79,34 +79,38 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
 
     <ol class="viz-steps" role="list">
       <li class="viz-step is-current" data-step="photo">
+        <div class="viz-photo-panel">
         <h2 class="h3">Add your room photo</h2>
-        <p class="muted">A clear photo of the dining area is enough. Phone photos work well.</p>
+        <p class="muted">Use a well-lit photo with the floor visible</p>
         <div class="btn-row viz-photo-actions">
           <button class="btn" type="button" data-viz-take>Take a photo</button>
           <button class="btn btn--secondary" type="button" data-viz-upload>Upload a photo</button>
         </div>
         <div class="dropzone viz-drop" data-viz-drop>
-          <input class="dropzone__input" id="viz-photo" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Room photo" aria-describedby="viz-photo-hint viz-photo-error" />
+          <input class="dropzone__input" id="viz-photo" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" aria-label="Room photo" aria-describedby="viz-photo-hint viz-photo-error" />
           <div class="dropzone__idle" data-viz-idle>
             <span class="dropzone__title">Or choose a photo</span>
-            <span class="dropzone__size" id="viz-photo-hint">JPEG, PNG, or WebP. You can also drop a file here.</span>
+            <span class="dropzone__size" id="viz-photo-hint">JPEG, PNG, WebP, or HEIC. You can also drop a file here.</span>
           </div>
           <div class="viz-thumb" data-viz-thumb hidden>
-            <img data-viz-thumb-img alt="Your dining room photo" width="320" height="240" decoding="async" />
+            <div class="viz-thumb__frame">
+              <img data-viz-thumb-img alt="Your dining room photo" width="320" height="240" decoding="async" />
+            </div>
             <div class="viz-photo-notice" id="viz-photo-reject" data-viz-photo-reject role="alert" hidden>
               <svg class="viz-photo-notice__icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
                 <path fill="currentColor" d="M10 2.2 18.4 17H1.6L10 2.2zm0 4.3a.9.9 0 0 0-.9.9v4.1a.9.9 0 1 0 1.8 0V7.4A.9.9 0 0 0 10 6.5zm0 8.1a1.05 1.05 0 1 0 0-2.1 1.05 1.05 0 0 0 0 2.1z"/>
               </svg>
               <p data-viz-photo-reject-text>Please upload a photo of the room where the table will go, with the floor visible. Photos of people can't be used.</p>
             </div>
-            <button class="btn btn--secondary" type="button" data-viz-change>Change photo</button>
           </div>
         </div>
-        <input class="sr-only" id="viz-camera-capture" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" tabindex="-1" aria-hidden="true" />
+        <input class="sr-only" id="viz-camera-capture" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" capture="environment" tabindex="-1" aria-hidden="true" />
         <p class="viz-status" data-viz-camera-note role="status" aria-live="polite" hidden></p>
-        <p class="field__error" id="viz-photo-error" data-viz-photo-error role="status" aria-live="polite" hidden>Please choose a JPEG, PNG, or WebP photo of your room.</p>
-        <div class="btn-row viz-step-actions">
+        <p class="field__error" id="viz-photo-error" data-viz-photo-error role="status" aria-live="polite" hidden>Please choose a JPEG, PNG, WebP, or HEIC photo of your room.</p>
+        <div class="btn-row viz-step-actions viz-photo-panel__actions">
+          <button class="btn btn--secondary" type="button" data-viz-change hidden>Change photo</button>
           <button class="btn" type="button" data-viz-next="table" disabled>Continue to table</button>
+        </div>
         </div>
       </li>
 
