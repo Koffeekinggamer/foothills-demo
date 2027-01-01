@@ -467,27 +467,19 @@
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && sheet && !sheet.hidden) sheet.querySelector("[data-menu-toggle]").click(); });
 
-  /* Desktop Shop menu: button disclosure. Hover may open after a short delay. */
+  /* Desktop Shop menu: click-only disclosure. Hover does not open or close it. */
   (function () {
     var item = document.querySelector("[data-shop]");
     if (!item) return;
     var btn = item.querySelector("[data-shop-toggle]");
     var panel = document.getElementById("shop-menu");
     if (!btn || !panel) return;
-    var openTimer = 0, closeTimer = 0;
-    var desktop = window.matchMedia("(min-width: 1024px)");
-    var hoverOk = window.matchMedia("(hover: hover) and (pointer: fine)");
     function isOpen() { return btn.getAttribute("aria-expanded") === "true"; }
     function setOpen(open) {
       btn.setAttribute("aria-expanded", open ? "true" : "false");
       item.classList.toggle("is-open", open);
     }
-    function clearTimers() {
-      if (openTimer) { window.clearTimeout(openTimer); openTimer = 0; }
-      if (closeTimer) { window.clearTimeout(closeTimer); closeTimer = 0; }
-    }
     function openMenu(focusFirst) {
-      clearTimers();
       setOpen(true);
       if (focusFirst) {
         var first = panel.querySelector("a");
@@ -495,12 +487,12 @@
       }
     }
     function closeMenu(restoreFocus) {
-      clearTimers();
       setOpen(false);
       if (restoreFocus) btn.focus();
     }
-    btn.addEventListener("click", function () {
-      if (isOpen()) closeMenu(false); else openMenu(false);
+    btn.addEventListener("click", function (e) {
+      var fromKeyboard = e.detail === 0;
+      if (isOpen()) closeMenu(fromKeyboard); else openMenu(fromKeyboard);
     });
     btn.addEventListener("keydown", function (e) {
       if (e.key === "ArrowDown") { e.preventDefault(); openMenu(true); }
@@ -508,18 +500,6 @@
     });
     item.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && isOpen()) { e.preventDefault(); closeMenu(true); }
-    });
-    item.addEventListener("mouseenter", function () {
-      if (!desktop.matches || !hoverOk.matches) return;
-      clearTimers();
-      openTimer = window.setTimeout(function () { openMenu(false); }, 160);
-    });
-    item.addEventListener("mouseleave", function () {
-      if (!desktop.matches || !hoverOk.matches) return;
-      clearTimers();
-      closeTimer = window.setTimeout(function () {
-        if (!panel.contains(document.activeElement)) closeMenu(false);
-      }, 180);
     });
     item.addEventListener("focusout", function (e) {
       if (!isOpen()) return;
