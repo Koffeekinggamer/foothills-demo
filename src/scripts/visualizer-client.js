@@ -140,6 +140,10 @@ export function bootVisualizer() {
   const rerenderCopy = root.querySelector('[data-viz-rerender-copy]');
   const rerenderElapsed = root.querySelector('[data-viz-rerender-elapsed]');
   const generateHint = root.querySelector('[data-viz-generate-hint]') || root.querySelector('[data-step="generate"] > .muted');
+  const gatePanel = root.querySelector('[data-viz-gate]');
+  const gateMessage = root.querySelector('[data-viz-gate-message]');
+  const limitNotice = root.querySelector('[data-viz-limit]');
+  const limitMessage = root.querySelector('[data-viz-limit-message]');
   const leadTitle = root.querySelector('[data-viz-lead-title]');
   const leadCopy = root.querySelector('[data-viz-lead-copy]');
   const leadSubmit = root.querySelector('[data-viz-lead-submit]');
@@ -207,7 +211,8 @@ export function bootVisualizer() {
 
   function showRemaining(remaining, unlocked) {
     if (!remainingEl) return;
-    const copy = unlocked ? remainingCopy(remaining) : '';
+    const count = Number(remaining);
+    const copy = unlocked && count === 0 ? 'No previews left today' : (unlocked ? remainingCopy(remaining) : '');
     remainingEl.hidden = !copy;
     remainingEl.textContent = copy;
   }
@@ -593,13 +598,25 @@ export function bootVisualizer() {
     if (leadSubmit) leadSubmit.textContent = hasRender ? 'Send my photo and quote' : 'Unlock my previews';
   }
 
+  function scrollNoticeIntoView(target) {
+    if (!target || target.hidden || typeof target.scrollIntoView !== 'function') return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+  }
+
   function syncPreviewUi() {
     const rendering = previewUi.phase === 'rendering' || flow.rendering;
-    const blocked = !rendering && (previewUi.phase === 'gated' || previewUi.phase === 'error');
+    const gated = !rendering && previewUi.phase === 'gated';
+    const limited = !rendering && previewUi.phase === 'limited';
+    const blocked = !rendering && (gated || previewUi.phase === 'error' || limited);
     if (generateHint) {
       generateHint.hidden = false;
       generateHint.textContent = blocked && previewUi.message ? previewUi.message : WAIT_HINT;
     }
+    if (gatePanel) gatePanel.hidden = !gated;
+    if (gateMessage) gateMessage.textContent = gated ? previewUi.message : '';
+    if (limitNotice) limitNotice.hidden = !limited;
+    if (limitMessage && limited && previewUi.message) limitMessage.textContent = previewUi.message;
     if (blocked && previewWait && !(previewWrap && !previewWrap.hidden)) {
       previewWait.hidden = false;
       if (waitCopy) {
@@ -607,10 +624,10 @@ export function bootVisualizer() {
         waitCopy.textContent = previewUi.message;
       }
     }
-    if (leadCard && !rendering) leadCard.hidden = !previewUi.needsLead;
+    if (leadCard && !rendering) leadCard.hidden = !previewUi.needsLead || limited;
     syncLeadCopy();
     if (retryBtn && !rendering) {
-      retryBtn.hidden = !previewUi.retry;
+      retryBtn.hidden = limited || !previewUi.retry;
       retryBtn.disabled = waitingForToken();
       retryBtn.textContent = waitingForToken() ? PREPARING_COPY : 'Try again';
     }
@@ -631,7 +648,7 @@ export function bootVisualizer() {
     }
     if (changeWoodBtn) changeWoodBtn.hidden = !flow.hasPreview || flow.rendering;
     if (retryBtn) {
-      retryBtn.hidden = !(previewUi.retry && !flow.rendering);
+      retryBtn.hidden = previewUi.phase === 'limited' || !(previewUi.retry && !flow.rendering);
       retryBtn.disabled = waiting;
       retryBtn.textContent = waiting ? PREPARING_COPY : 'Try again';
     }
@@ -1291,11 +1308,12 @@ export function bootVisualizer() {
           setStep('photo');
         }
         const gated = res.status === 429 && !!payload.needsLead;
+        const limited = res.status === 429 && !payload.needsLead;
         setPreviewUi({
-          phase: gated ? 'gated' : 'error',
-          message: mapped.message || LEAD_GATE_COPY,
+          phase: gated ? 'gated' : limited ? 'limited' : 'error',
+          message: mapped.message || (limited ? previewUi.message : LEAD_GATE_COPY),
           needsLead: !!payload.needsLead,
-          retry: !!mapped.retry,
+          retry: limited ? false : !!mapped.retry,
         });
         if (payload.needsLead && leadCard) {
           leadCard.hidden = false;
@@ -1305,6 +1323,8 @@ export function bootVisualizer() {
         remountTurnstile(generateWidget());
         updateDock();
         syncPreviewUi();
+        if (gated) scrollNoticeIntoView(gatePanel);
+        if (limited) scrollNoticeIntoView(limitNotice);
         return;
       }
       previewMime = payload.mime || 'image/jpeg';
@@ -1327,7 +1347,7 @@ export function bootVisualizer() {
         setPreviewUi({ phase: 'ready', message: '', needsLead: true, retry: false });
       } else if (Number(payload.remaining) === 0) {
         if (leadCard) leadCard.hidden = true;
-        showRemaining(0, false);
+        showRemaining(0, true);
         setStatus('Your preview is ready.');
         setPreviewUi({ phase: 'ready', message: '', needsLead: false, retry: false });
       } else {

@@ -77,6 +77,31 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
       </ol>
     </nav>
 
+    <div class="viz-gate" data-viz-gate hidden>
+      <p class="viz-gate__message" data-viz-gate-message></p>
+    </div>
+    <div class="viz-limit" data-viz-limit hidden role="status">
+      <p data-viz-limit-message>You have reached today's preview limit. Please try again tomorrow, or call (864) 457-2400.</p>
+      <div class="btn-row">
+        <a class="btn" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="visualizer">Call (864) 457-2400</a>
+        <a class="btn btn--secondary" href={withBase('/pages/book')} data-track="book_appointment_click" data-cta-location="visualizer">Book a visit</a>
+      </div>
+    </div>
+    <div class="form-card viz-lead" data-viz-lead hidden>
+      <h3 class="h4" data-viz-lead-title>Get the full resolution photo</h3>
+      <p class="muted" data-viz-lead-copy>Fill out the information below to receive your hi-res image and 5 more previews.</p>
+      <form class="form" id="visualize-lead" data-viz-lead-form novalidate>
+        <Honeypot id="hp-visualizer" />
+        <div class="field"><label for="viz-name">Name</label><input class="input" id="viz-name" name="name" autocomplete="name" required aria-describedby="viz-name-err" /><span class="field__error" id="viz-name-err" hidden>Add your name so we know who to reply to.</span></div>
+        <div class="field"><label for="viz-email">Email</label><input class="input" id="viz-email" name="email" type="email" autocomplete="email" required aria-describedby="viz-email-err" /><span class="field__error" id="viz-email-err" hidden>Enter a complete email address, like name@example.com.</span></div>
+        <div class="field"><label for="viz-phone">Phone <span class="opt">(optional)</span></label><input class="input" id="viz-phone" name="phone" type="tel" autocomplete="tel" /></div>
+        <label class="check"><input type="checkbox" name="omnisend" value="true" />Send me occasional showroom updates</label>
+        <Turnstile action="room_visualizer_lead" />
+        <button class="btn btn--block" type="submit" data-viz-lead-submit>Send my photo and quote</button>
+        <p class="form__status" data-viz-lead-status role="status" tabindex="-1" hidden></p>
+      </form>
+    </div>
+
     <ol class="viz-steps" role="list">
       <li class="viz-step is-current" data-step="photo">
         <div class="viz-photo-panel">
@@ -271,7 +296,6 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
               <p class="viz-compare__hint">Drag to compare</p>
               <button class="viz-compare__btn" type="button" data-viz-toggle aria-pressed="false">Show original only</button>
             </div>
-            <p class="muted viz-watermark-note">This preview includes a Foothills watermark. Fill out the information below to receive your hi-res image.</p>
           </div>
           <div class="viz-preview__aside">
             <div class="viz-retry-wood">
@@ -312,20 +336,6 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
         </div>
         </div>
 
-        <div class="form-card viz-lead" data-viz-lead hidden>
-          <h3 class="h4" data-viz-lead-title>Get the full resolution photo</h3>
-          <p class="muted" data-viz-lead-copy>Fill out the information below to receive your hi-res image and 5 more previews.</p>
-          <form class="form" id="visualize-lead" data-viz-lead-form novalidate>
-            <Honeypot id="hp-visualizer" />
-            <div class="field"><label for="viz-name">Name</label><input class="input" id="viz-name" name="name" autocomplete="name" required aria-describedby="viz-name-err" /><span class="field__error" id="viz-name-err" hidden>Add your name so we know who to reply to.</span></div>
-            <div class="field"><label for="viz-email">Email</label><input class="input" id="viz-email" name="email" type="email" autocomplete="email" required aria-describedby="viz-email-err" /><span class="field__error" id="viz-email-err" hidden>Enter a complete email address, like name@example.com.</span></div>
-            <div class="field"><label for="viz-phone">Phone <span class="opt">(optional)</span></label><input class="input" id="viz-phone" name="phone" type="tel" autocomplete="tel" /></div>
-            <label class="check"><input type="checkbox" name="omnisend" value="true" />Send me occasional showroom updates</label>
-            <Turnstile action="room_visualizer_lead" />
-            <button class="btn btn--block" type="submit" data-viz-lead-submit>Send my photo and quote</button>
-            <p class="form__status" data-viz-lead-status role="status" tabindex="-1" hidden></p>
-          </form>
-        </div>
         <div class="viz-unlock" data-viz-unlock hidden>
           <img data-viz-clean alt="Full resolution room preview with the selected Foothills dining table" width="1280" height="960" decoding="async" />
           <div class="btn-row">

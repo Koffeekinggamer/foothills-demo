@@ -78,6 +78,13 @@ test('source pages link See It in My Space from home, nav, and dining table prod
   assert.ok(page.indexOf('data-viz-render-copy') < page.indexOf('data-viz-render-turnstile'), 'Turnstile mount sits under Preparing your preview');
   assert.match(page, /Fill out the information below to receive your hi-res image and 5 more previews/);
   assert.match(page, /data-viz-remaining/);
+  assert.equal(page.includes('This preview includes a Foothills watermark'), false);
+  assert.equal(page.includes('viz-watermark-note'), false);
+  assert.equal(read('src/styles/demo.css').includes('viz-watermark-note'), false);
+  assert.ok(page.indexOf('viz-progress-nav') < page.indexOf('data-viz-gate'), 'gate message sits under the stepper');
+  assert.ok(page.indexOf('data-viz-gate') < page.indexOf('data-viz-lead'), 'lead form sits with the gate message under the stepper');
+  assert.match(read('src/scripts/visualizer-client.js'), /No previews left today/);
+  assert.match(page, /data-viz-limit/);
   assert.equal(page.includes('viz-step__kicker'), false);
   assert.match(page, /35 to 40 seconds/);
   assert.match(page, /viz-progress-nav__bar/);
@@ -609,6 +616,7 @@ test('a 429 restores the last rendered wood, and unlock shows the previews left'
     const remaining = page.locator('[data-viz-remaining]');
     await remaining.waitFor({ state: 'visible', timeout: 5000 });
     assert.equal((await remaining.textContent() || '').trim(), '3 previews left');
+    assert.equal(await page.locator('body').innerText().then((text) => text.includes('This preview includes a Foothills watermark')), false);
     const remainingBox = await remaining.boundingBox();
     const actionsBox = await page.locator('.viz-next-actions').boundingBox();
     assert.ok(remainingBox && actionsBox && Math.abs(remainingBox.y - actionsBox.y) < 120, 'previews left sits near the result actions');
@@ -684,6 +692,130 @@ test('a returning visitor can unlock without a render and the gate copy stays pu
     assert.equal(Boolean(leadBody.previewImage), false);
     assert.equal(renders, 2);
     assert.equal(await page.locator('input[name="finish"]:checked').getAttribute('value'), 'natural-walnut');
+    await page.close();
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
+test('a gate 429 puts the gate message and lead form above the fold', {
+  skip: !distFile('see-it-in-my-space.html') && 'run npm run build first',
+}, async () => {
+  const { chromium } = await import('playwright-core');
+  const server = await startStatic();
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
+  const gate = 'Fill out the information below to receive your hi-res image and 5 more previews.';
+  try {
+    for (const viewport of [{ width: 1920, height: 1072 }, { width: 1440, height: 900 }]) {
+      const page = await browser.newPage({ viewport });
+      await page.route('**/api/visualize-photo', async (route) => {
+        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, token: 'ok', hash: 'abc' }) });
+      });
+      await page.route('**/api/visualize', async (route) => {
+        await route.fulfill({
+          status: 429,
+          contentType: 'application/json',
+          body: JSON.stringify({ ok: false, needsLead: true, error: gate }),
+        });
+      });
+      await page.goto(`${server.origin}/see-it-in-my-space?product=${OTHER}`, { waitUntil: 'load' });
+      await page.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+      await page.getByRole('button', { name: 'Continue to table' }).first().click();
+      await clickContinueToWood(page);
+      await page.locator('[data-finish-id="natural-walnut"]').click();
+      await page.locator('[data-viz-lead]').waitFor({ state: 'visible', timeout: 8000 });
+      await page.waitForTimeout(400);
+      const fold = await page.evaluate(() => {
+        const stepper = document.querySelector('.viz-progress-nav').getBoundingClientRect();
+        const message = document.querySelector('[data-viz-gate-message]');
+        const lead = document.querySelector('[data-viz-lead]');
+        const messageBox = message.getBoundingClientRect();
+        const leadBox = lead.getBoundingClientRect();
+        return {
+          message: (message.textContent || '').trim(),
+          messageTop: messageBox.top,
+          messageBottom: messageBox.bottom,
+          leadTop: leadBox.top,
+          leadBottom: leadBox.bottom,
+          stepperBottom: stepper.bottom,
+          height: window.innerHeight,
+        };
+      });
+      assert.equal(fold.message, gate);
+      assert.ok(fold.messageTop >= fold.stepperBottom - 1, `${viewport.width} gate message sits under the stepper`);
+      assert.ok(fold.leadTop >= fold.messageTop, `${viewport.width} lead form follows the gate message`);
+      assert.ok(fold.messageBottom <= fold.height + 1, `${viewport.width}x${viewport.height} gate message is above the fold, bottom ${fold.messageBottom}`);
+      assert.ok(fold.leadBottom <= fold.height + 1, `${viewport.width}x${viewport.height} lead form is above the fold, bottom ${fold.leadBottom}`);
+      assert.equal(await page.locator('body').innerText().then((text) => text.includes('This preview includes a Foothills watermark')), false);
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
+test('the sixth preview says no previews left, and the daily limit notice stays on each step', {
+  skip: !distFile('see-it-in-my-space.html') && 'run npm run build first',
+}, async () => {
+  const { chromium } = await import('playwright-core');
+  const server = await startStatic();
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
+  const preview = jpeg.toString('base64');
+  const limit = "You have reached today's preview limit. Please try again tomorrow, or call (864) 457-2400.";
+  try {
+    const page = await browser.newPage({ viewport: { width: 1920, height: 1072 } });
+    let renders = 0;
+    await page.route('**/api/visualize-photo', async (route) => {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, token: 'ok', hash: 'abc' }) });
+    });
+    await page.route('**/api/visualize', async (route) => {
+      renders += 1;
+      if (renders === 1) {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ ok: true, mime: 'image/jpeg', image: preview, remaining: 0, needsLead: false }),
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 429,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: false, needsLead: false, remaining: 0, error: limit }),
+      });
+    });
+    await page.goto(`${server.origin}/see-it-in-my-space?product=${OTHER}`, { waitUntil: 'load' });
+    await page.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+    await page.getByRole('button', { name: 'Continue to table' }).first().click();
+    await clickContinueToWood(page);
+    await page.locator('[data-finish-id="natural-walnut"]').click();
+    await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
+    const remaining = page.locator('[data-viz-remaining]');
+    await remaining.waitFor({ state: 'visible', timeout: 5000 });
+    assert.equal((await remaining.textContent() || '').trim(), 'No previews left today');
+    assert.equal(await page.locator('body').innerText().then((text) => text.includes('This preview includes a Foothills watermark')), false);
+
+    await page.locator('[data-retry-finish="cherry"]').click();
+    await page.locator('[data-viz-limit]').waitFor({ state: 'visible', timeout: 8000 });
+    assert.equal(await page.locator('[data-viz-retry]').isVisible(), false);
+    assert.match((await page.locator('[data-viz-limit]').innerText()) || '', /preview limit/);
+    const limitBox = await page.locator('[data-viz-limit]').boundingBox();
+    assert.ok(limitBox && limitBox.y >= 0 && limitBox.y + limitBox.height <= 1073, 'limit notice is in view');
+
+    for (const step of ['wood', 'table', 'photo']) {
+      await page.locator(`[data-viz-goto="${step}"]`).click();
+      const notice = page.locator('[data-viz-limit]');
+      assert.equal(await notice.isVisible(), true, `${step} shows the limit notice`);
+      assert.equal(await notice.locator('a[href^="tel:"]').getAttribute('href'), 'tel:+18644572400');
+      assert.match(await notice.locator('a[href^="tel:"]').innerText(), /\(864\) 457-2400/);
+      const book = notice.locator('a[href*="/pages/book"]');
+      assert.equal(await book.count(), 1);
+      assert.match(await book.innerText(), /Book a visit/);
+    }
     await page.close();
   } finally {
     await browser.close();
