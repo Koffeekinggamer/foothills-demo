@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import Img from '../../components/Img.astro';
 import Icon from '../../components/Icon.astro';
+import Partners from '../../components/Partners.astro';
 import { SITE } from '../../data/site';
 import { withBase } from '../../data/url';
 import { TEAM } from '../../data/team';
@@ -138,6 +139,8 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
     </ul>
   </div>
 </section>
+
+<Partners id="partner-network" exclude={partners.map((p) => p.h)} />
 
 <section class="section"><div class="wrap cta-band" data-reveal>
   <span class="eyebrow">Start a MillerBilt project</span><h2 class="h2">Bring your plans. We’ll bring the samples.</h2>

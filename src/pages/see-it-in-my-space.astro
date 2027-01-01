@@ -66,12 +66,9 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
   </header>
 </div>
 
-<section class="section viz" data-visualizer data-base={withBase('/')} data-visualize={withBase('/api/visualize')} data-lead={withBase('/api/visualize-lead')} aria-labelledby="viz-h">
+<section class="section viz" data-visualizer data-base={withBase('/')} data-visualize={withBase('/api/visualize')} data-photo-check={withBase('/api/visualize-photo')} data-lead={withBase('/api/visualize-lead')} aria-labelledby="viz-h">
   <div class="wrap">
     <h2 id="viz-h" class="sr-only">Room visualizer</h2>
-    <div class="viz-turnstile-slot" data-viz-render-turnstile>
-      <Turnstile action="room_visualizer" appearance="interaction-only" />
-    </div>
     <nav class="viz-progress-nav" aria-label="Visualizer steps">
       <ol class="viz-progress-nav__list">
         <li><button class="viz-progress-nav__btn is-current" type="button" data-viz-goto="photo" aria-current="step"><span class="viz-progress-nav__bar" aria-hidden="true"></span><span class="viz-progress-nav__label"><span class="tnum">1</span> Photo</span></button></li>
@@ -81,30 +78,68 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
       </ol>
     </nav>
 
+    <div class="viz-gate" data-viz-gate hidden>
+      <p class="viz-gate__message" data-viz-gate-message></p>
+    </div>
+    <div class="viz-limit" data-viz-limit hidden role="status">
+      <p data-viz-limit-message>You have reached today's preview limit. Please try again tomorrow, or call (864) 457-2400.</p>
+      <div class="btn-row">
+        <a class="btn" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="visualizer">Call (864) 457-2400</a>
+        <a class="btn btn--secondary" href={withBase('/pages/book')} data-track="book_appointment_click" data-cta-location="visualizer">Book a visit</a>
+      </div>
+    </div>
+    <div class="form-card viz-lead" data-viz-lead hidden>
+      <h3 class="h4" data-viz-lead-title>Get the full resolution photo</h3>
+      <p class="muted" data-viz-lead-copy>Fill out the information below to receive your hi-res image and 5 more previews.</p>
+      <form class="form" id="visualize-lead" data-viz-lead-form novalidate>
+        <Honeypot id="hp-visualizer" />
+        <div class="field"><label for="viz-name">Name</label><input class="input" id="viz-name" name="name" autocomplete="name" required aria-describedby="viz-name-err" /><span class="field__error" id="viz-name-err" hidden>Add your name so we know who to reply to.</span></div>
+        <div class="field"><label for="viz-email">Email</label><input class="input" id="viz-email" name="email" type="email" autocomplete="email" required aria-describedby="viz-email-err" /><span class="field__error" id="viz-email-err" hidden>Enter a complete email address, like name@example.com.</span></div>
+        <div class="field"><label for="viz-phone">Phone <span class="opt">(optional)</span></label><input class="input" id="viz-phone" name="phone" type="tel" autocomplete="tel" /></div>
+        <label class="check"><input type="checkbox" name="omnisend" value="true" />Send me occasional showroom updates</label>
+        <Turnstile action="room_visualizer_lead" />
+        <button class="btn btn--block" type="submit" data-viz-lead-submit>Send my photo and quote</button>
+        <p class="form__status" data-viz-lead-status role="status" tabindex="-1" hidden></p>
+      </form>
+    </div>
+
     <ol class="viz-steps" role="list">
       <li class="viz-step is-current" data-step="photo">
+        <div class="viz-photo-panel">
         <h2 class="h3">Add your room photo</h2>
-        <p class="muted">A clear photo of the dining area is enough. Phone photos work well.</p>
+        <p class="muted">Use a well-lit photo with the floor visible</p>
         <div class="btn-row viz-photo-actions">
           <button class="btn" type="button" data-viz-take>Take a photo</button>
           <button class="btn btn--secondary" type="button" data-viz-upload>Upload a photo</button>
         </div>
         <div class="dropzone viz-drop" data-viz-drop>
-          <input class="dropzone__input" id="viz-photo" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Room photo" aria-describedby="viz-photo-hint viz-photo-error" />
+          <input class="dropzone__input" id="viz-photo" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" aria-label="Room photo" aria-describedby="viz-photo-hint viz-photo-error" />
           <div class="dropzone__idle" data-viz-idle>
             <span class="dropzone__title">Or choose a photo</span>
-            <span class="dropzone__size" id="viz-photo-hint">JPEG, PNG, or WebP. You can also drop a file here.</span>
+            <span class="dropzone__size" id="viz-photo-hint">JPEG, PNG, WebP, or HEIC. You can also drop a file here.</span>
           </div>
           <div class="viz-thumb" data-viz-thumb hidden>
-            <img data-viz-thumb-img alt="Your dining room photo" width="320" height="240" decoding="async" />
-            <button class="btn btn--secondary" type="button" data-viz-change>Change photo</button>
+            <div class="viz-thumb__frame">
+              <img data-viz-thumb-img alt="Your dining room photo" width="320" height="240" decoding="async" />
+            </div>
+            <div class="viz-photo-notice" id="viz-photo-reject" data-viz-photo-reject role="alert" hidden>
+              <svg class="viz-photo-notice__icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
+                <path fill="currentColor" d="M10 2.2 18.4 17H1.6L10 2.2zm0 4.3a.9.9 0 0 0-.9.9v4.1a.9.9 0 1 0 1.8 0V7.4A.9.9 0 0 0 10 6.5zm0 8.1a1.05 1.05 0 1 0 0-2.1 1.05 1.05 0 0 0 0 2.1z"/>
+              </svg>
+              <p data-viz-photo-reject-text>Please upload a photo of the room where the table will go, with the floor visible. Photos of people can't be used.</p>
+            </div>
           </div>
         </div>
-        <input class="sr-only" id="viz-camera-capture" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" tabindex="-1" aria-hidden="true" />
+        <input class="sr-only" id="viz-camera-capture" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" capture="environment" tabindex="-1" aria-hidden="true" />
         <p class="viz-status" data-viz-camera-note role="status" aria-live="polite" hidden></p>
-        <p class="field__error" id="viz-photo-error" data-viz-photo-error role="status" aria-live="polite" hidden>Please choose a JPEG, PNG, or WebP photo of your room.</p>
-        <div class="btn-row viz-step-actions">
+        <p class="field__error" id="viz-photo-error" data-viz-photo-error role="status" aria-live="polite" hidden>Please choose a JPEG, PNG, WebP, or HEIC photo of your room.</p>
+        <div class="viz-turnstile-slot" data-viz-photo-turnstile>
+          <Turnstile action="room_visualizer_photo" appearance="interaction-only" />
+        </div>
+        <div class="btn-row viz-step-actions viz-photo-panel__actions">
+          <button class="btn btn--secondary" type="button" data-viz-change hidden>Change photo</button>
           <button class="btn" type="button" data-viz-next="table" disabled>Continue to table</button>
+        </div>
         </div>
       </li>
 
@@ -239,7 +274,7 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
 
       <li class="viz-step" data-step="generate" hidden>
         <h2 class="h3">Your room preview</h2>
-        <p class="muted">This usually takes 35 to 40 seconds.</p>
+        <p class="muted" data-viz-generate-hint>This usually takes 35 to 40 seconds.</p>
         <div class="viz-generate">
         <div class="viz-preview-slot" data-viz-preview-slot>
         <div class="viz-preview-wait" data-viz-preview-wait>
@@ -255,6 +290,10 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
               <p class="viz-elapsed tnum" data-viz-elapsed hidden></p>
             </div>
           </div>
+        </div>
+        <div class="viz-turnstile-slot" data-viz-render-turnstile>
+          <p class="viz-turnstile-hint" data-viz-turnstile-hint hidden>Tap to confirm you're human and your preview will start.</p>
+          <Turnstile action="room_visualizer" appearance="interaction-only" />
         </div>
         <div class="viz-preview" data-viz-preview hidden>
           <div class="viz-preview__stage">
@@ -278,7 +317,6 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
               <p class="viz-compare__hint">Drag to compare</p>
               <button class="viz-compare__btn" type="button" data-viz-toggle aria-pressed="false">Show original only</button>
             </div>
-            <p class="muted viz-watermark-note">This preview includes a Foothills watermark. Fill out the information below to receive your hi-res image.</p>
           </div>
         </div>
         </div>
@@ -293,6 +331,7 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
             <p class="viz-picker__label" id="viz-retry-wood-label">Try another wood</p>
             <div class="viz-finish__grid" role="group" aria-labelledby="viz-retry-wood-label" data-viz-retry-woods></div>
           </div>
+          <p class="muted viz-remaining" data-viz-remaining hidden></p>
           <div class="viz-next-actions">
             <a class="btn" href={withBase('/pages/book')} data-track="book_appointment_click" data-cta-location="visualizer">Book a visit</a>
             <a class="btn btn--secondary" href={`tel:${SITE.tel}`} data-track="click_to_call" data-cta-location="visualizer">Call</a>
@@ -318,20 +357,6 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
         </div>
         </div>
 
-        <div class="form-card viz-lead" data-viz-lead hidden>
-          <h3 class="h4">Get the full resolution photo</h3>
-          <p class="muted">Fill out the information below to receive your hi-res image, and a specialist will follow up with a custom quote.</p>
-          <form class="form" id="visualize-lead" data-viz-lead-form novalidate>
-            <Honeypot id="hp-visualizer" />
-            <div class="field"><label for="viz-name">Name</label><input class="input" id="viz-name" name="name" autocomplete="name" required aria-describedby="viz-name-err" /><span class="field__error" id="viz-name-err" hidden>Add your name so we know who to reply to.</span></div>
-            <div class="field"><label for="viz-email">Email</label><input class="input" id="viz-email" name="email" type="email" autocomplete="email" required aria-describedby="viz-email-err" /><span class="field__error" id="viz-email-err" hidden>Enter a complete email address, like name@example.com.</span></div>
-            <div class="field"><label for="viz-phone">Phone <span class="opt">(optional)</span></label><input class="input" id="viz-phone" name="phone" type="tel" autocomplete="tel" /></div>
-            <label class="check"><input type="checkbox" name="omnisend" value="true" />Send me occasional showroom updates</label>
-            <Turnstile action="room_visualizer_lead" />
-            <button class="btn btn--block" type="submit">Send my photo and quote</button>
-            <p class="form__status" data-viz-lead-status role="status" tabindex="-1" hidden></p>
-          </form>
-        </div>
         <div class="viz-unlock" data-viz-unlock hidden>
           <img data-viz-clean alt="Full resolution room preview with the selected Foothills dining table" width="1280" height="960" decoding="async" />
           <div class="btn-row">

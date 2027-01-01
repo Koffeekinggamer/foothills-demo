@@ -1,13 +1,15 @@
-/** Client photo prep: EXIF orientation, long-edge resize, and ~1 MB compression. */
+/** Client photo prep: orientation, long-edge resize, and JPEG fit under the 4 MB upload limit. */
 
-export const MAX_LONG_EDGE = 1600;
-export const TARGET_BYTES = 1024 * 1024;
-export const MAX_SOURCE_BYTES = 20 * 1024 * 1024;
-export const ALLOWED_PHOTO_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+export const MAX_LONG_EDGE = 2048;
+export const FALLBACK_LONG_EDGE = 1600;
+export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
+export const JPEG_QUALITY = 0.85;
+export const ALLOWED_PHOTO_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']);
 
-const TYPE_ERROR = 'Please choose a JPEG, PNG, or WebP photo of your room.';
-const SIZE_ERROR = 'That photo is too large. Please choose a smaller JPEG, PNG, or WebP image.';
-const READ_ERROR = 'We could not read that photo. Please choose a JPEG, PNG, or WebP image.';
+const TYPE_ERROR = 'Please choose a JPEG, PNG, WebP, or HEIC photo of your room.';
+const SIZE_ERROR = 'That photo is too large. Please choose a smaller photo.';
+const READ_ERROR = 'We could not read that photo. Please choose a JPEG, PNG, WebP, or HEIC image.';
+const JPEG_QUALITIES = [0.85, 0.75, 0.65];
 
 export function photoErrorMessage(kind) {
   if (kind === 'size') return SIZE_ERROR;
@@ -15,11 +17,21 @@ export function photoErrorMessage(kind) {
   return TYPE_ERROR;
 }
 
+export function isHeicPhoto(type, name = '') {
+  const mime = String(type || '').toLowerCase();
+  if (mime === 'image/heic' || mime === 'image/heif' || mime === 'image/heic-sequence' || mime === 'image/heif-sequence') return true;
+  return /\.(heic|heif)$/i.test(String(name || ''));
+}
+
 export function isAllowedPhotoType(type, name = '') {
   const mime = String(type || '').toLowerCase();
-  if (ALLOWED_PHOTO_TYPES.has(mime)) return true;
+  if (ALLOWED_PHOTO_TYPES.has(mime) || mime === 'image/heic-sequence' || mime === 'image/heif-sequence') return true;
   if (mime && mime !== 'application/octet-stream') return false;
-  return /\.(jpe?g|png|webp)$/i.test(String(name || ''));
+  return /\.(jpe?g|png|webp|heic|heif)$/i.test(String(name || ''));
+}
+
+export function shouldLoadHeicConverter({ type, name, nativeDecoded } = {}) {
+  return !nativeDecoded && isHeicPhoto(type, name);
 }
 
 function readUint16(view, offset, little) {
@@ -142,26 +154,19 @@ export function orientationDrawParams(orientation, width, height) {
   }
 }
 
-export function nextCompressPass({ quality, bytes, width, height, target = TARGET_BYTES }) {
-  const q = Number(quality) || 0.82;
+export function nextFitPass({ quality, bytes, width, height, limit = MAX_UPLOAD_BYTES } = {}) {
+  const q = Number(quality) || JPEG_QUALITY;
   const size = Number(bytes) || 0;
   const w = Math.max(1, Math.round(Number(width) || 1));
   const h = Math.max(1, Math.round(Number(height) || 1));
-  if (size <= target) return { done: true, quality: q, width: w, height: h };
-  if (q > 0.56) {
-    return { done: false, quality: Math.max(0.52, Math.round((q - 0.1) * 100) / 100), width: w, height: h };
+  if (size <= limit) return { done: true, failed: false, quality: q, width: w, height: h };
+  const index = JPEG_QUALITIES.findIndex((step) => Math.abs(step - q) < 0.001);
+  if (index >= 0 && index < JPEG_QUALITIES.length - 1) {
+    return { done: false, failed: false, quality: JPEG_QUALITIES[index + 1], width: w, height: h };
   }
-  const floor = Math.max(w, h) > 640 ? 640 : 320;
-  const next = fitLongEdge(w, h, Math.max(floor, Math.round(Math.max(w, h) * 0.85)));
-  if (next.width === w && next.height === h) {
-    if (q > 0.45) return { done: false, quality: 0.45, width: w, height: h };
-    if (Math.max(w, h) > 320) {
-      const smaller = fitLongEdge(w, h, Math.max(320, Math.round(Math.max(w, h) * 0.85)));
-      if (smaller.width !== w || smaller.height !== h) {
-        return { done: false, quality: 0.62, width: smaller.width, height: smaller.height };
-      }
-    }
-    return { done: true, quality: q, width: w, height: h };
+  if (Math.max(w, h) > FALLBACK_LONG_EDGE) {
+    const next = fitLongEdge(w, h, FALLBACK_LONG_EDGE);
+    return { done: false, failed: false, quality: JPEG_QUALITIES[JPEG_QUALITIES.length - 1], width: next.width, height: next.height };
   }
-  return { done: false, quality: 0.72, width: next.width, height: next.height };
+  return { done: true, failed: true, quality: q, width: w, height: h };
 }

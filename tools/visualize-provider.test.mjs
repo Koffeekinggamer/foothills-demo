@@ -19,7 +19,8 @@ const TABLE = 'data:image/webp;base64,UklGRiIAAABXRUJQVlA4TAYAAAAvAAAAAAfQ//73v/
 test('the prompt places only the table and keeps catalog chairs out unless the note asks', () => {
   const quiet = finishPrompt('Natural Walnut', 'Replace my current table, keep my chairs');
   assert.match(quiet, /Natural Walnut/);
-  assert.match(quiet, /keep my chairs/);
+  assert.equal(/keep my chairs/.test(quiet), false);
+  assert.equal(/Shopper note/.test(quiet), false);
   assert.match(quiet, /ONLY the dining table/i);
   assert.match(quiet, /Do not bring in extra chairs/i);
   assert.match(quiet, /existing chairs/i);
@@ -30,8 +31,8 @@ test('the prompt places only the table and keeps catalog chairs out unless the n
   assert.equal(/Finish the table in Keep table/.test(shown), false);
 
   const asked = finishPrompt('Cherry', 'Please add the matching chairs from the catalog photo');
-  assert.match(asked, /asks for chairs/i);
-  assert.equal(/Do not bring in extra chairs/i.test(asked), false);
+  assert.equal(/asks for chairs/i.test(asked), false);
+  assert.match(asked, /Do not bring in extra chairs/i);
 
   const refused = finishPrompt('Cherry', 'Do not add chairs');
   assert.match(refused, /Do not bring in extra chairs/i);
@@ -189,6 +190,8 @@ test('the prompt keeps the room pixel-faithful and the catalog table height', ()
     tableHandle: 'arts-crafts-pub-table',
   });
   assert.match(prompt, /pixel-faithful/i);
+  assert.match(prompt, /Do not keep, add, or alter any people/i);
+  assert.match(prompt, /remove them and show only the room/i);
   assert.match(prompt, /outside the table and its contact shadow/i);
   assert.match(prompt, /never recolor, retexture, or replace floors, walls, baseboards, rugs, or decor/i);
   assert.match(prompt, /wood species applies ONLY to the table/i);
@@ -271,6 +274,7 @@ test('editRoomImage posts OpenAI multipart image[] with the room first and the t
   assert.equal(posted.headers.Authorization, 'Bearer test-openai');
   assert.equal(posted.headers['Content-Type'], undefined);
   assert.equal(posted.body.get('model'), DEFAULT_OPENAI_MODEL);
+  assert.equal(posted.body.get('n'), '1');
   assert.equal(DEFAULT_OPENAI_MODEL, 'gpt-image-2.6-sunburst');
   assert.equal(posted.body.get('output_format'), 'jpeg');
   assert.equal(posted.body.get('quality'), 'high');
@@ -386,6 +390,7 @@ test('buildOpenAIForm sends quality high, fidelity on gpt-image-1.5, and omits f
     tableDataUrl: TABLE,
   });
   assert.equal(sunburst.get('quality'), 'high');
+  assert.equal(sunburst.get('n'), '1');
   assert.equal(sunburst.get('input_fidelity'), null);
 
   const image15 = buildOpenAIForm({

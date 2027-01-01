@@ -2,8 +2,15 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { handleVisualizeLead } from '../functions/api/visualize-lead.js';
 import { subscribeOmnisend } from '../functions/_lib/deliver.js';
+import {
+  JPEG_B64,
+  memoryKv,
+  seedPreviewRecord,
+  turnstileOk,
+  visualizeHeaders,
+  visualizerEnv,
+} from './visualize-test-helpers.mjs';
 
-const JPEG_B64 = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
 const HANDLE = 'arts-crafts-pub-table';
 
 const ENV = {
@@ -23,18 +30,21 @@ function leadBody(extra = {}) {
     note: 'Replace my current table, keep my chairs',
     roomImage: `data:image/jpeg;base64,${JPEG_B64}`,
     previewImage: `data:image/jpeg;base64,${JPEG_B64}`,
+    'cf-turnstile-response': 'ok',
     ...extra,
   };
 }
 
-async function postLead(fields, env, { shopperStatus = 200 } = {}) {
+async function postLead(fields, env, { shopperStatus = 200, ip = '203.0.113.9', seed = true } = {}) {
+  env = visualizerEnv({ ...ENV, ...env });
+  if (seed && env.VISUALIZER_KV) await seedPreviewRecord(env, ip);
   const emails = [];
   const omnisend = [];
   const original = globalThis.fetch;
   globalThis.fetch = async (target, init) => {
     const href = String(target);
     if (href === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
-      return new Response(JSON.stringify({ success: true }), {
+      return new Response(JSON.stringify(turnstileOk('room_visualizer_lead')), {
         status: 200,
         headers: { 'content-type': 'application/json' },
       });
@@ -58,23 +68,19 @@ async function postLead(fields, env, { shopperStatus = 200 } = {}) {
   try {
     const request = new Request('https://foothillsamishfurniture.com/api/visualize-lead', {
       method: 'POST',
-      headers: {
-        accept: 'application/json',
-        'content-type': 'application/json',
-        origin: 'https://foothillsamishfurniture.com',
-      },
+      headers: visualizeHeaders({ ip }),
       body: JSON.stringify(fields),
     });
     const response = await handleVisualizeLead({ request, env });
     const payload = await response.json();
-    return { status: response.status, payload, emails, omnisend };
+    return { status: response.status, payload, emails, omnisend, headers: response.headers, env };
   } finally {
     globalThis.fetch = original;
   }
 }
 
 test('the store email includes contact details and both photo attachments', async () => {
-  const { status, payload, emails, omnisend } = await postLead(leadBody(), ENV);
+  const { status, payload, emails, omnisend } = await postLead(leadBody(), {});
   assert.equal(status, 200);
   assert.equal(payload.ok, true);
   assert.equal(payload.emailedShopper, true);
@@ -98,17 +104,17 @@ test('the store email includes contact details and both photo attachments', asyn
 });
 
 test('Omnisend opt in adds the room-visualizer tag and opt out skips signup', async () => {
-  const opted = await postLead(leadBody({ omnisend: true }), ENV);
+  const opted = await postLead(leadBody({ omnisend: true }), {});
   assert.equal(opted.status, 200);
   assert.equal(opted.omnisend.length, 1);
   assert.deepEqual(opted.omnisend[0].tags, ['website-signup', 'room-visualizer']);
 
-  const skipped = await postLead(leadBody({ omnisend: false }), ENV);
+  const skipped = await postLead(leadBody({ omnisend: false }), {});
   assert.equal(skipped.omnisend.length, 0);
 });
 
 test('a blocked shopper copy still returns ok with emailedShopper false', async () => {
-  const { status, payload, emails } = await postLead(leadBody(), ENV, { shopperStatus: 403 });
+  const { status, payload, emails } = await postLead(leadBody(), {}, { shopperStatus: 403 });
   assert.equal(status, 200);
   assert.equal(payload.ok, true);
   assert.equal(payload.emailedShopper, false);
@@ -116,27 +122,123 @@ test('a blocked shopper copy still returns ok with emailedShopper false', async 
 });
 
 test('the lead form rejects a species that table is not offered in', async () => {
-  const { status, payload, emails } = await postLead(leadBody({ finish: 'spalted-maple' }), ENV);
+  const { status, payload, emails } = await postLead(leadBody({ finish: 'spalted-maple' }), {});
   assert.equal(status, 400);
   assert.match(payload.error, /offered for that table/i);
   assert.equal(emails.length, 0);
 });
 
 test('Turnstile is enforced on the lead form when the secret is set', async () => {
-  const missing = await postLead(leadBody(), { ...ENV, TURNSTILE_SECRET_KEY: 'secret' });
+  const missing = await postLead(leadBody({ 'cf-turnstile-response': '' }), { TURNSTILE_SECRET_KEY: 'secret' });
   assert.equal(missing.status, 400);
   assert.equal(missing.emails.length, 0);
 
-  const ok = await postLead(leadBody({ 'cf-turnstile-response': 'ok' }), { ...ENV, TURNSTILE_SECRET_KEY: 'secret' });
+  const ok = await postLead(leadBody({ 'cf-turnstile-response': 'ok' }), { TURNSTILE_SECRET_KEY: 'secret' });
   assert.equal(ok.status, 200);
   assert.equal(ok.payload.ok, true);
 });
 
 test('honeypot submissions look successful and send nothing', async () => {
-  const { status, payload, emails } = await postLead(leadBody({ company_website: 'https://spam.example' }), ENV);
+  const { status, payload, emails } = await postLead(leadBody({ company_website: 'https://spam.example' }), {}, { seed: false });
   assert.equal(status, 200);
   assert.equal(payload.ok, true);
   assert.equal(emails.length, 0);
+});
+
+test('a lead without a preview image still unlocks more previews', async () => {
+  const kv = memoryKv();
+  const fields = leadBody();
+  delete fields.previewImage;
+  const { status, payload, headers, emails } = await postLead(fields, { ...ENV, VISUALIZER_KV: kv });
+  assert.equal(status, 200);
+  assert.equal(payload.ok, true);
+  assert.equal(payload.needsLead, false);
+  assert.match(headers.get('set-cookie') || '', /viz_unlock=/);
+  assert.equal(emails.length, 1);
+  assert.match(emails[0].text, /Photos attached: room-photo\.jpg/);
+  assert.equal((emails[0].attachments || []).some((file) => file.filename === 'foothills-room-preview.jpg'), false);
+
+  const bare = leadBody();
+  delete bare.previewImage;
+  delete bare.roomImage;
+  const none = await postLead(bare, { ...ENV, VISUALIZER_KV: memoryKv() });
+  assert.equal(none.status, 200);
+  assert.equal(none.payload.ok, true);
+  assert.match(none.emails[0].text, /Photos attached: none/);
+});
+
+test('a successful lead sets an unlock cookie when KV is bound', async () => {
+  const kv = memoryKv();
+  const { status, payload, headers } = await postLead(leadBody(), { VISUALIZER_KV: kv });
+  assert.equal(status, 200);
+  assert.equal(payload.ok, true);
+  assert.equal(payload.needsLead, false);
+  assert.equal(typeof payload.remaining, 'number');
+  const setCookie = headers.get('set-cookie') || '';
+  assert.match(setCookie, /viz_unlock=[0-9a-f-]{36}\.[A-Za-z0-9_-]+/i);
+  assert.match(setCookie, /HttpOnly/i);
+  assert.match(setCookie, /Secure/i);
+  assert.match(setCookie, /SameSite=Lax/i);
+  assert.equal([...kv.store.keys()].some((key) => key.startsWith('vis:unlock:')), true);
+});
+
+test('a preview lead skips email and still unlocks when mail is not configured', async () => {
+  const kv = memoryKv();
+  const previewEnv = {
+    VISUALIZER_KV: kv,
+    PUBLIC_SITE_MODE: 'preview',
+    CF_PAGES_BRANCH: 'cursor/visualizer-render-gate-2920',
+  };
+  const preview = await postLead(leadBody(), previewEnv);
+  assert.equal(preview.status, 200);
+  assert.equal(preview.payload.ok, true);
+  assert.equal(preview.payload.emailSkipped, true);
+  assert.equal(preview.emails.length, 0);
+  assert.match(preview.headers.get('set-cookie') || '', /viz_unlock=/);
+
+  const branchPreview = await postLead(leadBody(), {
+    VISUALIZER_KV: memoryKv(),
+    PUBLIC_SITE_MODE: 'preview',
+    CF_PAGES_BRANCH: 'cursor/visualizer-render-gate-2920',
+  });
+  assert.equal(branchPreview.status, 200);
+  assert.equal(branchPreview.payload.emailSkipped, true);
+  assert.equal(branchPreview.emails.length, 0);
+  assert.match(branchPreview.headers.get('set-cookie') || '', /viz_unlock=/);
+
+  const bad = await postLead(leadBody({ email: 'not-an-email' }), previewEnv);
+  assert.equal(bad.status, 400);
+  assert.equal(bad.headers.get('set-cookie'), null);
+
+  const turnstile = await postLead(leadBody({ 'cf-turnstile-response': '' }), { ...previewEnv, TURNSTILE_SECRET_KEY: 'secret' });
+  assert.equal(turnstile.status, 400);
+  assert.equal(turnstile.headers.get('set-cookie'), null);
+});
+
+test('production still returns 503 and does not unlock when email is not configured', async () => {
+  const kv = memoryKv();
+  const production = await postLead(leadBody(), {
+    VISUALIZER_KV: kv,
+    PUBLIC_SITE_MODE: 'production',
+    CF_PAGES_BRANCH: 'main',
+    RESEND_API_KEY: '',
+    LEAD_FROM_EMAIL: '',
+  });
+  assert.equal(production.status, 503);
+  assert.equal(production.payload.ok, false);
+  assert.equal(production.payload.code, 'not_configured');
+  assert.equal(production.headers.get('set-cookie'), null);
+
+  const mainBranch = await postLead(leadBody(), {
+    VISUALIZER_KV: memoryKv(),
+    PUBLIC_SITE_MODE: 'production',
+    CF_PAGES_BRANCH: 'main',
+    RESEND_API_KEY: '',
+    LEAD_FROM_EMAIL: '',
+  });
+  assert.equal(mainBranch.status, 503);
+  assert.equal(mainBranch.payload.code, 'not_configured');
+  assert.equal(mainBranch.headers.get('set-cookie'), null);
 });
 
 test('subscribeOmnisend still defaults to the website-signup tag', async () => {

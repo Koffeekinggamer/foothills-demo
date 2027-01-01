@@ -4,6 +4,7 @@ import {
   STEPS,
   canAdvance,
   classifyVisualizerError,
+  visualizerFailureUi,
   createFlowState,
   goToStep,
   markPhotoReady,
@@ -98,17 +99,42 @@ test('timeout, upstream, Turnstile, type, and size errors map to friendly retry 
   const turnstile = classifyVisualizerError({ status: 400, error: 'We could not verify that submission. Please try again, or call the store at (864) 457-2400.' });
   const type = classifyVisualizerError({ kind: 'type' });
   const size = classifyVisualizerError({ kind: 'size' });
+  const room = classifyVisualizerError({ status: 400, error: "Please upload a photo of the room where the table will go, with the floor visible. Photos of people can't be used." });
   assert.equal(timeout.retry, true);
   assert.match(timeout.message, /too long|try again/i);
   assert.equal(upstream.retry, true);
   assert.match(upstream.message, /could not generate|try again/i);
   assert.equal(turnstile.retry, true);
   assert.match(turnstile.message, /verify|try again/i);
-  assert.match(type.message, /JPEG, PNG, or WebP/);
+  assert.match(type.message, /JPEG, PNG, WebP, or HEIC/);
   assert.match(size.message, /too large|smaller/i);
-  for (const row of [timeout, upstream, turnstile, type, size]) {
+  assert.equal(room.retry, false);
+  assert.equal(room.message, "Please upload a photo of the room where the table will go, with the floor visible. Photos of people can't be used.");
+  for (const row of [timeout, upstream, turnstile, type, size, room]) {
     assert.equal(/[\u2013\u2014]/.test(row.message), false);
   }
+});
+
+test('daily_cap and quota_paused use the limit notice, and needs_lead stays gated', () => {
+  assert.deepEqual(visualizerFailureUi({ status: 429, code: 'daily_cap' }), { phase: 'limited', retry: false });
+  assert.deepEqual(visualizerFailureUi({ status: 503, code: 'quota_paused' }), { phase: 'limited', retry: false });
+  assert.deepEqual(visualizerFailureUi({ status: 429, needsLead: true, code: 'needs_lead' }), { phase: 'gated', retry: false });
+  assert.deepEqual(visualizerFailureUi({ status: 429 }), { phase: 'limited', retry: false });
+  assert.deepEqual(visualizerFailureUi({ status: 429, code: 'concurrent_cap' }), { phase: 'error', retry: true });
+  const paused = classifyVisualizerError({
+    status: 503,
+    code: 'quota_paused',
+    error: 'Room previews are paused after an OpenAI quota or billing error. Please try again later, or call (864) 457-2400.',
+  });
+  assert.equal(paused.retry, false);
+  assert.match(paused.message, /paused|quota/i);
+  const daily = classifyVisualizerError({
+    status: 429,
+    code: 'daily_cap',
+    error: "Today's preview limit is reached. Please try again tomorrow, or call (864) 457-2400.",
+  });
+  assert.equal(daily.retry, false);
+  assert.match(daily.message, /preview limit/);
 });
 
 test('a failed render can retry without dropping the photo or table', () => {
