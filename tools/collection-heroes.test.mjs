@@ -22,17 +22,17 @@ const VISIBLE = {
   "office-tables": 10,
   "curio-cabinets": 13,
   "desks": 81,
-  "dining-benches": 37,
+  "dining-benches": 36,
   "buffets": 56,
-  "dining-chairs": 328,
+  "dining-chairs": 295,
   "hutches": 32,
-  "amish-dining-room-furniture": 593,
-  "dining-sets": 40,
-  "dining-tables": 88,
+  "amish-dining-room-furniture": 554,
+  "dining-sets": 39,
+  "dining-tables": 84,
   "dressers": 59,
   "entertainment-centers": 20,
   "file-cabinets": 28,
-  "amish-hardwood-furniture": 1592,
+  "amish-hardwood-furniture": 1553,
   "islands": 4,
   "mattresses": 16,
   "nightstands": 74,
@@ -84,7 +84,7 @@ test('each collection has its own hero image, alt text, and visible product coun
     seen.set(hash, handle);
   }
   assert.equal(cols['amish-hardwood-furniture'].title, 'Amish Hardwood Furniture');
-  assert.equal(cols['amish-hardwood-furniture'].total, 1592);
+  assert.equal(cols['amish-hardwood-furniture'].total, 1553);
   assert.equal(cols['smith-brothers-upholstery'].title, 'Smith Brothers Upholstery');
   assert.equal(cols['smith-brothers-upholstery'].total, 247);
   assert.equal(cols['amish-upholstery'].title, 'Amish Upholstery');

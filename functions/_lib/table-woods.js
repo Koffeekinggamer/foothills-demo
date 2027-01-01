@@ -33,12 +33,6 @@ export const TABLE_FINISH_IDS = {
     "hickory",
     "oak"
   ],
-  "asheville-leg-table": [
-    "quarter-sawn-white-oak",
-    "brown-maple",
-    "cherry",
-    "oak"
-  ],
   "barrel-table": [
     "quarter-sawn-white-oak",
     "hickory"
@@ -371,12 +365,6 @@ export const TABLE_FINISH_IDS = {
     "oak",
     "rustic-reclaimed"
   ],
-  "kingsley-pedestal-table": [
-    "quarter-sawn-white-oak",
-    "brown-maple",
-    "cherry",
-    "oak"
-  ],
   "kowan-extendable-top-reclaimed-wood-dining-table": [
     "brown-maple",
     "hickory",
@@ -452,12 +440,6 @@ export const TABLE_FINISH_IDS = {
     "hickory",
     "oak",
     "rustic-reclaimed"
-  ],
-  "paris-trestle-dining-table-w-2-self-storing-leaves": [
-    "quarter-sawn-white-oak",
-    "brown-maple",
-    "cherry",
-    "oak"
   ],
   "reno-trestle-dining-table-w-2-self-storing-leaves": [
     "natural-walnut",
@@ -549,12 +531,6 @@ export const TABLE_FINISH_IDS = {
     "brown-maple",
     "cherry",
     "hickory",
-    "oak"
-  ],
-  "timber-ridge-trestle-dining-table-w-2-self-storing-leaves": [
-    "quarter-sawn-white-oak",
-    "brown-maple",
-    "cherry",
     "oak"
   ],
   "urban-farmhouse-extendable-top-reclaimed-wood-dining-table": [

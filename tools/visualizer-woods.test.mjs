@@ -23,7 +23,7 @@ function product(handle) {
 
 test('every dining table has a sourced species record and only visualizer woods', () => {
   const handles = catalog.collections['dining-tables'].products;
-  assert.equal(handles.length, 88);
+  assert.equal(handles.length, 84);
   assert.deepEqual(Object.keys(TABLE_SPECIES).sort(), [...handles].sort());
   for (const handle of handles) {
     const record = speciesRecord(handle);
@@ -50,11 +50,14 @@ test('confirmed builder woods replace keep only and pictured single species', ()
   assert.deepEqual(offeredFinishIds(product('imperial-pedestal-table')), WP_STANDARD);
   assert.match(speciesRecord('baytown-double-pedestal-dining-table').speciesSource, /BAYTOWN DOUBLE PEDESTAL/);
 
-  assert.deepEqual(offeredFinishIds(product('asheville-leg-table')), ['quarter-sawn-white-oak', 'brown-maple', 'cherry', 'oak']);
-  assert.match(speciesRecord('asheville-leg-table').speciesSource, /2019/);
-  assert.deepEqual(offeredFinishIds(product('paris-trestle-dining-table-w-2-self-storing-leaves')), ['quarter-sawn-white-oak', 'brown-maple', 'cherry', 'oak']);
-  assert.deepEqual(offeredFinishIds(product('timber-ridge-trestle-dining-table-w-2-self-storing-leaves')), ['quarter-sawn-white-oak', 'brown-maple', 'cherry', 'oak']);
-  assert.deepEqual(offeredFinishIds(product('kingsley-pedestal-table')), ['quarter-sawn-white-oak', 'brown-maple', 'cherry', 'oak']);
+  assert.equal(product('asheville-leg-table'), undefined);
+  assert.equal(product('paris-trestle-dining-table-w-2-self-storing-leaves'), undefined);
+  assert.equal(product('timber-ridge-trestle-dining-table-w-2-self-storing-leaves'), undefined);
+  assert.equal(product('kingsley-pedestal-table'), undefined);
+  assert.equal(TABLE_SPECIES['asheville-leg-table'], undefined);
+  assert.equal(TABLE_SPECIES['paris-trestle-dining-table-w-2-self-storing-leaves'], undefined);
+  assert.equal(TABLE_SPECIES['timber-ridge-trestle-dining-table-w-2-self-storing-leaves'], undefined);
+  assert.equal(TABLE_SPECIES['kingsley-pedestal-table'], undefined);
 
   assert.deepEqual(offeredFinishIds(product('wellington-trestle-table')), ['natural-walnut', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'oak']);
   assert.equal(offeredFinishIds(product('wellington-trestle-table')).includes('hickory'), false);
@@ -107,7 +110,8 @@ test('confirmed builder woods replace keep only and pictured single species', ()
   assert.equal(finishAllowed('baytown-double-pedestal-dining-table', 'painted-two-tone'), false);
   assert.equal(finishAllowed('westin-pedestal-table', 'natural-walnut'), false);
   assert.equal(finishAllowed('carlisle-round-table', 'painted-two-tone'), true);
-  assert.equal(finishAllowed('asheville-leg-table', KEEP), true);
+  assert.equal(finishAllowed('westin-pedestal-table', KEEP), true);
+  assert.equal(finishAllowed('asheville-leg-table', KEEP), false);
 });
 
 test('server finish map matches catalog offering for every dining table', () => {

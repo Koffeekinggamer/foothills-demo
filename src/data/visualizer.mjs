@@ -114,7 +114,7 @@ export const EXTRA_VISUALIZER_HANDLES = [
   'almanzo-amish-solid-top-reclaimed-wood-dining-table',
   'xavier-trestle-table',
   'round-single-pedestal-table',
-  'asheville-leg-table',
+  'westin-pedestal-table',
   'baytown-double-pedestal-dining-table',
   'berkshire-leg-dining-table',
   'bridgeport-trestle-dining-table',
