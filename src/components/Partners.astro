@@ -14,16 +14,21 @@ function logoFor(file: string): ImageMetadata {
   return logos[key].default;
 }
 
-const DISPLAY_W = 240;
+const DISPLAY_W: Record<string, number> = {
+  'touchstone-electric.png': 240,
+  'vintage-homes.webp': 320,
+  'brittanya-tammearu-interiors.webp': 250,
+};
 const cards = await Promise.all(PARTNERS.map(async (partner) => {
   const src = logoFor(partner.logo);
-  const widths = [240, 480].filter((w) => w <= src.width);
+  const displayW = DISPLAY_W[partner.logo] ?? 240;
+  const widths = [displayW, displayW * 2].filter((w) => w <= src.width);
   if (!widths.length) widths.push(src.width);
-  const webp = await getImage({ src, widths, format: 'webp', quality: 65 });
-  const fallbackW = Math.min(480, src.width);
-  const fallback = await getImage({ src, width: fallbackW, format: 'webp', quality: 65 });
-  const height = Math.round(DISPLAY_W * (src.height / src.width));
-  return { partner, webp, fallback, height };
+  const webp = await getImage({ src, widths, format: 'webp', quality: 72 });
+  const fallbackW = Math.min(displayW * 2, src.width);
+  const fallback = await getImage({ src, width: fallbackW, format: 'webp', quality: 72 });
+  const height = Math.round(displayW * (src.height / src.width));
+  return { partner, webp, fallback, displayW, height };
 }));
 const solo = PARTNERS.length === 1;
 ---
@@ -35,13 +40,13 @@ const solo = PARTNERS.length === 1;
       <p class="lede">Local trades and businesses across the Foothills we trust to take care of homeowners with the same craftsmanship we expect in our showroom.</p>
     </div>
     <ul class:list={['partner-grid', solo && 'partner-grid--solo']} role="list">
-      {cards.map(({ partner, webp, fallback, height }, i) => (
+      {cards.map(({ partner, webp, fallback, displayW, height }, i) => (
         <li data-reveal style={`--i:${i}`}>
           <a class="partner-card" href={partner.href} target="_blank" rel="noopener noreferrer">
             <span class="partner-card__logo">
               <picture>
-                <source type="image/webp" srcset={webp.srcSet.attribute} sizes="(min-width:768px) 240px, 200px" />
-                <img src={fallback.src} alt={partner.logoAlt} width={DISPLAY_W} height={height} loading="lazy" decoding="async" />
+                <source type="image/webp" srcset={webp.srcSet.attribute} sizes={`(min-width:768px) ${displayW}px, ${Math.min(displayW, 240)}px`} />
+                <img src={fallback.src} alt={partner.logoAlt} width={displayW} height={height} loading="lazy" decoding="async" style={`width:min(100%,${displayW}px)`} />
               </picture>
             </span>
             <span class="partner-card__copy">

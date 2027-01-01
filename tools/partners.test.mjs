@@ -26,7 +26,7 @@ const ADDED = [
   {
     name: 'Brittanya Tammearu Interiors',
     category: 'Interior designer',
-    location: 'Charleston, SC',
+    location: 'Charleston, Greenville & Asheville',
     description: 'Full-service interior design in Charleston, Greenville, and Asheville.',
     href: 'https://brittanyatammearuinteriors.com/',
   },
@@ -104,7 +104,7 @@ test('homepage Partner Network sits after Visit and links Touchstone Electric', 
   for (const expected of ADDED) {
     assert.match(main, new RegExp(expected.name));
     assert.match(main, new RegExp(`href="${expected.href}"`));
-    assert.match(main, new RegExp(expected.location));
+    assert.match(main, new RegExp(expected.location.replaceAll('&', '&amp;')));
   }
   assert.equal(main.includes('Bridgeman Builders'), false);
 });

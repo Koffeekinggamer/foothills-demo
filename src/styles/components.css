@@ -615,7 +615,7 @@ iframe#podium-bubble,
   display: grid; place-items: center; min-height: 7.5rem;
   padding: var(--sp-4) var(--sp-3); background: var(--c-white);
 }
-.partner-card__logo img { width: min(100%, 15rem); height: auto; object-fit: contain; }
+.partner-card__logo img { width: auto; max-width: 100%; height: auto; object-fit: contain; }
 .partner-card__copy { display: grid; gap: var(--sp-3); align-content: start; min-width: 0; }
 .partner-card__meta { margin-bottom: 0; color: var(--text-muted); }
 .partner-card__name { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
