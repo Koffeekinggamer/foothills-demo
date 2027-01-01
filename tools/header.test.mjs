@@ -37,6 +37,8 @@ test('Shop menu keeps every room link and the existing featured pages', () => {
   assert.match(base, /January sale/);
   assert.match(base, /December Sale/);
   assert.match(base, /Shop all rooms/);
+  const promo = read('src/styles/promo.css');
+  assert.match(promo, /shop-mega__featured li\[data-promo-show="neutral"\]/);
   assert.match(base, /CUSTOMIZE_MENU/);
   assert.match(base, /ABOUT_MENU/);
   assert.match(base, /sheet__group/);

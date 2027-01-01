@@ -34,6 +34,12 @@ html[data-promo="neutral"] a.shop-mega__feat[data-promo-show="neutral"] {
   display: flex !important;
 }
 
+html[data-promo="december"] .shop-mega__featured li[data-promo-show="december"],
+html[data-promo="january"] .shop-mega__featured li[data-promo-show="january"],
+html[data-promo="neutral"] .shop-mega__featured li[data-promo-show="neutral"] {
+  display: list-item !important;
+}
+
 .announce__link strong { white-space: nowrap; }
 
 /* January short label is longer than the December short label. Keep the

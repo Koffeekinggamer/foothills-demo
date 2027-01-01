@@ -94,7 +94,7 @@
   .nav > ul { flex-wrap: nowrap; gap: 1.15rem; }
   .header__search { flex: 0 0 11.25rem; width: 11.25rem; }
 }
-/* 1024–1199 is the tight desktop: slightly smaller logo and type so nothing clips. Search pill stays the same field. */
+/* 1024 to 1199 is the tight desktop: slightly smaller logo and type so nothing clips. Search pill stays the same field. */
 @media (min-width: 1024px) and (max-width: 1199px) {
   .header__inner { gap: 0.65rem; }
   .header .brand img { width: 136px; }
