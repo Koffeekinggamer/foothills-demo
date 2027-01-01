@@ -1,0 +1,11 @@
+name = "visualizer-limits"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[[durable_objects.bindings]]
+name = "VISUALIZER_LIMITS"
+class_name = "VisualizerLimits"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["VisualizerLimits"]

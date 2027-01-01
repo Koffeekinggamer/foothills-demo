@@ -1,10 +1,27 @@
-import { checkTurnstile } from '../_lib/deliver.js';
 import { diningTable } from '../_lib/dining-tables.js';
 import { finishAllowed } from '../_lib/table-woods.js';
-import { chargeRender, inspectRenderGate } from '../_lib/visualize-gate.js';
+import { chargeUnlockUse, inspectUnlock, recordPreview } from '../_lib/visualize-gate.js';
 import { resolveRoomPhoto, ROOM_PHOTO_ERROR } from '../_lib/visualize-room-check.js';
 import { editRoomImage, isKeepShownFinish, toDataUrl } from '../_lib/visualize-provider.js';
 import { honeypotTripped } from '../_lib/validate.js';
+import { visitorNetwork } from '../_lib/visualize-ip.js';
+import { paidCallGate, UNAVAILABLE } from '../_lib/visualize-guard.js';
+import { checkVisualizerTurnstile } from '../_lib/visualize-turnstile.js';
+import {
+  BODY_PHOTO_MAX,
+  readJsonCapped,
+  requireJsonOrigin,
+} from '../_lib/visualize-request.js';
+import {
+  commitBudget,
+  releaseBudget,
+  reserveBudget,
+  retryHeaders,
+  tripBudgetCircuit,
+} from '../_lib/visualize-budget.js';
+import { isQuotaOrBillingError } from '../_lib/visualize-pricing.js';
+import { renderCostUsd } from '../_lib/visualize-budget.js';
+import { previewCookieHeader, signPreviewReceipt } from '../_lib/visualize-sign.js';
 import {
   dataUrl,
   FINISH_SWATCH,
@@ -13,7 +30,6 @@ import {
   parseHandle,
   parseImage,
   parseNote,
-  sameOrigin,
 } from '../_lib/visualize-validate.js';
 
 const VERIFY_ERROR = 'We could not verify that submission. Please try again, or call the store at (864) 457-2400.';
@@ -28,26 +44,14 @@ function isProduction(env) {
   return String(env?.PUBLIC_SITE_MODE || '').trim().toLowerCase() === 'production';
 }
 
-function previewOverrides(env, body) {
-  if (isProduction(env)) return {};
+function previewOverrides(tester, body) {
+  if (!tester) return {};
   const model = String(body?.previewModel || '').trim();
   const quality = String(body?.previewQuality || '').trim();
   const overrides = {};
   if (PREVIEW_MODELS.includes(model)) overrides.model = model;
   if (PREVIEW_QUALITIES.includes(quality)) overrides.quality = quality;
   return overrides;
-}
-
-async function readJson(request) {
-  const length = Number(request.headers.get('content-length') || 0);
-  if (length > 6 * 1024 * 1024) return { error: 'That photo is too large. Please choose an image under 4 MB.', status: 413 };
-  try {
-    const body = await request.json();
-    if (!body || typeof body !== 'object') return { error: 'We could not read that request.', status: 400 };
-    return { body };
-  } catch {
-    return { error: 'We could not read that request.', status: 400 };
-  }
 }
 
 async function fetchSiteImage(request, env, path, allowedPrefix) {
@@ -76,18 +80,45 @@ async function fetchTableImage(request, env, table) {
   return fetchSiteImage(request, env, table.image, '/catalog/');
 }
 
+function fail(result) {
+  return json({
+    ok: false,
+    error: result.error,
+    remaining: result.remaining,
+    needsLead: result.needsLead,
+    queuedFinish: result.queuedFinish,
+    code: result.code,
+    reason: result.reason,
+  }, result.status || 429, retryHeaders(result));
+}
+
 export async function handleVisualize(context) {
   const { request, env } = context;
   if (request.method !== 'POST') return json({ ok: false, error: 'Method not allowed' }, 405);
-  if (!sameOrigin(request)) return json({ ok: false, error: 'Bad origin' }, 403);
 
-  const incoming = await readJson(request);
+  const origin = requireJsonOrigin(request, env);
+  if (!origin.ok) return json({ ok: false, error: origin.error }, origin.status);
+
+  const gate = await paidCallGate(env, request);
+  if (!gate.ok) return json({ ok: false, error: gate.error, code: gate.code }, gate.status);
+
+  const incoming = await readJsonCapped(request, BODY_PHOTO_MAX, 'That photo is too large. Please choose an image under 4 MB.');
   if (incoming.error) return json({ ok: false, error: incoming.error }, incoming.status);
   const body = incoming.body;
   if (honeypotTripped(body)) return json({ ok: false, error: VERIFY_ERROR }, 400);
 
-  const turnstile = await checkTurnstile(env, body['cf-turnstile-response'] || body.turnstile, request);
+  const turnstile = await checkVisualizerTurnstile(
+    env,
+    body['cf-turnstile-response'] || body.turnstile,
+    request,
+    'room_visualizer',
+    { tester: gate.tester },
+  );
+  if (turnstile.missing) return json({ ok: false, error: UNAVAILABLE }, 503);
   if (!turnstile.ok) return json({ ok: false, error: VERIFY_ERROR }, 400);
+
+  const network = await visitorNetwork(env, request);
+  if (!network.ok) return json({ ok: false, error: network.error }, network.status);
 
   const handle = parseHandle(body.handle || body.product);
   const table = handle ? diningTable(handle) : null;
@@ -104,69 +135,107 @@ export async function handleVisualize(context) {
   const room = parseImage(body.image || body.roomImage || body.room_image, body.imageType || body.mime);
   if (room.error) return json({ ok: false, error: room.error }, 400);
 
-  const roomCheck = await resolveRoomPhoto(env, room, body.photoToken || body.roomToken);
-  if (!roomCheck.ok) return json({ ok: false, error: ROOM_PHOTO_ERROR }, 400);
+  const unlock = await inspectUnlock(env, request);
+  const preview = previewOverrides(gate.tester, body);
 
-  const gate = await inspectRenderGate(env, request);
-  if (!gate.ok) {
-    return json({
-      ok: false,
-      error: gate.error,
-      remaining: gate.remaining,
-      needsLead: gate.needsLead,
-    }, gate.status);
-  }
-
-  const tableImage = await fetchTableImage(request, env, table);
-  if (tableImage.error) return json({ ok: false, error: tableImage.error }, 502);
-
-  let swatchDataUrl = '';
-  if (!isKeepShownFinish(finish)) {
-    const swatchPath = FINISH_SWATCH[finishId];
-    const swatchImage = swatchPath ? await fetchSiteImage(request, env, swatchPath, '/swatches/') : { error: IMAGE_FETCH_ERROR };
-    if (swatchImage.error) return json({ ok: false, error: swatchImage.error }, 502);
-    swatchDataUrl = toDataUrl(swatchImage.type, swatchImage.bytes);
-  }
-
-  const preview = previewOverrides(env, body);
-  const started = Date.now();
-  const rendered = await editRoomImage(env, {
-    roomDataUrl: dataUrl(room.type, room.bytes),
-    tableDataUrl: toDataUrl(tableImage.type, tableImage.bytes),
-    swatchDataUrl,
-    finishLabel: finish,
-    note: noted.note,
-    tableTitle: table.title,
-    tableHandle: handle,
-    model: preview.model,
-    quality: preview.quality,
+  const reserved = await reserveBudget(env, {
+    kind: 'render',
+    networkKey: network.networkKey,
+    prefixKey: network.prefixKey,
+    unlocked: unlock.unlocked,
+    finish: finishId,
+    estimatedCostUsd: renderCostUsd(env),
   });
-  const durationMs = Date.now() - started;
-  if (!rendered.ok) {
-    const payload = { ok: false, error: rendered.error, code: rendered.code };
-    if (!isProduction(env) && rendered.debug) payload.debug = rendered.debug;
-    return json(payload, rendered.status);
-  }
+  if (!reserved.ok) return fail(reserved);
 
-  const charged = await chargeRender(env, gate);
-  const payload = {
-    ok: true,
-    handle,
-    title: table.title,
-    finish,
-    mime: rendered.mime,
-    image: rendered.b64,
-    remaining: charged.remaining,
-    needsLead: charged.needsLead,
-  };
-  if (!isProduction(env)) {
-    payload.debug = {
-      model: rendered.model,
-      quality: rendered.quality,
-      durationMs,
+  let paid = false;
+  try {
+    const roomCheck = await resolveRoomPhoto(env, room, body.photoToken || body.roomToken, network);
+    if (roomCheck.limited) {
+      await releaseBudget(env, reserved.reservationId);
+      return fail(roomCheck);
+    }
+    if (!roomCheck.ok) {
+      await releaseBudget(env, reserved.reservationId);
+      return json({ ok: false, error: ROOM_PHOTO_ERROR }, 400);
+    }
+
+    const tableImage = await fetchTableImage(request, env, table);
+    if (tableImage.error) {
+      await releaseBudget(env, reserved.reservationId);
+      return json({ ok: false, error: tableImage.error }, 502);
+    }
+
+    let swatchDataUrl = '';
+    if (!isKeepShownFinish(finish)) {
+      const swatchPath = FINISH_SWATCH[finishId];
+      const swatchImage = swatchPath ? await fetchSiteImage(request, env, swatchPath, '/swatches/') : { error: IMAGE_FETCH_ERROR };
+      if (swatchImage.error) {
+        await releaseBudget(env, reserved.reservationId);
+        return json({ ok: false, error: swatchImage.error }, 502);
+      }
+      swatchDataUrl = toDataUrl(swatchImage.type, swatchImage.bytes);
+    }
+
+    const started = Date.now();
+    paid = true;
+    const rendered = await editRoomImage(env, {
+      roomDataUrl: dataUrl(room.type, room.bytes),
+      tableDataUrl: toDataUrl(tableImage.type, tableImage.bytes),
+      swatchDataUrl,
+      finishLabel: finish,
+      note: '',
+      tableTitle: table.title,
+      tableHandle: handle,
+      model: preview.model,
+      quality: preview.quality,
+    });
+    const durationMs = Date.now() - started;
+    if (!rendered.ok) {
+      if (rendered.code === 'not_configured') {
+        paid = false;
+        await releaseBudget(env, reserved.reservationId);
+      } else {
+        await commitBudget(env, reserved.reservationId);
+        if (isQuotaOrBillingError(rendered)) await tripBudgetCircuit(env, rendered.code || 'quota');
+      }
+      const payload = { ok: false, error: rendered.error, code: rendered.code };
+      if (!isProduction(env) && rendered.debug) payload.debug = rendered.debug;
+      return json(payload, rendered.status);
+    }
+
+    const charged = await commitBudget(env, reserved.reservationId);
+    if (unlock.unlocked && unlock.unlockId) await chargeUnlockUse(env, unlock.unlockId);
+    await recordPreview(env, network.networkKey);
+    const receipt = await signPreviewReceipt(env, network.networkKey);
+    const payload = {
+      ok: true,
+      handle,
+      title: table.title,
+      finish,
+      mime: rendered.mime,
+      image: rendered.b64,
+      remaining: charged.remaining,
+      needsLead: charged.needsLead,
     };
+    if (!isProduction(env)) {
+      payload.debug = {
+        model: rendered.model,
+        quality: rendered.quality,
+        durationMs,
+      };
+    }
+    const headers = {};
+    const cookies = [];
+    if (receipt) cookies.push(previewCookieHeader(receipt));
+    if (cookies.length) headers['set-cookie'] = cookies[0];
+    return json(payload, 200, headers);
+  } catch (err) {
+    if (paid) await commitBudget(env, reserved.reservationId);
+    else await releaseBudget(env, reserved.reservationId);
+    console.error('[visualize] render failed', err?.message || err);
+    return json({ ok: false, error: UNAVAILABLE }, 503);
   }
-  return json(payload, 200);
 }
 
 export function onRequest(context) {

@@ -132,6 +132,9 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
         <input class="sr-only" id="viz-camera-capture" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" capture="environment" tabindex="-1" aria-hidden="true" />
         <p class="viz-status" data-viz-camera-note role="status" aria-live="polite" hidden></p>
         <p class="field__error" id="viz-photo-error" data-viz-photo-error role="status" aria-live="polite" hidden>Please choose a JPEG, PNG, WebP, or HEIC photo of your room.</p>
+        <div class="viz-turnstile-slot" data-viz-photo-turnstile>
+          <Turnstile action="room_visualizer_photo" appearance="interaction-only" />
+        </div>
         <div class="btn-row viz-step-actions viz-photo-panel__actions">
           <button class="btn btn--secondary" type="button" data-viz-change hidden>Change photo</button>
           <button class="btn" type="button" data-viz-next="table" disabled>Continue to table</button>

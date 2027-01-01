@@ -32,10 +32,10 @@ test('a later wood during a render queues only the latest choice and never start
   gate = noteWoodPick(gate, 'oak', 2000).gate;
   gate = planRender(gate, 'oak', { tokenReady: true }).gate;
   const cherry = planRender(gate, 'cherry', { tokenReady: true });
-  assert.equal(cherry.action, 'restart');
+  assert.equal(cherry.action, 'queue');
   gate = cherry.gate;
   const walnut = planRender(gate, 'natural-walnut', { tokenReady: true });
-  assert.equal(walnut.action, 'restart');
+  assert.equal(walnut.action, 'queue');
   assert.equal(walnut.gate.queuedFinish, 'natural-walnut');
   assert.equal(walnut.gate.inFlight, true);
   const done = finishRender(walnut.gate);

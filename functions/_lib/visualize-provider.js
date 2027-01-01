@@ -64,17 +64,7 @@ const MISSING_KEY = 'Room previews are not available yet. Please call (864) 457-
 const UPSTREAM = 'We could not generate that preview. Please try again, or call (864) 457-2400.';
 const TIMEOUT = 'The preview took too long. Please try again.';
 
-function noteAsksForChairs(note) {
-  const text = String(note || '').toLowerCase();
-  if (!/\bchairs?\b/.test(text)) return false;
-  if (/\b(no|not|without|don't|do not|dont|keep)\b/.test(text)) return false;
-  return /\b(add|include|bring|want|need|with)\b/.test(text);
-}
-
-function chairInstruction(note) {
-  if (noteAsksForChairs(note)) {
-    return 'The shopper note asks for chairs. Follow that note, and keep the rest of the room as it is.';
-  }
+function chairInstruction() {
   return 'Place ONLY the dining table. Do not bring in extra chairs from the catalog photo. Keep the customer existing chairs, or leave natural space around the table if none are present.';
 }
 
@@ -89,7 +79,7 @@ function roomPhotoLabel(provider) {
 
 export function finishPrompt(finishLabel, note, options = {}) {
   const finish = String(finishLabel || '').trim() || 'the wood and stain shown';
-  const extra = String(note || '').trim();
+  const extra = '';
   const provider = options.provider === 'xai' ? 'xai' : 'openai';
   const catalogPhoto = provider === 'xai' ? '<IMAGE_1>' : 'the second image';
   const roomPhoto = roomPhotoLabel(provider);
@@ -128,11 +118,10 @@ export function finishPrompt(finishLabel, note, options = {}) {
     lines.push(`Apply the ${finish} finish described above to every wood surface of the table. The wood species applies ONLY to the table.`);
   }
   lines.push('Match the room lighting, shadows, and floor perspective.');
-  lines.push(chairInstruction(extra));
+  lines.push(chairInstruction());
   lines.push(`The room photo in ${roomPhoto} must stay pixel-faithful everywhere outside the table and its contact shadow. Never recolor, retexture, or replace floors, walls, baseboards, rugs, or decor.`);
   lines.push('Keep the rest of the room as it is. Do not add extra tables.');
   lines.push('Do not keep, add, or alter any people. If people appear, remove them and show only the room.');
-  if (extra) lines.push(`Shopper note: ${extra}`);
   return lines.join(' ');
 }
 
@@ -157,6 +146,7 @@ export function buildEditPayload({ model, prompt, roomDataUrl, tableDataUrl, swa
     model,
     prompt,
     images,
+    n: 1,
     response_format: 'b64_json',
     resolution: '1k',
   };
@@ -242,6 +232,7 @@ export function buildOpenAIForm({ model, prompt, roomDataUrl, tableDataUrl, swat
     form.append('image[]', swatch.blob, `swatch.${extFor(swatch.mime)}`);
   }
   form.append('prompt', prompt);
+  form.append('n', '1');
   form.append('output_format', 'jpeg');
   form.append('quality', resolveOpenAIQuality(quality, env));
   const fidelity = resolveInputFidelity(model, env, finishLabel);
@@ -264,7 +255,7 @@ function mapUpstreamCode(status, upstreamCode, upstreamType) {
   const blob = `${upstreamCode} ${upstreamType}`.toLowerCase();
   if (status === 403 || /verif|access|permission|organization/.test(blob)) return 'model_access';
   if (status === 400 || /invalid/.test(blob)) return 'invalid_param';
-  if (status === 429 || /quota|rate_limit/.test(blob)) return 'quota';
+  if (status === 429 || status === 402 || /quota|rate_limit|billing|insufficient_quota|payment/.test(blob)) return 'quota';
   return 'upstream';
 }
 

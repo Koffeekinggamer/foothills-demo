@@ -1,5 +1,16 @@
-import { clientIp, json, sameOrigin, utcDateKey } from '../_lib/visualize-validate.js';
-import { ipKey, kvStore, readUnlockId, unlockKey, UNLOCK_COOKIE } from '../_lib/visualize-gate.js';
+import { json } from '../_lib/visualize-validate.js';
+import {
+  kvStore,
+  networkUnlockKey,
+  previewRecordKey,
+  readUnlockId,
+  unlockKey,
+  UNLOCK_COOKIE,
+} from '../_lib/visualize-gate.js';
+import { visitorNetwork } from '../_lib/visualize-ip.js';
+import { isTesterRequest, missingConfig, UNAVAILABLE } from '../_lib/visualize-guard.js';
+import { allowedOrigins } from '../_lib/visualize-request.js';
+import { resetVisitorBudget } from '../_lib/visualize-budget.js';
 
 function resetAllowed(env) {
   const mode = String(env?.PUBLIC_SITE_MODE || '').trim().toLowerCase();
@@ -9,20 +20,15 @@ function resetAllowed(env) {
   return true;
 }
 
-async function secretsMatch(given, expected) {
-  const left = String(given || '');
-  const right = String(expected || '');
-  if (!right) return false;
-  const encoder = new TextEncoder();
-  const [leftHash, rightHash] = await Promise.all([
-    crypto.subtle.digest('SHA-256', encoder.encode(left)),
-    crypto.subtle.digest('SHA-256', encoder.encode(right)),
-  ]);
-  const a = new Uint8Array(leftHash);
-  const b = new Uint8Array(rightHash);
-  let diff = a.length ^ b.length;
-  for (let i = 0; i < a.length && i < b.length; i += 1) diff |= a[i] ^ b[i];
-  return diff === 0 && left.length === right.length;
+function originAllowed(request, env) {
+  const origin = String(request.headers.get('origin') || '').trim();
+  if (!origin) return false;
+  try {
+    const parsed = new URL(origin);
+    return allowedOrigins(env, request).has(`${parsed.protocol}//${parsed.host}`);
+  } catch {
+    return false;
+  }
 }
 
 function clearCookie() {
@@ -33,26 +39,30 @@ export async function handleVisualizeReset(context) {
   const { request, env } = context;
   if (!resetAllowed(env)) return json({ ok: false, error: 'Not found' }, 404);
   if (request.method !== 'POST') return json({ ok: false, error: 'Method not allowed' }, 405);
-  if (!sameOrigin(request)) return json({ ok: false, error: 'Bad origin' }, 403);
+  if (!originAllowed(request, env)) return json({ ok: false, error: 'Bad origin' }, 403);
 
-  const expected = String(env?.VISUALIZER_TESTER_SECRET || '').trim();
-  const given = String(request.headers.get('x-visualizer-tester-secret') || '').trim();
-  if (!(await secretsMatch(given, expected))) {
+  if (!(await isTesterRequest(env, request))) {
     return json({ ok: false, error: 'Unauthorized' }, 401);
   }
 
-  const kv = kvStore(env);
-  if (!kv) return json({ ok: false, error: 'Room previews are temporarily unavailable. Please try again later, or call (864) 457-2400.' }, 503);
+  if (missingConfig(env)) return json({ ok: false, error: UNAVAILABLE }, 503);
 
-  const ip = clientIp(request);
-  const date = utcDateKey();
+  const kv = kvStore(env);
+  if (!kv) return json({ ok: false, error: UNAVAILABLE }, 503);
+
+  const network = await visitorNetwork(env, request);
+  if (!network.ok) return json({ ok: false, error: network.error }, network.status);
+
   if (typeof kv.delete === 'function') {
-    await kv.delete(ipKey(ip));
+    await kv.delete(previewRecordKey(network.networkKey));
+    await kv.delete(networkUnlockKey(network.networkKey));
     const unlockId = await readUnlockId(request, env);
     if (unlockId) await kv.delete(unlockKey(unlockId));
   }
 
-  return json({ ok: true, cleared: true, date }, 200, { 'set-cookie': clearCookie() });
+  await resetVisitorBudget(env, network.networkKey);
+
+  return json({ ok: true, cleared: true }, 200, { 'set-cookie': clearCookie() });
 }
 
 export function onRequest(context) {

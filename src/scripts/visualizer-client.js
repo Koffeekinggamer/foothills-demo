@@ -16,6 +16,7 @@ import {
 import {
   canAdvance,
   classifyVisualizerError,
+  visualizerFailureUi,
   createFlowState,
   goToStep,
   markPhotoReady,
@@ -164,6 +165,27 @@ export function bootVisualizer() {
 
   function generateScope() {
     return root.querySelector('[data-viz-render-turnstile]') || root.querySelector("[data-step='generate']");
+  }
+
+  function photoTurnstileScope() {
+    return root.querySelector('[data-viz-photo-turnstile]') || root.querySelector("[data-step='photo']");
+  }
+
+  function photoTurnstileToken() {
+    return turnstileToken(photoTurnstileScope());
+  }
+
+  async function waitForPhotoTurnstile() {
+    ensureTurnstile(photoTurnstileScope());
+    const widget = photoTurnstileScope() && photoTurnstileScope().querySelector('[data-turnstile][data-action="room_visualizer_photo"]');
+    if (!widget) return '';
+    const started = Date.now();
+    while (Date.now() - started < 20000) {
+      const token = photoTurnstileToken();
+      if (token) return token;
+      await new Promise(function (resolve) { window.setTimeout(resolve, 150); });
+    }
+    return photoTurnstileToken();
   }
 
   function generateHoneypotScope() {
@@ -529,6 +551,9 @@ export function bootVisualizer() {
     updateDock();
     syncPreviewUi();
     document.body.classList.toggle('is-viz-flow', !flow.hasPreview);
+    if (flow.step === 'photo') {
+      ensureTurnstile(photoTurnstileScope());
+    }
     if (flow.step === 'generate') {
       if (!turnstileShown && generateWidget() && !currentRenderToken()) remountTurnstile(generateWidget());
       turnstileShown = true;
@@ -959,10 +984,15 @@ export function bootVisualizer() {
     const endpoint = root.getAttribute('data-photo-check');
     if (!endpoint || !current) return;
     try {
+      const photoToken = await waitForPhotoTurnstile();
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Requested-With': 'fetch' },
-        body: JSON.stringify({ image: current.dataUrl, imageType: current.type }),
+        body: JSON.stringify({
+          image: current.dataUrl,
+          imageType: current.type,
+          'cf-turnstile-response': photoToken,
+        }),
       });
       const payload = await res.json().catch(function () { return {}; });
       if (seq !== photoCheckSeq || photo !== current) return;
@@ -974,15 +1004,25 @@ export function bootVisualizer() {
         syncStepUi(false);
         return;
       }
-      if (payload.ok && payload.token) current.token = payload.token;
+      if (payload.ok && payload.token) {
+        current.token = payload.token;
+        photoMustAccept = false;
+        flow = markPhotoReady(flow);
+        syncStepUi(false);
+        remountTurnstile(photoTurnstileScope());
+        return;
+      }
+      if (!res.ok) {
+        showPhotoError(payload.error || 'We could not check that photo. Please try again, or call (864) 457-2400.');
+        remountTurnstile(photoTurnstileScope());
+        return;
+      }
       photoMustAccept = false;
       flow = markPhotoReady(flow);
       syncStepUi(false);
     } catch (err) {
       if (seq !== photoCheckSeq) return;
-      photoMustAccept = false;
-      flow = markPhotoReady(flow);
-      syncStepUi(false);
+      showPhotoError('We could not check that photo. Please try again, or call (864) 457-2400.');
     }
   }
 
@@ -1192,10 +1232,8 @@ export function bootVisualizer() {
     const plan = planRender(renderGate, finish, { tokenReady: tokenReady, widgetPresent: widgetPresent });
     renderGate = plan.gate;
     if (plan.action === 'ignore') return;
-    if (plan.action === 'restart') {
-      restartAfterAbort = true;
+    if (plan.action === 'queue' || plan.action === 'restart') {
       pendingWood = plan.finish;
-      if (abort) abort.abort();
       return;
     }
     if (plan.action === 'wait-token') {
@@ -1248,6 +1286,7 @@ export function bootVisualizer() {
   }
 
   async function runGenerate(finishOverride) {
+    if (limitActive()) return;
     if (!photo) {
       showPhotoError(photoErrorMessage('type'));
       setStep('photo');
@@ -1308,10 +1347,15 @@ export function bootVisualizer() {
           setPhotoRejected(true);
           setStep('photo');
         }
-        const gated = res.status === 429 && !!payload.needsLead;
-        const limited = res.status === 429 && !payload.needsLead;
+        const failureUi = visualizerFailureUi({
+          status: res.status,
+          needsLead: payload.needsLead,
+          code: payload.code,
+        });
+        const gated = failureUi.phase === 'gated';
+        const limited = failureUi.phase === 'limited';
         setPreviewUi({
-          phase: gated ? 'gated' : limited ? 'limited' : 'error',
+          phase: failureUi.phase,
           message: mapped.message || (limited ? previewUi.message : LEAD_GATE_COPY),
           needsLead: !!payload.needsLead,
           retry: limited ? false : !!mapped.retry,
@@ -1320,7 +1364,7 @@ export function bootVisualizer() {
           leadCard.hidden = false;
           remountTurnstile(leadForm);
         }
-        if (res.status === 429 && lastRenderedFinish) applyFinish(lastRenderedFinish);
+        if ((res.status === 429 || limited) && lastRenderedFinish) applyFinish(lastRenderedFinish);
         remountTurnstile(generateWidget());
         updateDock();
         syncPreviewUi();
@@ -1710,6 +1754,7 @@ export function bootVisualizer() {
   applyFilters();
   syncStepUi(false);
   remountTurnstile(generateWidget());
+  ensureTurnstile(photoTurnstileScope());
   watchTurnstileToken();
   window.addEventListener('scroll', updateDock, { passive: true });
   if (thumbImg) thumbImg.addEventListener('load', fitThumbToPhoto);

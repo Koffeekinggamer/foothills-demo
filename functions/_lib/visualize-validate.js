@@ -1,5 +1,8 @@
 import { clip, honeypotTripped, isEmail } from './validate.js';
 import { diningTable } from './dining-tables.js';
+import { assertImageDimensions } from './visualize-image-size.js';
+import { connectingIp } from './visualize-ip.js';
+import { requireJsonOrigin } from './visualize-request.js';
 
 export const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 export const MAX_NOTE = 240;
@@ -39,16 +42,12 @@ export function json(data, status, extraHeaders) {
   return new Response(JSON.stringify(data), { status, headers });
 }
 
-export function sameOrigin(request) {
-  const origin = request.headers.get('origin');
-  if (!origin) return true;
-  try { return new URL(origin).host === new URL(request.url).host; } catch { return false; }
+export function sameOrigin(request, env) {
+  return requireJsonOrigin(request, env).ok;
 }
 
 export function clientIp(request) {
-  return String(request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for') || 'unknown')
-    .split(',')[0]
-    .trim() || 'unknown';
+  return connectingIp(request) || '';
 }
 
 export function utcDateKey(now = new Date()) {
@@ -104,7 +103,9 @@ export function parseImage(data, declaredType) {
   const type = sniffType(decoded.bytes);
   if (!IMAGE_TYPES.has(type)) return { error: TYPE_ERROR };
   if (decoded.bytes.length > MAX_IMAGE_BYTES) return { error: SIZE_ERROR };
-  return { type, bytes: decoded.bytes, b64: decoded.raw };
+  const dimensions = assertImageDimensions(decoded.bytes, type);
+  if (dimensions.error) return { error: dimensions.error };
+  return { type, bytes: decoded.bytes, b64: decoded.raw, width: dimensions.width, height: dimensions.height };
 }
 
 export function parseNote(value) {
