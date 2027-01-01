@@ -8,6 +8,7 @@ export const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 export const WOOD_FINISHES = {
   'as-shown': "Keep table's shown wood & stain",
   'natural-walnut': 'Natural Walnut',
+  'rustic-walnut': 'Rustic Walnut',
   'quarter-sawn-white-oak': 'Quarter-Sawn White Oak',
   'brown-maple': 'Brown Maple',
   cherry: 'Cherry',
@@ -20,6 +21,7 @@ export const WOOD_FINISHES = {
 
 export const FINISH_SWATCH = {
   'natural-walnut': 'swatches/natural-walnut.webp',
+  'rustic-walnut': 'swatches/rustic-walnut.webp',
   'quarter-sawn-white-oak': 'swatches/quarter-sawn-white-oak.webp',
   'brown-maple': 'swatches/brown-maple.webp',
   cherry: 'swatches/cherry.webp',

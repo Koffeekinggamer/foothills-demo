@@ -5,48 +5,52 @@
 export const TABLE_SPECIES = {
   "almanzo-amish-extendable-top-reclaimed-wood-dining-table": {
     "finishes": [
+      "rustic-walnut",
       "brown-maple",
       "hickory",
       "oak",
       "rustic-reclaimed"
     ],
-    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Almanzo Dining Collection columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes.",
+    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Almanzo Dining Collection columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes. Detail Prices: On Collections where Rustic Walnut Is Not Listed add 12 percent to the first column.",
     "unsupportedWoods": [
       "Wormy Maple"
     ]
   },
   "almanzo-amish-solid-top-reclaimed-wood-dining-table": {
     "finishes": [
+      "rustic-walnut",
       "brown-maple",
       "hickory",
       "oak",
       "rustic-reclaimed"
     ],
-    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Almanzo Dining Collection, SKU 111-4272 columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes.",
+    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Almanzo Dining Collection, SKU 111-4272 columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes. Detail Prices: On Collections where Rustic Walnut Is Not Listed add 12 percent to the first column.",
     "unsupportedWoods": [
       "Wormy Maple"
     ]
   },
   "amish-reclaimed-barnwood-1869-solid-top-dining-table": {
     "finishes": [
+      "rustic-walnut",
       "brown-maple",
       "hickory",
       "oak",
       "rustic-reclaimed"
     ],
-    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, 1869 Dining Collection, SKU 110-18694272B columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes.",
+    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, 1869 Dining Collection, SKU 110-18694272B columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes. Detail Prices: On Collections where Rustic Walnut Is Not Listed add 12 percent to the first column.",
     "unsupportedWoods": [
       "Wormy Maple"
     ]
   },
   "amish-reclaimed-wood-1869-tempered-glass-top-table": {
     "finishes": [
+      "rustic-walnut",
       "brown-maple",
       "hickory",
       "oak",
       "rustic-reclaimed"
     ],
-    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, 1869 Dining Collection, SKU 110-18694272G columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes.",
+    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, 1869 Dining Collection, SKU 110-18694272G columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes. Detail Prices: On Collections where Rustic Walnut Is Not Listed add 12 percent to the first column.",
     "unsupportedWoods": [
       "Wormy Maple"
     ]
@@ -54,6 +58,7 @@ export const TABLE_SPECIES = {
   "arts-crafts-pub-table": {
     "finishes": [
       "natural-walnut",
+      "rustic-walnut",
       "quarter-sawn-white-oak",
       "brown-maple",
       "cherry",
@@ -83,6 +88,7 @@ export const TABLE_SPECIES = {
   "baytown-double-pedestal-dining-table": {
     "finishes": [
       "natural-walnut",
+      "rustic-walnut",
       "quarter-sawn-white-oak",
       "brown-maple",
       "cherry",
@@ -101,6 +107,7 @@ export const TABLE_SPECIES = {
   "berkshire-leg-dining-table": {
     "finishes": [
       "natural-walnut",
+      "rustic-walnut",
       "quarter-sawn-white-oak",
       "brown-maple",
       "cherry",
@@ -119,6 +126,7 @@ export const TABLE_SPECIES = {
   "bridgeport-trestle-dining-table": {
     "finishes": [
       "natural-walnut",
+      "rustic-walnut",
       "quarter-sawn-white-oak",
       "brown-maple",
       "cherry",
@@ -136,36 +144,39 @@ export const TABLE_SPECIES = {
   },
   "brighthouse-amish-solid-top-reclaimed-wood-dining-table": {
     "finishes": [
+      "rustic-walnut",
       "brown-maple",
       "hickory",
       "oak",
       "rustic-reclaimed"
     ],
-    "speciesSource": "Catalog pictured Reclaimed Barnwood and title Brighthouse. Catalog SKU 122-4242 matches Stonehouse on the Arista Wood price sheet, while Brighthouse Dining Collection uses SKU prefix 124. Both collections list the same columns: Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Mapped by collection name Brighthouse.",
+    "speciesSource": "Catalog pictured Reclaimed Barnwood and title Brighthouse. Catalog SKU 122-4242 matches Stonehouse on the Arista Wood price sheet updated Dec 24, 2026, while Brighthouse Dining Collection uses SKU prefix 124. Both collections list the same columns: Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Mapped by collection name Brighthouse. Detail Prices: On Collections where Rustic Walnut Is Not Listed add 12 percent to the first column.",
     "unsupportedWoods": [
       "Wormy Maple"
     ]
   },
   "bristol-amish-extendable-top-reclaimed-wood-dining-table": {
     "finishes": [
+      "rustic-walnut",
       "brown-maple",
       "hickory",
       "oak",
       "rustic-reclaimed"
     ],
-    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Bristol Dining Collection columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes.",
+    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Bristol Dining Collection columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes. Detail Prices: On Collections where Rustic Walnut Is Not Listed add 12 percent to the first column.",
     "unsupportedWoods": [
       "Wormy Maple"
     ]
   },
   "bristol-amish-solid-top-reclaimed-wood-dining-table": {
     "finishes": [
+      "rustic-walnut",
       "brown-maple",
       "hickory",
       "oak",
       "rustic-reclaimed"
     ],
-    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Bristol Dining Collection, SKU 154-4260 columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes.",
+    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Bristol Dining Collection, SKU 154-4260 columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes. Detail Prices: On Collections where Rustic Walnut Is Not Listed add 12 percent to the first column.",
     "unsupportedWoods": [
       "Wormy Maple"
     ]
@@ -173,6 +184,7 @@ export const TABLE_SPECIES = {
   "broadway-leg-dining-table": {
     "finishes": [
       "natural-walnut",
+      "rustic-walnut",
       "quarter-sawn-white-oak",
       "brown-maple",
       "cherry",
@@ -219,24 +231,25 @@ export const TABLE_SPECIES = {
   },
   "build-your-own-live-edge-table": {
     "finishes": [
-      "natural-walnut",
+      "rustic-walnut",
       "cherry",
       "hickory",
       "spalted-maple"
     ],
-    "speciesSource": "Catalog copy: Wood Options: Rustic Cherry, Rustic Hickory, Spalted Maple, Rustic Walnut. No Grand Slabs price sheet was found in faf-pricing-3.0.",
+    "speciesSource": "Catalog copy: Wood Options: Rustic Cherry, Rustic Hickory, Spalted Maple, Rustic Walnut. No Grand Slabs price sheet was found in faf-pricing-3.0. The source names Rustic Walnut, so the visualizer lists Rustic Walnut.",
     "unsupportedWoods": []
   },
   "burlington-table": {
     "finishes": [
       "natural-walnut",
+      "rustic-walnut",
       "quarter-sawn-white-oak",
       "brown-maple",
       "cherry",
       "hickory",
       "oak"
     ],
-    "speciesSource": "Catalog: 48 inch Round, 1 1/4 inch Round Top with Waterfall Edge. West Point Woodworking price sheet updated Dec 28, 2026, BURLINGTON SINGLE PEDESTAL: 1 1/4 in. Thick Round top with Waterfall edge is standard. Columns Oak, Cherry, QSWO, Brown Maple, Rustic Hickory, Hard Maple, Sap Cherry, Hickory, Elm, Rustic Cherry, Rustic PSWO, PSWO, and Rustic Walnut.",
+    "speciesSource": "Catalog: 48 inch Round, 1 1/4 inch Round Top with Waterfall Edge. West Point Woodworking price sheet updated Dec 28, 2026, BURLINGTON SINGLE PEDESTAL: 1 1/4 in. Thick Round top with Waterfall edge is standard. Columns Oak, Cherry, QSWO, Brown Maple, Rustic Hickory, Hard Maple, Sap Cherry, Hickory, Elm, Rustic Cherry, Rustic PSWO, PSWO, and Rustic Walnut. Sheet note: Walnut is 30 percent added to the QSWO price.",
     "unsupportedWoods": [
       "Hard Maple",
       "Sap Cherry",
@@ -247,24 +260,26 @@ export const TABLE_SPECIES = {
   },
   "buxton-amish-extendable-top-reclaimed-wood-dining-table": {
     "finishes": [
+      "rustic-walnut",
       "brown-maple",
       "hickory",
       "oak",
       "rustic-reclaimed"
     ],
-    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Buxton Dining Collection columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes.",
+    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Buxton Dining Collection columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes. Detail Prices: On Collections where Rustic Walnut Is Not Listed add 12 percent to the first column.",
     "unsupportedWoods": [
       "Wormy Maple"
     ]
   },
   "buxton-amish-solid-top-reclaimed-wood-dining-table": {
     "finishes": [
+      "rustic-walnut",
       "brown-maple",
       "hickory",
       "oak",
       "rustic-reclaimed"
     ],
-    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Buxton Dining Collection, SKU 147-4260 columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes.",
+    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Buxton Dining Collection, SKU 147-4260 columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes. Detail Prices: On Collections where Rustic Walnut Is Not Listed add 12 percent to the first column.",
     "unsupportedWoods": [
       "Wormy Maple"
     ]
@@ -272,6 +287,7 @@ export const TABLE_SPECIES = {
   "cambridge-trestle-table": {
     "finishes": [
       "natural-walnut",
+      "rustic-walnut",
       "quarter-sawn-white-oak",
       "brown-maple",
       "cherry",
@@ -323,6 +339,7 @@ export const TABLE_SPECIES = {
   "chesapeake-trestle-table-w-2-self-storing-leaves": {
     "finishes": [
       "natural-walnut",
+      "rustic-walnut",
       "quarter-sawn-white-oak",
       "brown-maple",
       "cherry",
@@ -340,12 +357,13 @@ export const TABLE_SPECIES = {
   },
   "cleveland-amish-solid-top-reclaimed-wood-dining-table": {
     "finishes": [
+      "rustic-walnut",
       "brown-maple",
       "hickory",
       "oak",
       "rustic-reclaimed"
     ],
-    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Cleveland Dining Collection, SKU 138-4260 columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes.",
+    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Cleveland Dining Collection, SKU 138-4260 columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes. Detail Prices: On Collections where Rustic Walnut Is Not Listed add 12 percent to the first column.",
     "unsupportedWoods": [
       "Wormy Maple"
     ]
@@ -353,6 +371,7 @@ export const TABLE_SPECIES = {
   "colebrook-trestle-table": {
     "finishes": [
       "natural-walnut",
+      "rustic-walnut",
       "quarter-sawn-white-oak",
       "brown-maple",
       "cherry",
@@ -386,24 +405,26 @@ export const TABLE_SPECIES = {
   },
   "croft-amish-extendable-top-reclaimed-wood-dining-table": {
     "finishes": [
+      "rustic-walnut",
       "brown-maple",
       "hickory",
       "oak",
       "rustic-reclaimed"
     ],
-    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Croft Dining Collection columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes.",
+    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Croft Dining Collection columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes. Detail Prices: On Collections where Rustic Walnut Is Not Listed add 12 percent to the first column.",
     "unsupportedWoods": [
       "Wormy Maple"
     ]
   },
   "croft-amish-solid-top-reclaimed-wood-dining-table": {
     "finishes": [
+      "rustic-walnut",
       "brown-maple",
       "hickory",
       "oak",
       "rustic-reclaimed"
     ],
-    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Croft Dining Collection, SKU 151-4260 columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes.",
+    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Croft Dining Collection, SKU 151-4260 columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes. Detail Prices: On Collections where Rustic Walnut Is Not Listed add 12 percent to the first column.",
     "unsupportedWoods": [
       "Wormy Maple"
     ]
@@ -450,6 +471,7 @@ export const TABLE_SPECIES = {
   "denver-leg-table": {
     "finishes": [
       "natural-walnut",
+      "rustic-walnut",
       "quarter-sawn-white-oak",
       "brown-maple",
       "cherry",
@@ -468,6 +490,7 @@ export const TABLE_SPECIES = {
   "dover-leg-table-w-2-self-storing-leaves": {
     "finishes": [
       "natural-walnut",
+      "rustic-walnut",
       "quarter-sawn-white-oak",
       "brown-maple",
       "cherry",
@@ -485,12 +508,13 @@ export const TABLE_SPECIES = {
   },
   "edinburgh-amish-solid-top-reclaimed-wood-dining-table": {
     "finishes": [
+      "rustic-walnut",
       "brown-maple",
       "hickory",
       "oak",
       "rustic-reclaimed"
     ],
-    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Edinburgh Dining Collection, SKU 153-4242 columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes.",
+    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Edinburgh Dining Collection, SKU 153-4242 columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes. Detail Prices: On Collections where Rustic Walnut Is Not Listed add 12 percent to the first column.",
     "unsupportedWoods": [
       "Wormy Maple"
     ]
@@ -514,6 +538,7 @@ export const TABLE_SPECIES = {
   "ethan-dining-table-w-2-self-storing-leaves": {
     "finishes": [
       "natural-walnut",
+      "rustic-walnut",
       "quarter-sawn-white-oak",
       "brown-maple",
       "cherry",
@@ -547,6 +572,7 @@ export const TABLE_SPECIES = {
   "fremont-trestle-table-w-2-self-storing-leaves": {
     "finishes": [
       "natural-walnut",
+      "rustic-walnut",
       "quarter-sawn-white-oak",
       "brown-maple",
       "cherry",
@@ -600,36 +626,39 @@ export const TABLE_SPECIES = {
   },
   "golden-gate-amish-solid-top-reclaimed-wood-dining-table": {
     "finishes": [
+      "rustic-walnut",
       "brown-maple",
       "hickory",
       "oak",
       "rustic-reclaimed"
     ],
-    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Golden Gate Dining Collection, SKU 161-4260 columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes.",
+    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Golden Gate Dining Collection, SKU 161-4260 columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes. Detail Prices: On Collections where Rustic Walnut Is Not Listed add 12 percent to the first column.",
     "unsupportedWoods": [
       "Wormy Maple"
     ]
   },
   "grove-amish-extendable-top-reclaimed-wood-dining-table": {
     "finishes": [
+      "rustic-walnut",
       "brown-maple",
       "hickory",
       "oak",
       "rustic-reclaimed"
     ],
-    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Grove Dining Collection columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes.",
+    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Grove Dining Collection columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes. Detail Prices: On Collections where Rustic Walnut Is Not Listed add 12 percent to the first column.",
     "unsupportedWoods": [
       "Wormy Maple"
     ]
   },
   "grove-amish-solid-top-reclaimed-wood-dining-table": {
     "finishes": [
+      "rustic-walnut",
       "brown-maple",
       "hickory",
       "oak",
       "rustic-reclaimed"
     ],
-    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Grove Dining Collection, SKU 141-4260 columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes.",
+    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Grove Dining Collection, SKU 141-4260 columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes. Detail Prices: On Collections where Rustic Walnut Is Not Listed add 12 percent to the first column.",
     "unsupportedWoods": [
       "Wormy Maple"
     ]
@@ -637,13 +666,14 @@ export const TABLE_SPECIES = {
   "hampton-trestle-table-w-2-self-storing-leaves": {
     "finishes": [
       "natural-walnut",
+      "rustic-walnut",
       "quarter-sawn-white-oak",
       "brown-maple",
       "cherry",
       "hickory",
       "oak"
     ],
-    "speciesSource": "Catalog copy: Opt for an oak, cherry, quarter-sawn white oak or brown maple table. West Point Woodworking price sheet updated Dec 28, 2026, HAMPTON TRESTLE columns also include Hickory, Rustic Hickory, and Rustic Walnut, plus unsupported Hard Maple, Sap Cherry, Elm, PSWO, and Rustic PSWO.",
+    "speciesSource": "Catalog copy: Opt for an oak, cherry, quarter-sawn white oak or brown maple table. West Point Woodworking price sheet updated Dec 28, 2026, HAMPTON TRESTLE columns also include Hickory, Rustic Hickory, and Rustic Walnut, plus unsupported Hard Maple, Sap Cherry, Elm, PSWO, and Rustic PSWO. Sheet note: Walnut is 30 percent added to the QSWO price.",
     "unsupportedWoods": [
       "Hard Maple",
       "Sap Cherry",
@@ -654,12 +684,13 @@ export const TABLE_SPECIES = {
   },
   "hartland-amish-solid-top-reclaimed-wood-dining-table": {
     "finishes": [
+      "rustic-walnut",
       "brown-maple",
       "hickory",
       "oak",
       "rustic-reclaimed"
     ],
-    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Hartland Dining Collection, SKU 142-4260 columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes.",
+    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Hartland Dining Collection, SKU 142-4260 columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes. Detail Prices: On Collections where Rustic Walnut Is Not Listed add 12 percent to the first column.",
     "unsupportedWoods": [
       "Wormy Maple"
     ]
@@ -667,6 +698,7 @@ export const TABLE_SPECIES = {
   "heidi-table": {
     "finishes": [
       "natural-walnut",
+      "rustic-walnut",
       "quarter-sawn-white-oak",
       "brown-maple",
       "cherry",
@@ -685,13 +717,14 @@ export const TABLE_SPECIES = {
   "imperial-pedestal-table": {
     "finishes": [
       "natural-walnut",
+      "rustic-walnut",
       "quarter-sawn-white-oak",
       "brown-maple",
       "cherry",
       "hickory",
       "oak"
     ],
-    "speciesSource": "Catalog: Single pedestal table. West Point Woodworking price sheet updated Dec 28, 2026, IMPERIAL SINGLE PEDESTAL columns Oak, Cherry, QSWO, Brown Maple, Rustic Hickory, Hard Maple, Sap Cherry, Hickory, Elm, Rustic Cherry, Rustic PSWO, PSWO, and Rustic Walnut.",
+    "speciesSource": "Catalog: Single pedestal table. West Point Woodworking price sheet updated Dec 28, 2026, IMPERIAL SINGLE PEDESTAL columns Oak, Cherry, QSWO, Brown Maple, Rustic Hickory, Hard Maple, Sap Cherry, Hickory, Elm, Rustic Cherry, Rustic PSWO, PSWO, and Rustic Walnut. Sheet note: Walnut is 30 percent added to the QSWO price.",
     "unsupportedWoods": [
       "Hard Maple",
       "Sap Cherry",
@@ -748,36 +781,39 @@ export const TABLE_SPECIES = {
   },
   "kings-bridge-solid-top-reclaimed-wood-dining-table": {
     "finishes": [
+      "rustic-walnut",
       "brown-maple",
       "hickory",
       "oak",
       "rustic-reclaimed"
     ],
-    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Kings Bridge Dining Collection, SKU 144-4260 columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes.",
+    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Kings Bridge Dining Collection, SKU 144-4260 columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes. Detail Prices: On Collections where Rustic Walnut Is Not Listed add 12 percent to the first column.",
     "unsupportedWoods": [
       "Wormy Maple"
     ]
   },
   "kowan-extendable-top-reclaimed-wood-dining-table": {
     "finishes": [
+      "rustic-walnut",
       "brown-maple",
       "hickory",
       "oak",
       "rustic-reclaimed"
     ],
-    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Kowan Dining Collection, SKU 177-42421L columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes.",
+    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Kowan Dining Collection, SKU 177-42421L columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes. Detail Prices: On Collections where Rustic Walnut Is Not Listed add 12 percent to the first column.",
     "unsupportedWoods": [
       "Wormy Maple"
     ]
   },
   "kowan-solid-top-reclaimed-wood-dining-table": {
     "finishes": [
+      "rustic-walnut",
       "brown-maple",
       "hickory",
       "oak",
       "rustic-reclaimed"
     ],
-    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Kowan Dining Collection, SKU 177-4242 columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes.",
+    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Kowan Dining Collection, SKU 177-4242 columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes. Detail Prices: On Collections where Rustic Walnut Is Not Listed add 12 percent to the first column.",
     "unsupportedWoods": [
       "Wormy Maple"
     ]
@@ -828,24 +864,26 @@ export const TABLE_SPECIES = {
   },
   "norwich-extendable-top-reclaimed-wood-dining-table": {
     "finishes": [
+      "rustic-walnut",
       "brown-maple",
       "hickory",
       "oak",
       "rustic-reclaimed"
     ],
-    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Norwich Dining Collection, SKU 117-42421L columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes.",
+    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Norwich Dining Collection, SKU 117-42421L columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes. Detail Prices: On Collections where Rustic Walnut Is Not Listed add 12 percent to the first column.",
     "unsupportedWoods": [
       "Wormy Maple"
     ]
   },
   "norwich-solid-top-reclaimed-wood-dining-table": {
     "finishes": [
+      "rustic-walnut",
       "brown-maple",
       "hickory",
       "oak",
       "rustic-reclaimed"
     ],
-    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Norwich Dining Collection, SKU 117-4242 columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes.",
+    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Norwich Dining Collection, SKU 117-4242 columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes. Detail Prices: On Collections where Rustic Walnut Is Not Listed add 12 percent to the first column.",
     "unsupportedWoods": [
       "Wormy Maple"
     ]
@@ -853,6 +891,7 @@ export const TABLE_SPECIES = {
   "old-century-table": {
     "finishes": [
       "natural-walnut",
+      "rustic-walnut",
       "quarter-sawn-white-oak",
       "brown-maple",
       "cherry",
@@ -888,24 +927,26 @@ export const TABLE_SPECIES = {
   },
   "oxford-extendable-top-reclaimed-wood-dining-table": {
     "finishes": [
+      "rustic-walnut",
       "brown-maple",
       "hickory",
       "oak",
       "rustic-reclaimed"
     ],
-    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Oxford Dining Collection columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes.",
+    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Oxford Dining Collection columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes. Detail Prices: On Collections where Rustic Walnut Is Not Listed add 12 percent to the first column.",
     "unsupportedWoods": [
       "Wormy Maple"
     ]
   },
   "oxford-solid-top-reclaimed-wood-dining-table": {
     "finishes": [
+      "rustic-walnut",
       "brown-maple",
       "hickory",
       "oak",
       "rustic-reclaimed"
     ],
-    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Oxford Dining Collection, SKU 114-4242 columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes.",
+    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Oxford Dining Collection, SKU 114-4242 columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes. Detail Prices: On Collections where Rustic Walnut Is Not Listed add 12 percent to the first column.",
     "unsupportedWoods": [
       "Wormy Maple"
     ]
@@ -913,13 +954,14 @@ export const TABLE_SPECIES = {
   "reno-trestle-dining-table-w-2-self-storing-leaves": {
     "finishes": [
       "natural-walnut",
+      "rustic-walnut",
       "quarter-sawn-white-oak",
       "brown-maple",
       "cherry",
       "hickory",
       "oak"
     ],
-    "speciesSource": "Catalog pictured request: cherry wood with Michaels Cherry stain. West Point Woodworking price sheet updated Dec 28, 2026, RENO TRESTLE columns Oak, Cherry, QSWO, Brown Maple, Rustic Hickory, Hard Maple, Sap Cherry, Hickory, Elm, Rustic Cherry, Rustic PSWO, PSWO, and Rustic Walnut.",
+    "speciesSource": "Catalog pictured request: cherry wood with Michaels Cherry stain. West Point Woodworking price sheet updated Dec 28, 2026, RENO TRESTLE columns Oak, Cherry, QSWO, Brown Maple, Rustic Hickory, Hard Maple, Sap Cherry, Hickory, Elm, Rustic Cherry, Rustic PSWO, PSWO, and Rustic Walnut. Sheet note: Walnut is 30 percent added to the QSWO price.",
     "unsupportedWoods": [
       "Hard Maple",
       "Sap Cherry",
@@ -975,6 +1017,7 @@ export const TABLE_SPECIES = {
   "saratoga-trestle-table": {
     "finishes": [
       "natural-walnut",
+      "rustic-walnut",
       "quarter-sawn-white-oak",
       "brown-maple",
       "cherry",
@@ -1008,11 +1051,11 @@ export const TABLE_SPECIES = {
   },
   "settlers-trestle-live-edge-table": {
     "finishes": [
-      "natural-walnut",
+      "rustic-walnut",
       "brown-maple",
       "cherry"
     ],
-    "speciesSource": "Catalog pictured Live Edge Slab, Rustic Walnut. Country Road Furniture price sheet updated Nov 12, 2026, Live Edge Tables top woods Wormy Maple, Rustic Cherry, Rustic Walnut, and base woods Rustic Walnut, Brown Maple, Rustic Cherry. The broader Settlers Trestle wood list is not used because this product is the live edge table.",
+    "speciesSource": "Catalog pictured Live Edge Slab, Rustic Walnut. Country Road Furniture price sheet updated Nov 12, 2026, Live Edge Tables top woods Wormy Maple, Rustic Cherry, Rustic Walnut, and base woods Rustic Walnut, Brown Maple, Rustic Cherry. The broader Settlers Trestle wood list is not used because this product is the live edge table. The source names Rustic Walnut, so the visualizer lists Rustic Walnut.",
     "unsupportedWoods": [
       "Wormy Maple"
     ]
@@ -1033,36 +1076,39 @@ export const TABLE_SPECIES = {
   },
   "stonehouse-solid-top-reclaimed-wood-dining-table": {
     "finishes": [
+      "rustic-walnut",
       "brown-maple",
       "hickory",
       "oak",
       "rustic-reclaimed"
     ],
-    "speciesSource": "Catalog pictured Reclaimed Barnwood, SKU 122-4242. Arista Wood price sheet updated Dec 24, 2026, Stonehouse Dining Collection (Barnwood Top/Brown Maple Base), columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak.",
+    "speciesSource": "Catalog pictured Reclaimed Barnwood, SKU 122-4242. Arista Wood price sheet updated Dec 24, 2026, Stonehouse Dining Collection (Barnwood Top/Brown Maple Base), columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Detail Prices: On Collections where Rustic Walnut Is Not Listed add 12 percent to the first column.",
     "unsupportedWoods": [
       "Wormy Maple"
     ]
   },
   "stretford-extendable-top-reclaimed-wood-dining-table": {
     "finishes": [
+      "rustic-walnut",
       "brown-maple",
       "hickory",
       "oak",
       "rustic-reclaimed"
     ],
-    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Stretford Dining Collection columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes.",
+    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Stretford Dining Collection columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes. Detail Prices: On Collections where Rustic Walnut Is Not Listed add 12 percent to the first column.",
     "unsupportedWoods": [
       "Wormy Maple"
     ]
   },
   "stretford-solid-top-reclaimed-wood-dining-table": {
     "finishes": [
+      "rustic-walnut",
       "brown-maple",
       "hickory",
       "oak",
       "rustic-reclaimed"
     ],
-    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Stretford Dining Collection, SKU 112-4260 columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes.",
+    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Stretford Dining Collection, SKU 112-4260 columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes. Detail Prices: On Collections where Rustic Walnut Is Not Listed add 12 percent to the first column.",
     "unsupportedWoods": [
       "Wormy Maple"
     ]
@@ -1096,24 +1142,26 @@ export const TABLE_SPECIES = {
   },
   "urban-farmhouse-extendable-top-reclaimed-wood-dining-table": {
     "finishes": [
+      "rustic-walnut",
       "brown-maple",
       "hickory",
       "oak",
       "rustic-reclaimed"
     ],
-    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Farmhouse Dining Collection columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes.",
+    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Farmhouse Dining Collection columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes. Detail Prices: On Collections where Rustic Walnut Is Not Listed add 12 percent to the first column.",
     "unsupportedWoods": [
       "Wormy Maple"
     ]
   },
   "urban-farmhouse-solid-top-reclaimed-wood-dining-table": {
     "finishes": [
+      "rustic-walnut",
       "brown-maple",
       "hickory",
       "oak",
       "rustic-reclaimed"
     ],
-    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Farmhouse Dining Collection, SKU 121-4242 columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes.",
+    "speciesSource": "Catalog pictured Reclaimed Barnwood. Arista Wood price sheet updated Dec 24, 2026, Farmhouse Dining Collection, SKU 121-4242 columns Barnwood, Rustic White Oak, Rustic Hickory, Brown Maple, Wormy Maple, and Red Oak. Urban Barnwood catalog collections match these Arista dining collections and SKU prefixes. Detail Prices: On Collections where Rustic Walnut Is Not Listed add 12 percent to the first column.",
     "unsupportedWoods": [
       "Wormy Maple"
     ]
@@ -1121,6 +1169,7 @@ export const TABLE_SPECIES = {
   "vancouver-trestle-table-w-2-self-storing-leaves": {
     "finishes": [
       "natural-walnut",
+      "rustic-walnut",
       "quarter-sawn-white-oak",
       "brown-maple",
       "cherry",
@@ -1139,12 +1188,13 @@ export const TABLE_SPECIES = {
   "wellington-trestle-table": {
     "finishes": [
       "natural-walnut",
+      "rustic-walnut",
       "quarter-sawn-white-oak",
       "brown-maple",
       "cherry",
       "oak"
     ],
-    "speciesSource": "Catalog pictured Brown Maple. West Point Woodworking price sheet updated Dec 28, 2026, WELLINGTON TRESTLE: Not available in Grey Elm, Hard Maple, Hickory or Rustic Hickory. Columns Oak, Cherry, QSWO, Brown Maple, PSWO, Sap Cherry, Rustic Cherry, and Rustic Walnut.",
+    "speciesSource": "Catalog pictured Brown Maple. West Point Woodworking price sheet updated Dec 28, 2026, WELLINGTON TRESTLE: Not available in Grey Elm, Hard Maple, Hickory or Rustic Hickory. Columns Oak, Cherry, QSWO, Brown Maple, PSWO, Sap Cherry, Rustic Cherry, and Rustic Walnut. Sheet note: Walnut is 30 percent added to the QSWO price.",
     "unsupportedWoods": [
       "PSWO",
       "Sap Cherry",
@@ -1156,12 +1206,13 @@ export const TABLE_SPECIES = {
   },
   "westin-pedestal-table": {
     "finishes": [
+      "rustic-walnut",
       "quarter-sawn-white-oak",
       "brown-maple",
       "cherry",
       "oak"
     ],
-    "speciesSource": "Catalog pictured Brown Maple. West Point Woodworking price sheet updated Dec 28, 2026, WESTIN SINGLE PEDESTAL: No warranty in Hard Maple, Hickory, Rustic Hickory or Elm. Not available in Walnut. Columns list Oak, Cherry, QSWO, Brown Maple, PSWO, Sap Cherry, Rustic Cherry, and Rustic Walnut. Walnut is omitted because the sheet says not available in Walnut.",
+    "speciesSource": "Catalog pictured Brown Maple. West Point Woodworking price sheet updated Dec 28, 2026, WESTIN SINGLE PEDESTAL: No warranty in Hard Maple, Hickory, Rustic Hickory or Elm. Not available in Walnut. Columns list Oak, Cherry, QSWO, Brown Maple, PSWO, Sap Cherry, Rustic Cherry, and Rustic Walnut. Plain Walnut is omitted because the sheet says not available in Walnut. Rustic Walnut stays offered because the column lists it.",
     "unsupportedWoods": [
       "PSWO",
       "Sap Cherry",
@@ -1169,8 +1220,7 @@ export const TABLE_SPECIES = {
       "Hickory",
       "Rustic Hickory",
       "Elm",
-      "Walnut",
-      "Rustic Walnut"
+      "Walnut"
     ]
   },
   "wilton-leg-amish-dining-table": {
@@ -1191,10 +1241,10 @@ export const TABLE_SPECIES = {
   },
   "xavier-trestle-table": {
     "finishes": [
-      "natural-walnut",
+      "rustic-walnut",
       "cherry"
     ],
-    "speciesSource": "Catalog pictured rustic walnut. West Point Woodworking 2022 catalog, Xavier Trestle: Available in Wormy Maple, Rustic Walnut and Rustic Cherry. Current price sheet LIVE EDGE TABLE lists a Cherry column. Quickship note also names Rustic Walnut.",
+    "speciesSource": "Catalog pictured rustic walnut. West Point Woodworking 2022 catalog, Xavier Trestle: Available in Wormy Maple, Rustic Walnut and Rustic Cherry. Current price sheet LIVE EDGE TABLE lists a Cherry column. Quickship note also names Rustic Walnut. The source names Rustic Walnut, so the visualizer lists Rustic Walnut.",
     "unsupportedWoods": [
       "Wormy Maple"
     ]

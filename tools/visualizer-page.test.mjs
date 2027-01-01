@@ -84,6 +84,7 @@ test('source pages link See It in My Space from home, nav, and dining table prod
   const finishes = read('src/data/visualizer.mjs');
   assert.match(finishes, /Keep table's shown wood & stain/);
   assert.match(finishes, /Natural Walnut/);
+  assert.match(finishes, /Rustic Walnut/);
   assert.match(finishes, /Hickory/);
   assert.match(finishes, /Rustic \/ Reclaimed/);
   assert.match(page, /data-finish-ids|finishesForTable|offeredFinishIds/);
@@ -217,19 +218,19 @@ test('Playwright: product query, overflow, and nav stay intact at 360, 390, 1280
       assert.equal(selectedSrc.includes('almanzo-amish-extendable-top-reclaimed-wood-dining-table'), false);
       const visibleFinishes = async () => page.locator('[data-finish-id]:not([hidden])').evaluateAll((els) => els.map((el) => el.getAttribute('data-finish-id')));
       await clickContinueToWood(page);
-      assert.deepEqual(await visibleFinishes(), ['as-shown', 'natural-walnut', 'cherry']);
+      assert.deepEqual(await visibleFinishes(), ['as-shown', 'rustic-walnut', 'cherry']);
       await page.getByRole('button', { name: 'Back to table' }).click();
       await page.locator('.viz-pick[data-handle="westin-pedestal-table"]').click();
       await clickContinueToWood(page);
-      assert.deepEqual(await visibleFinishes(), ['as-shown', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'oak']);
+      assert.deepEqual(await visibleFinishes(), ['as-shown', 'rustic-walnut', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'oak']);
       await page.getByRole('button', { name: 'Back to table' }).click();
       await page.locator('.viz-pick[data-handle="arts-crafts-pub-table"]').click();
       await clickContinueToWood(page);
-      assert.deepEqual(await visibleFinishes(), ['as-shown', 'natural-walnut', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'hickory', 'oak']);
+      assert.deepEqual(await visibleFinishes(), ['as-shown', 'natural-walnut', 'rustic-walnut', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'hickory', 'oak']);
       await page.getByRole('button', { name: 'Back to table' }).click();
       await page.locator('.viz-pick[data-handle="baytown-double-pedestal-dining-table"]').click();
       await clickContinueToWood(page);
-      assert.deepEqual(await visibleFinishes(), ['as-shown', 'natural-walnut', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'hickory', 'oak']);
+      assert.deepEqual(await visibleFinishes(), ['as-shown', 'natural-walnut', 'rustic-walnut', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'hickory', 'oak']);
       await page.getByRole('button', { name: 'Back to table' }).click();
       if (width === 390) {
         const cardWidths = await page.locator('.viz-pick').evaluateAll((els) => els.filter((el) => !el.closest('li')?.hidden).map((el) => el.getBoundingClientRect().width));
@@ -416,13 +417,18 @@ test('picking a wood chip starts the preview, ignores a double tap, and refreshe
     assert.equal(await page.getByRole('button', { name: 'Change wood' }).isVisible(), true);
     await page.getByRole('button', { name: 'Change wood' }).click();
     await page.locator('[data-step="wood"]').waitFor({ state: 'visible' });
-    await page.locator('[data-finish-id="natural-walnut"]').click();
+    await page.locator('[data-finish-id="rustic-walnut"]').click();
     assert.equal(await page.locator('[data-viz-stain]').isHidden(), true, 'walnut shows no stain row');
     for (let i = 0; i < 40 && posts.length < 2; i += 1) await page.waitForTimeout(100);
     assert.equal(posts.length, 2, 'a new wood after Change wood starts one more render');
-    assert.equal(posts[1].finish, 'natural-walnut');
+    assert.equal(posts[1].finish, 'rustic-walnut');
     assert.equal(posts[1].stain, 'natural');
     await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
+    const retryIds = await page.locator('[data-retry-finish]').evaluateAll((els) => els.map((el) => el.getAttribute('data-retry-finish')));
+    assert.equal(retryIds.includes('rustic-walnut'), true, 'walnut tables offer walnut in Try another wood');
+    assert.equal(retryIds.includes('natural-walnut'), false, 'Xavier offers Rustic Walnut only');
+    const retrySrc = await page.locator('[data-retry-finish="rustic-walnut"] img').getAttribute('src');
+    assert.match(retrySrc || '', /swatches\/rustic-walnut\.webp/);
     await page.getByRole('button', { name: 'Change wood' }).click();
     await page.locator('[data-step="wood"]').waitFor({ state: 'visible' });
     await page.locator('[data-finish-id="cherry"]').click();
@@ -436,6 +442,53 @@ test('picking a wood chip starts the preview, ignores a double tap, and refreshe
     assert.equal(posts[2].finish, 'cherry');
     assert.equal(posts[2].stain, 'michaels');
     await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
+    await page.close();
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
+test('Try another wood offers walnut only on tables whose builder lists walnut', {
+  skip: !distFile('see-it-in-my-space.html') && 'run npm run build first',
+}, async () => {
+  const { chromium } = await import('playwright-core');
+  const server = await startStatic();
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
+  const preview = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64').toString('base64');
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.route('**/api/visualize', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true, mime: 'image/jpeg', image: preview }),
+      });
+    });
+
+    await page.goto(`${server.origin}/see-it-in-my-space?product=arts-crafts-pub-table`, { waitUntil: 'load' });
+    await page.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+    await page.getByRole('button', { name: 'Continue to table' }).first().click();
+    await clickContinueToWood(page);
+    await page.locator('[data-finish-id="natural-walnut"]').click();
+    assert.equal(await page.locator('[data-viz-stain]').isHidden(), true, 'walnut shows no stain row');
+    await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
+    const walnutRetry = await page.locator('[data-retry-finish]').evaluateAll((els) => els.map((el) => el.getAttribute('data-retry-finish')));
+    assert.equal(walnutRetry.includes('natural-walnut'), true);
+    assert.equal(walnutRetry.includes('rustic-walnut'), true);
+    assert.match(await page.locator('[data-retry-finish="natural-walnut"] img').getAttribute('src') || '', /swatches\/natural-walnut\.webp/);
+
+    await page.goto(`${server.origin}/see-it-in-my-space?product=frontier-shaker-leg-table`, { waitUntil: 'load' });
+    await page.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+    await page.getByRole('button', { name: 'Continue to table' }).first().click();
+    await clickContinueToWood(page);
+    const frontierFinishes = await page.locator('[data-finish-id]:not([hidden])').evaluateAll((els) => els.map((el) => el.getAttribute('data-finish-id')));
+    assert.equal(frontierFinishes.some((id) => /walnut/i.test(id || '')), false);
+    await page.locator('[data-finish-id="as-shown"]').click();
+    await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
+    const frontierRetry = await page.locator('[data-retry-finish]').evaluateAll((els) => els.map((el) => el.getAttribute('data-retry-finish')));
+    assert.equal(frontierRetry.some((id) => /walnut/i.test(id || '')), false, 'tables without walnut omit walnut from Try another wood');
     await page.close();
   } finally {
     await browser.close();

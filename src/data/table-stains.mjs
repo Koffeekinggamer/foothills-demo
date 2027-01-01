@@ -51,6 +51,7 @@ export const TABLE_STAINS = [
       'quarter-sawn-white-oak': 'OCS-100 Natural on Quarter Sawn White Oak is a medium gray brown on the Barkman chip. Ray fleck is present and muted under the clear coat. The visualizer Natural swatch for this species is a lighter golden tan.',
       oak: 'OCS-100 Natural on Red Oak is a pale tan. Open oak grain stays visible.',
       'natural-walnut': 'PCL Natural on Walnut is a medium golden brown. Straight walnut grain stays visible under a clear coat.',
+      'rustic-walnut': 'Natural rustic walnut stays a clear coat. Knots, mineral streaks, and sapwood stay visible. No tinted stain is added.',
       'spalted-maple': UNVERIFIED_SPECIES,
       'rustic-reclaimed': UNVERIFIED_SPECIES,
       'painted-two-tone': UNVERIFIED_SPECIES,
@@ -399,6 +400,7 @@ function stainRow(stains, availability, source, verified) {
 
 export const SPECIES_STAINS = {
   'natural-walnut': stainRow(WALNUT_ONLY, 'verified', WALNUT_SOURCE, ['natural']),
+  'rustic-walnut': stainRow(WALNUT_ONLY, 'verified', WALNUT_SOURCE, ['natural']),
   'quarter-sawn-white-oak': stainRow(ALL_STAINS, 'default', DEFAULT_SOURCE, ['natural', 'michaels', 'almond', 'provincial', 'onyx', 'cappuccino', 'manchester', 'black']),
   'brown-maple': stainRow(ALL_STAINS, 'default', DEFAULT_SOURCE, ['natural', 'michaels', 'almond', 'provincial', 'onyx', 'cappuccino', 'manchester', 'black']),
   cherry: stainRow(ALL_STAINS, 'default', DEFAULT_SOURCE, ['natural', 'michaels', 'almond', 'provincial', 'onyx', 'cappuccino', 'manchester', 'black']),

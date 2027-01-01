@@ -126,7 +126,13 @@ test('natural species prompts use calibrated color and grain, and replace the ca
   assert.match(hickory, /light cream to dark brown/i);
 
   const walnut = finishPrompt('Natural Walnut', '');
-  assert.match(walnut, /chocolate brown/i);
+  assert.match(walnut, /medium golden brown/i);
+  assert.match(walnut, /PCL Natural walnut chip/i);
+
+  const rusticWalnut = finishPrompt('Rustic Walnut', '');
+  assert.match(rusticWalnut, /rustic walnut/i);
+  assert.match(rusticWalnut, /knots/i);
+  assert.match(rusticWalnut, /clear natural coat/i);
 
   const oak = finishPrompt('Oak', '');
   assert.match(oak, /light tan with pinkish cast/i);

@@ -6,9 +6,14 @@ export const DEFAULT_OPENAI_QUALITY = 'high';
 export const KEEP_SHOWN_FINISH = "Keep table's shown wood & stain";
 export const FINISH_DETAILS = {
   'Natural Walnut': {
-    color: 'chocolate brown natural walnut, about #4a3328 to #5e4334, never pale oak, maple, or cherry red',
-    grain: 'usually straight walnut grain with a medium texture and moderate natural luster',
-    character: 'dark American walnut under a clear coat, sometimes rustic live edge figure',
+    color: 'medium golden brown natural walnut, about #754c29, from the PCL Natural walnut chip, never pale oak, maple, or cherry red',
+    grain: 'straight walnut grain with a medium texture and moderate natural luster',
+    character: 'American walnut under a clear natural coat, with the even grain of select walnut',
+  },
+  'Rustic Walnut': {
+    color: 'medium brown rustic walnut, about #4f2a13, with lighter sapwood and darker heartwood, never pale oak or cherry red',
+    grain: 'walnut grain with mineral streaks, knots, and natural character',
+    character: 'rustic American walnut under a clear natural coat, with knots and color variation left visible',
   },
   'Quarter-Sawn White Oak': {
     color: 'golden light tan to honey, about #c4a472 to #d2b07e, NOT orange-brown',

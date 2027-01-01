@@ -326,6 +326,11 @@ test('walnut rejects a tinted stain and keeps Natural', async () => {
   const natural = await postVisualize(body({ finish: 'natural-walnut', stain: 'natural' }), ENV);
   assert.equal(natural.status, 200);
   assert.equal(natural.payload.stain, 'natural');
+  const rusticBlocked = await postVisualize(body({ finish: 'rustic-walnut', stain: 'michaels' }), ENV);
+  assert.equal(rusticBlocked.status, 400);
+  const rustic = await postVisualize(body({ finish: 'rustic-walnut', stain: 'natural' }), ENV);
+  assert.equal(rustic.status, 200);
+  assert.equal(rustic.payload.stain, 'natural');
 });
 
 test('xAI is used only when OpenAI is not configured', async () => {

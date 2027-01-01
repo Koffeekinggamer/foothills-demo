@@ -13,6 +13,7 @@ const speciesOrder = [
   ['quarter-sawn-white-oak', 'Quarter Sawn White Oak'],
   ['oak', 'Oak'],
   ['natural-walnut', 'Walnut'],
+  ['rustic-walnut', 'Rustic Walnut'],
   ['spalted-maple', 'Spalted Maple'],
   ['rustic-reclaimed', 'Rustic / Reclaimed'],
   ['painted-two-tone', 'Painted / Two-Tone'],
