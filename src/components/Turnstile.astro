@@ -3,9 +3,10 @@ import { turnstileSiteKey } from '../data/turnstile-sitekey.mjs';
 interface Props {
   action: string;
   theme?: 'light' | 'dark' | 'auto';
+  appearance?: 'always' | 'execute' | 'interaction-only';
 }
 const siteKey = turnstileSiteKey();
-const { action, theme = 'light' } = Astro.props;
+const { action, theme = 'light', appearance } = Astro.props;
 ---
 {siteKey && (
   <div
@@ -15,5 +16,6 @@ const { action, theme = 'light' } = Astro.props;
     data-action={action}
     data-theme={theme}
     data-size="flexible"
+    {...(appearance ? { 'data-appearance': appearance } : {})}
   />
 )}
