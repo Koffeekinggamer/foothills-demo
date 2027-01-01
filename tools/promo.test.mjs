@@ -165,19 +165,33 @@ test('promo Functions stay on sale routes and sitemap, and /api stays included',
 });
 
 test('sale route Functions fail open and keep query strings on redirects', async () => {
+  const decemberNow = new Date('2026-12-31T20:00:00-05:00');
+  const januaryNow = new Date('2027-01-15T12:00:00-05:00');
+  const februaryNow = new Date('2027-02-01T00:00:00-05:00');
   const januaryHtml = `<!doctype html><html data-promo="december" data-robots="index,follow"><head><title>January sale: buy more, save more | Foothills</title><meta name="description" content="${JANUARY_COPY.description}"><meta name="robots" content="noindex,nofollow"><meta property="og:title" content="January sale: buy more, save more | Foothills"><meta property="og:description" content="${JANUARY_COPY.description}"><meta name="twitter:title" content="January sale: buy more, save more | Foothills"><meta name="twitter:description" content="${JANUARY_COPY.description}"></head><body><div data-promo-show="january">January copy</div></body></html>`;
   const nextHtml = async () => new Response(januaryHtml, { headers: { 'content-type': 'text/html; charset=utf-8' } });
 
   const december = await handleSaleRequest({
     request: new Request('https://foothillsamishfurniture.com/pages/january-sale'),
     next: nextHtml,
+    now: decemberNow,
   });
   assert.equal(december.status, 302);
   assert.equal(new URL(december.headers.get('location')).pathname, '/pages/december-sale');
 
+  const januaryStay = await handleSaleRequest({
+    request: new Request('https://foothillsamishfurniture.com/pages/january-sale'),
+    next: nextHtml,
+    now: januaryNow,
+  });
+  assert.equal(januaryStay.status, 200);
+  const januaryStayHtml = await januaryStay.text();
+  assert.match(januaryStayHtml, /data-promo="january"/);
+
   const preview = await handleSaleRequest({
     request: new Request(`https://${PREVIEW}/pages/january-sale?promo=january`),
     next: nextHtml,
+    now: decemberNow,
   });
   assert.equal(preview.status, 200);
   const previewHtml = await preview.text();
@@ -185,24 +199,30 @@ test('sale route Functions fail open and keep query strings on redirects', async
   assert.match(previewHtml, /name="robots" content="index,follow"/);
   assert.match(previewHtml, /<title>January sale: buy more, save more \| Foothills<\/title>/);
 
+  const decemberProduction = await handleSaleRequest({
+    request: new Request('https://foothillsamishfurniture.com/pages/december-sale?promo=december&utm_source=ads'),
+    next: nextHtml,
+    now: decemberNow,
+  });
+  assert.equal(decemberProduction.status, 200);
+
   const productionOverride = await handleSaleRequest({
     request: new Request('https://foothillsamishfurniture.com/pages/december-sale?promo=december&utm_source=ads'),
     next: nextHtml,
+    now: januaryNow,
   });
-  if (promoPhase(new Date(), '', PRODUCTION) === 'december') {
-    assert.equal(productionOverride.status, 200);
-  } else {
-    assert.equal(productionOverride.status, 302);
-    const location = new URL(productionOverride.headers.get('location'));
-    assert.equal(location.pathname, '/pages/january-sale');
-    assert.equal(location.searchParams.get('utm_source'), 'ads');
-  }
+  assert.equal(productionOverride.status, 302);
+  const location = new URL(productionOverride.headers.get('location'));
+  assert.equal(location.pathname, '/pages/january-sale');
+  assert.equal(location.searchParams.get('utm_source'), 'ads');
+  assert.equal(location.searchParams.get('promo'), 'december');
 
   const failed = await handleSaleRequest({
     request: new Request(`https://${PREVIEW}/pages/january-sale?promo=january`),
     next: async () => {
       throw new Error('asset failed');
     },
+    now: decemberNow,
   });
   assert.equal(failed.status, 503);
 
@@ -211,23 +231,47 @@ test('sale route Functions fail open and keep query strings on redirects', async
   assert.match(rewritten, /name="robots" content="index,follow"/);
   assert.match(rewritten, /<title>January sale: buy more, save more \| Foothills<\/title>/);
 
-  const recovered = await handleSaleRequest({
+  const recoveredDecember = await handleSaleRequest({
     request: new Request('https://foothillsamishfurniture.com/pages/promotions'),
     next: async () => {
       throw new Error('asset failed');
     },
+    now: decemberNow,
   });
-  assert.equal(recovered.status, 302);
-  assert.equal(new URL(recovered.headers.get('location')).pathname, '/pages/december-sale');
+  assert.equal(recoveredDecember.status, 302);
+  assert.equal(new URL(recoveredDecember.headers.get('location')).pathname, '/pages/december-sale');
 
-  const sitemap = await handleSitemapRequest({
-    request: new Request('https://foothillsamishfurniture.com/sitemap.xml'),
-    next: async () => new Response('<urlset><url><loc>https://foothillsamishfurniture.com/pages/december-sale</loc></url></urlset>', { headers: { 'content-type': 'application/xml' } }),
+  const recoveredJanuary = await handleSaleRequest({
+    request: new Request('https://foothillsamishfurniture.com/pages/promotions'),
+    next: async () => {
+      throw new Error('asset failed');
+    },
+    now: januaryNow,
   });
-  const xml = await sitemap.text();
-  if (promoPhase(new Date()) === 'december') assert.match(xml, /december-sale/);
-  else if (promoPhase(new Date()) === 'january') assert.match(xml, /january-sale/);
-  else assert.equal(xml.includes('december-sale') || xml.includes('january-sale'), false);
+  assert.equal(recoveredJanuary.status, 302);
+  assert.equal(new URL(recoveredJanuary.headers.get('location')).pathname, '/pages/january-sale');
+
+  const sitemapXml = '<urlset><url><loc>https://foothillsamishfurniture.com/pages/december-sale</loc></url></urlset>';
+  const sitemapNext = async () => new Response(sitemapXml, { headers: { 'content-type': 'application/xml' } });
+  const sitemapDecember = await handleSitemapRequest({
+    request: new Request('https://foothillsamishfurniture.com/sitemap.xml'),
+    next: sitemapNext,
+    now: decemberNow,
+  });
+  assert.match(await sitemapDecember.text(), /december-sale/);
+  const sitemapJanuary = await handleSitemapRequest({
+    request: new Request('https://foothillsamishfurniture.com/sitemap.xml'),
+    next: sitemapNext,
+    now: januaryNow,
+  });
+  assert.match(await sitemapJanuary.text(), /january-sale/);
+  const sitemapFebruary = await handleSitemapRequest({
+    request: new Request('https://foothillsamishfurniture.com/sitemap.xml'),
+    next: sitemapNext,
+    now: februaryNow,
+  });
+  const februaryXml = await sitemapFebruary.text();
+  assert.equal(februaryXml.includes('december-sale') || februaryXml.includes('january-sale'), false);
 });
 
 test('holiday hours and holiday accents stay on their own modules', () => {

@@ -60,12 +60,24 @@ test('source pages link See It in My Space from home, nav, and dining table prod
   assert.match(page, /capture="environment"/);
   assert.match(page, /role="dialog"/);
   assert.match(page, /aria-modal="true"/);
-  assert.match(page, /Generate room preview/);
+  assert.equal(page.includes('Generate room preview'), false);
+  assert.equal(page.includes('Continue to preview'), false);
+  assert.match(page, /Change wood/);
+  assert.match(page, /Preparing your preview/);
+  assert.match(page, /data-viz-render-turnstile/);
+  assert.match(page, /appearance="interaction-only"/);
+  assert.match(page, /Tap to confirm you're human and your preview will start/);
+  assert.ok(page.indexOf('viz-progress-nav') < page.indexOf('data-viz-render-turnstile'), 'Turnstile mount sits after the step indicator');
+  assert.ok(page.indexOf('data-step="generate"') < page.indexOf('data-viz-render-turnstile'), 'Turnstile mount sits in the preview step');
+  assert.ok(page.indexOf('data-viz-render-copy') < page.indexOf('data-viz-render-turnstile'), 'Turnstile mount sits under Preparing your preview');
   assert.equal(page.includes('viz-step__kicker'), false);
   assert.match(page, /35 to 40 seconds/);
   assert.match(page, /viz-progress-nav__bar/);
   assert.match(page, /id="viz-camera-capture"[^>]*accept="image\/jpeg,image\/png,image\/webp"/);
   assert.match(page, /viz-pick__check/);
+  assert.match(page, /data-viz-card-continue/);
+  assert.match(page, /data-viz-table-continue/);
+  assert.match(page, /Continue to wood/);
   assert.match(page, /data-viz-render/);
   assert.match(page, /Book a visit/);
   assert.match(page, /Text us/);
@@ -85,7 +97,11 @@ test('source pages link See It in My Space from home, nav, and dining table prod
   assert.equal(headers.includes('camera=()'), false);
   const client = read('src/scripts/visualizer-client.js');
   assert.match(client, /setCameraNote\(''\)/);
-  assert.match(client, /Getting ready/);
+  assert.match(client, /PREPARING_COPY/);
+  assert.match(read('src/data/visualizer-render.mjs'), /Preparing your preview/);
+  assert.match(client, /AbortController/);
+  assert.match(client, /WOOD_PICK_DEBOUNCE_MS|noteWoodPick/);
+  assert.match(client, /tokenIsFresh|TURNSTILE_TOKEN_TTL_MS/);
   assert.match(page, /visualizerDisplayName|Arts and Crafts/);
   assert.match(client, /35 to 40 seconds|progressCopy/);
   assert.equal(/15 to 20/.test(client), false);
@@ -102,7 +118,10 @@ test('built visualizer and dining table pages keep the entry points, with no das
   const bench = distFile('products/west-lake-mission-amish-bench-with-back.html');
   const home = readFileSync(distFile('index.html'), 'utf8');
   assert.match(viz, /See it in my space/i);
-  assert.match(viz, /Generate room preview/);
+  assert.equal(viz.includes('Generate room preview'), false);
+  assert.equal(viz.includes('Continue to preview'), false);
+  assert.match(viz, /Change wood/);
+  assert.match(viz, /Preparing your preview/);
   assert.match(viz, /Keep table(?:'|&#39;)s shown wood &amp; stain|Keep table's shown wood &amp; stain/);
   assert.match(viz, /Take a photo/);
   assert.match(viz, /Upload a photo/);
@@ -188,22 +207,21 @@ test('Playwright: product query, overflow, and nav stay intact at 360, 390, 1280
       assert.match(selectedSrc, /xavier-trestle-table/);
       assert.equal(selectedSrc.includes('almanzo-amish-extendable-top-reclaimed-wood-dining-table'), false);
       const visibleFinishes = async () => page.locator('[data-finish-id]:not([hidden])').evaluateAll((els) => els.map((el) => el.getAttribute('data-finish-id')));
-      await page.getByRole('button', { name: 'Continue to wood' }).first().click();
+      await clickContinueToWood(page);
       assert.deepEqual(await visibleFinishes(), ['as-shown', 'natural-walnut', 'cherry']);
       await page.getByRole('button', { name: 'Back to table' }).click();
       await page.locator('.viz-pick[data-handle="westin-pedestal-table"]').click();
-      await page.getByRole('button', { name: 'Continue to wood' }).first().click();
+      await clickContinueToWood(page);
       assert.deepEqual(await visibleFinishes(), ['as-shown', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'oak']);
       await page.getByRole('button', { name: 'Back to table' }).click();
       await page.locator('.viz-pick[data-handle="arts-crafts-pub-table"]').click();
-      await page.getByRole('button', { name: 'Continue to wood' }).first().click();
+      await clickContinueToWood(page);
       assert.deepEqual(await visibleFinishes(), ['as-shown', 'natural-walnut', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'hickory', 'oak']);
       await page.getByRole('button', { name: 'Back to table' }).click();
       await page.locator('.viz-pick[data-handle="baytown-double-pedestal-dining-table"]').click();
-      await page.getByRole('button', { name: 'Continue to wood' }).first().click();
+      await clickContinueToWood(page);
       assert.deepEqual(await visibleFinishes(), ['as-shown', 'natural-walnut', 'quarter-sawn-white-oak', 'brown-maple', 'cherry', 'hickory', 'oak']);
       await page.getByRole('button', { name: 'Back to table' }).click();
-      await page.locator('.viz-pick[data-handle="xavier-trestle-table"]').click();
       if (width === 390) {
         const cardWidths = await page.locator('.viz-pick').evaluateAll((els) => els.filter((el) => !el.closest('li')?.hidden).map((el) => el.getBoundingClientRect().width));
         assert.ok(cardWidths.length >= 8, 'featured picker cards');
@@ -218,13 +236,16 @@ test('Playwright: product query, overflow, and nav stay intact at 360, 390, 1280
         const view = page.viewportSize();
         assert.ok(filterBoxes.length >= 4, 'shape filters and More filters are present');
         assert.ok(view && filterBoxes.every((box) => box.left >= 0 && box.right <= view.width + 1), `filter chips stay inside the 390px screen: ${JSON.stringify(filterBoxes)}`);
-        const dockBox = await page.locator('[data-viz-dock]').boundingBox();
+        const stickyContinue = page.locator('[data-viz-table-continue]');
+        const stickyBox = await stickyContinue.boundingBox();
         const firstCard = await page.locator('.viz-pick').first().boundingBox();
-        assert.ok(firstCard && dockBox && firstCard.y >= 0 && firstCard.y + firstCard.height <= dockBox.y + 1, `390px first table card row sits above the sticky button, card=${firstCard && firstCard.y}+${firstCard && firstCard.height} dock=${dockBox && dockBox.y}`);
+        const view390 = page.viewportSize();
+        assert.ok(stickyBox && view390 && stickyBox.y >= 0 && stickyBox.y + stickyBox.height <= view390.height + 1, `390px sticky Continue stays on screen, y=${stickyBox && stickyBox.y}`);
+        assert.ok(firstCard && stickyBox && firstCard.y >= stickyBox.y + stickyBox.height - 1, `390px first table card row sits below the sticky Continue, card=${firstCard && firstCard.y} sticky=${stickyBox && stickyBox.y}+${stickyBox && stickyBox.height}`);
         await page.locator('.viz-pick[data-handle="arts-crafts-pub-table"]').click();
-        await page.getByRole('button', { name: 'Continue to wood' }).first().click();
+        await clickContinueToWood(page);
         await page.evaluate(() => window.scrollTo(0, 0));
-        const woodDock = await page.locator('[data-viz-dock]').boundingBox();
+        assert.equal(await page.locator('[data-viz-dock]').isHidden(), true, 'wood step has no Continue dock because picking a chip starts the preview');
         const firstSwatches = await page.locator('[data-finish-id]:not([hidden])').evaluateAll((els) => els.slice(0, 3).map((el) => {
           const box = el.getBoundingClientRect();
           const label = el.querySelector('span');
@@ -232,7 +253,8 @@ test('Playwright: product query, overflow, and nav stay intact at 360, 390, 1280
           return { bottom: box.bottom, labelBottom: labelBox.bottom, labelHeight: labelBox.height, text: label.textContent };
         }));
         assert.equal(firstSwatches.length, 3, 'wood step shows a first row of three swatches');
-        assert.ok(woodDock && firstSwatches.every((row) => row.labelBottom <= woodDock.y + 1), `390px first wood swatch row sits above the sticky button: ${JSON.stringify(firstSwatches)} dock=${woodDock && woodDock.y}`);
+        const viewWood = page.viewportSize();
+        assert.ok(viewWood && firstSwatches.every((row) => row.labelBottom <= viewWood.height + 1), `390px first wood swatch row stays on screen: ${JSON.stringify(firstSwatches)}`);
         const oakFit = await page.locator('[data-finish-id="quarter-sawn-white-oak"] span').evaluate((el) => {
           const style = getComputedStyle(el);
           return { text: el.textContent, height: el.getBoundingClientRect().height, line: parseFloat(style.lineHeight) || 16, clip: el.scrollHeight - el.clientHeight };
@@ -306,7 +328,7 @@ test('loading and result keep one primary action and the preview controls reacha
     await blank.getByRole('button', { name: 'Continue to table' }).click();
     const pressed = await blank.locator('.viz-pick[aria-pressed="true"]').count();
     assert.equal(pressed, 0, 'no table is preselected without a product query');
-    assert.equal(await blank.getByRole('button', { name: 'Continue to wood' }).first().isDisabled(), true);
+    assert.equal(await blank.locator('[data-viz-table-continue]').isDisabled(), true);
     await blank.close();
 
     const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -346,6 +368,128 @@ test('loading and result keep one primary action and the preview controls reacha
     server.close();
   }
 });
+
+test('picking a wood chip starts the preview, ignores a double tap, and refreshes after render', {
+  skip: !distFile('see-it-in-my-space.html') && 'run npm run build first',
+}, async () => {
+  const { chromium } = await import('playwright-core');
+  const server = await startStatic();
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
+  const preview = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64').toString('base64');
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const posts = [];
+    await page.route('**/api/visualize', async (route) => {
+      posts.push(route.request().postDataJSON());
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true, mime: 'image/jpeg', image: preview }),
+      });
+    });
+    await page.goto(`${server.origin}/see-it-in-my-space?product=${OTHER}`, { waitUntil: 'load' });
+    await page.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+    await page.getByRole('button', { name: 'Continue to table' }).first().click();
+    await clickContinueToWood(page);
+    await page.locator('[data-step="wood"]').waitFor({ state: 'visible' });
+    assert.equal(await page.getByRole('button', { name: 'Generate room preview' }).count(), 0);
+    assert.equal(await page.getByRole('button', { name: 'Continue to preview' }).count(), 0);
+    await page.locator('[data-finish-id="as-shown"]').evaluate((el) => {
+      el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    await page.locator('[data-viz-render]').waitFor({ state: 'visible' });
+    await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
+    assert.equal(posts.length, 1, `double tap should send one render, got ${posts.length}`);
+    assert.equal(posts[0].finish, 'as-shown');
+    assert.equal(await page.getByRole('button', { name: 'Change wood' }).isVisible(), true);
+    await page.getByRole('button', { name: 'Change wood' }).click();
+    await page.locator('[data-step="wood"]').waitFor({ state: 'visible' });
+    await page.locator('[data-finish-id="natural-walnut"]').click();
+    for (let i = 0; i < 40 && posts.length < 2; i += 1) await page.waitForTimeout(100);
+    assert.equal(posts.length, 2, 'a new wood after Change wood starts one more render');
+    assert.equal(posts[1].finish, 'natural-walnut');
+    await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
+    await page.close();
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
+test('Table step keeps Continue visible on the selected card and in a sticky bar', {
+  skip: !distFile('see-it-in-my-space.html') && 'run npm run build first',
+}, async () => {
+  const { chromium } = await import('playwright-core');
+  const server = await startStatic();
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
+  try {
+    for (const width of [390, 1440]) {
+      const page = await browser.newPage({ viewport: { width, height: width < 800 ? 844 : 900 } });
+      await page.goto(`${server.origin}/see-it-in-my-space`, { waitUntil: 'load' });
+      await page.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+      await page.getByRole('button', { name: 'Continue to table' }).first().click();
+      const card = page.locator('[data-viz-card][data-handle="xavier-trestle-table"]');
+      const pick = card.locator('.viz-pick');
+      const before = await card.boundingBox();
+      await pick.click();
+      const after = await card.boundingBox();
+      assert.ok(before && after && Math.abs(before.height - after.height) <= 1, `selecting a table does not shift card height at ${width}: ${before && before.height} -> ${after && after.height}`);
+      const cardContinue = card.locator('[data-viz-card-continue]');
+      assert.equal(await cardContinue.isVisible(), true, `selected card shows Continue to wood at ${width}`);
+      assert.equal(await cardContinue.evaluate((el) => el.tagName), 'BUTTON');
+      const cardContinueBox = await cardContinue.boundingBox();
+      const pickBox = await pick.boundingBox();
+      const imgBox = await pick.locator('img').boundingBox();
+      assert.ok(cardContinueBox && cardContinueBox.height >= 44, `card Continue is at least 44px at ${width}`);
+      if (width === 390) {
+        assert.ok(cardContinueBox && pickBox && Math.abs(cardContinueBox.width - pickBox.width) <= 2, `card Continue is full width of the card at 390`);
+      }
+      assert.ok(cardContinueBox && imgBox && cardContinueBox.y + 1 >= imgBox.y && cardContinueBox.y + cardContinueBox.height <= imgBox.y + imgBox.height + 2, `card Continue overlays the image bottom at ${width}`);
+      const sticky = page.locator('[data-viz-table-continue]');
+      const stickyName = page.locator('[data-viz-title]');
+      assert.equal(await sticky.isVisible(), true, `sticky Continue is visible at ${width}`);
+      assert.match((await stickyName.textContent()) || '', /Xavier/i);
+      const view = page.viewportSize();
+      let stickyBox = await sticky.boundingBox();
+      assert.ok(stickyBox && view && stickyBox.y >= 0 && stickyBox.y + stickyBox.height <= view.height + 1, `sticky Continue is on screen before scroll at ${width}`);
+      await page.locator('.viz-picker li:not([hidden])').last().scrollIntoViewIfNeeded();
+      stickyBox = await sticky.boundingBox();
+      const nameBox = await stickyName.boundingBox();
+      assert.ok(stickyBox && view && stickyBox.y >= 0 && stickyBox.y + stickyBox.height <= view.height + 1, `sticky Continue stays on screen after scroll at ${width}, y=${stickyBox && stickyBox.y}`);
+      assert.ok(nameBox && stickyBox && Math.abs((nameBox.y + nameBox.height / 2) - (stickyBox.y + stickyBox.height / 2)) <= 28, `sticky Continue sits next to the selected table name at ${width}`);
+      if (width === 390) {
+        assert.equal(await page.locator('[data-viz-dock]').isHidden(), true, 'table step uses one sticky Continue, not the bottom dock');
+      }
+      await pick.click({ position: { x: 16, y: 16 } });
+      await page.locator('[data-step="wood"]').waitFor({ state: 'visible' });
+      assert.equal(await page.locator('[data-step="wood"]').isVisible(), true, `tapping the selected card again opens Wood at ${width}`);
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
+async function clickContinueToWood(page) {
+  const candidates = [
+    page.locator('[data-viz-card-continue]:visible'),
+    page.locator('[data-viz-table-continue]:visible'),
+    page.locator('[data-viz-next="wood"]:visible'),
+    page.locator('[data-viz-dock-primary]:visible'),
+  ];
+  for (const locator of candidates) {
+    if (await locator.count()) {
+      await locator.first().click();
+      return;
+    }
+  }
+  throw new Error('no visible Continue to wood control');
+}
 
 async function startStatic() {
   const { default: fs } = await import('node:fs');
