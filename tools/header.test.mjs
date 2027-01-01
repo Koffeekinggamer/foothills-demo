@@ -54,3 +54,16 @@ test('Shop menu script opens from keyboard and closes on Escape', () => {
   assert.match(js, /mouseenter/);
   assert.match(js, /160/);
 });
+
+test('desktop header centers the nav between the logo and the search cluster', () => {
+  const base = read('src/layouts/Base.astro');
+  const components = read('src/styles/components.css');
+  const responsive = read('src/styles/responsive.css');
+  assert.match(base, /class="header__tools"/);
+  assert.match(components, /grid-template-columns: auto minmax\(0, 1fr\) auto/);
+  assert.match(components, /\.header__tools \{ display: contents; \}/);
+  assert.match(responsive, /\.nav > ul \{ flex-wrap: nowrap; gap: 1\.5rem; \}/);
+  assert.match(responsive, /\.nav > ul \{ gap: 2\.25rem; \}/);
+  assert.match(responsive, /\.header__search \{ width: 13\.75rem; \}/);
+  assert.match(responsive, /\.header__search \{ width: 18\.75rem; \}/);
+});
