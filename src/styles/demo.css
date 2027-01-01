@@ -710,6 +710,15 @@ html:has(body.page-visualizer.is-viz-result) { scroll-padding-bottom: calc(var(-
 .viz-swatch[aria-pressed="true"] img, .viz-swatch[aria-pressed="true"] .viz-swatch__keep { box-shadow: 0 0 0 2px var(--c-paper), 0 0 0 4px var(--accent); }
 .viz-swatch:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 8px; }
 .viz-swatch--btn { width: 100%; }
+.viz.is-limit .viz-swatch,
+.viz.is-limit .viz-pick,
+.viz.is-limit [data-viz-card-continue],
+.viz.is-limit [data-viz-table-continue],
+.viz.is-limit [data-viz-next="table"],
+.viz.is-limit [data-viz-next="wood"],
+.viz.is-limit [data-viz-change],
+.viz.is-limit [data-viz-take],
+.viz.is-limit [data-viz-upload] { opacity: .45; cursor: default; pointer-events: none; }
 .viz-summary { display: grid; gap: var(--sp-3); margin: var(--sp-5) 0 0; padding: var(--sp-4); background: var(--c-linen); border-radius: 12px; }
 .viz-summary p { display: grid; grid-template-columns: 4.25rem minmax(0, 1fr); gap: var(--sp-4); align-items: baseline; margin: 0; }
 .viz-generate { display: grid; gap: var(--sp-5); }

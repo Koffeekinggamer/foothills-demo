@@ -398,6 +398,7 @@ export function bootVisualizer() {
     }
     renderRetryWoods(ids);
     updateSummary();
+    if (limitActive()) syncLimitLock(true);
   }
 
   function renderRetryWoods(ids) {
@@ -588,13 +589,42 @@ export function bootVisualizer() {
     return PREPARING_COPY;
   }
 
+  function limitActive() {
+    return previewUi.phase === 'limited';
+  }
+
+  function syncLimitLock(limited) {
+    root.classList.toggle('is-limit', !!limited);
+    root.querySelectorAll('.viz-swatch[data-finish-id]').forEach(function (label) {
+      const input = label.querySelector('input');
+      const offered = !label.hidden;
+      if (input) input.disabled = !!limited || !offered;
+      if (limited) label.setAttribute('aria-disabled', 'true');
+      else label.removeAttribute('aria-disabled');
+    });
+    root.querySelectorAll('[data-retry-finish]').forEach(function (btn) {
+      btn.disabled = !!limited;
+      if (limited) btn.setAttribute('aria-disabled', 'true');
+      else btn.removeAttribute('aria-disabled');
+    });
+    root.querySelectorAll('.viz-pick[data-handle], [data-viz-card-continue], [data-viz-table-continue], [data-viz-next="table"], [data-viz-next="wood"], [data-viz-change], [data-viz-take], [data-viz-upload]').forEach(function (btn) {
+      if (limited) {
+        btn.setAttribute('aria-disabled', 'true');
+        if ('disabled' in btn) btn.disabled = true;
+      }
+    });
+    if (!limited) {
+      root.querySelectorAll('.viz-pick[data-handle], [data-viz-card-continue], [data-viz-table-continue], [data-viz-change], [data-viz-take], [data-viz-upload], [data-viz-next="table"], [data-viz-next="wood"]').forEach(function (btn) {
+        btn.removeAttribute('aria-disabled');
+      });
+    }
+  }
+
   function syncLeadCopy() {
     const hasRender = !!previewClean;
     if (leadTitle) leadTitle.textContent = hasRender ? 'Get the full resolution photo' : 'Unlock 5 more previews';
     if (leadCopy) {
-      leadCopy.textContent = hasRender
-        ? 'Fill out the information below to receive your hi-res image and 5 more previews.'
-        : 'Fill out the information below to unlock 5 more previews.';
+      leadCopy.textContent = 'Fill out the information below to receive your hi-res image and 5 more previews.';
     }
     if (leadSubmit) leadSubmit.textContent = hasRender ? 'Send my photo and quote' : 'Unlock my previews';
   }
@@ -611,21 +641,25 @@ export function bootVisualizer() {
     const limited = !rendering && previewUi.phase === 'limited';
     const blocked = !rendering && (gated || previewUi.phase === 'error' || limited);
     if (generateHint) {
-      generateHint.hidden = false;
-      generateHint.textContent = blocked && previewUi.message ? previewUi.message : WAIT_HINT;
+      const gateCardShowing = gated && previewUi.needsLead;
+      generateHint.hidden = gateCardShowing;
+      generateHint.textContent = !gateCardShowing && blocked && previewUi.message ? previewUi.message : WAIT_HINT;
     }
-    if (gatePanel) gatePanel.hidden = !gated;
-    if (gateMessage) gateMessage.textContent = gated ? previewUi.message : '';
+    if (gatePanel) gatePanel.hidden = true;
+    if (gateMessage) gateMessage.textContent = '';
     if (limitNotice) limitNotice.hidden = !limited;
     if (limitMessage && limited && previewUi.message) limitMessage.textContent = previewUi.message;
     if (blocked && previewWait && !(previewWrap && !previewWrap.hidden)) {
       previewWait.hidden = false;
       if (waitCopy) {
-        waitCopy.hidden = false;
-        waitCopy.textContent = previewUi.message;
+        const gateCardShowing = gated && previewUi.needsLead;
+        waitCopy.hidden = gateCardShowing;
+        waitCopy.textContent = gateCardShowing ? '' : previewUi.message;
       }
     }
+    syncLimitLock(limited);
     if (leadCard && !rendering) leadCard.hidden = !previewUi.needsLead || limited;
+    if (gated && previewUi.needsLead) setStatus('');
     syncLeadCopy();
     if (retryBtn && !rendering) {
       retryBtn.hidden = limited || !previewUi.retry;
@@ -698,6 +732,7 @@ export function bootVisualizer() {
     }
     syncDockMetrics();
     syncPhotoFrameCap();
+    if (limitActive()) syncLimitLock(true);
   }
 
   function syncPhotoFrameCap() {
@@ -1189,6 +1224,7 @@ export function bootVisualizer() {
   }
 
   function requestPreview(finishId) {
+    if (limitActive()) return;
     const finish = applyFinish(finishId);
     pendingPick = finish;
     const widgetPresent = !!generateWidget();
@@ -1233,6 +1269,7 @@ export function bootVisualizer() {
   }
 
   function pickWood(finishId) {
+    if (limitActive()) return;
     const noted = noteWoodPick(renderGate, finishId, Date.now(), WOOD_PICK_DEBOUNCE_MS);
     if (!noted.accepted) return;
     renderGate = noted.gate;
@@ -1303,7 +1340,8 @@ export function bootVisualizer() {
       if (!res.ok || !payload.ok) {
         const mapped = classifyVisualizerError({ status: res.status, error: payload.error, code: payload.code });
         flow = markRenderFailed(flow, mapped);
-        setStatus(mapped.message, true);
+        if (!(res.status === 429 && payload.needsLead)) setStatus(mapped.message, true);
+        else setStatus('');
         if (mapped.message === ROOM_PHOTO_ERROR) {
           setPhotoRejected(true);
           setStep('photo');
@@ -1329,7 +1367,7 @@ export function bootVisualizer() {
         remountTurnstile(generateWidget());
         updateDock();
         syncPreviewUi();
-        if (gated) scrollNoticeIntoView(gatePanel);
+        if (gated) scrollNoticeIntoView(leadCard);
         if (limited) scrollNoticeIntoView(limitNotice);
         return;
       }
@@ -1582,7 +1620,7 @@ export function bootVisualizer() {
       lastRenderedFinish = '';
       pendingPick = '';
       previewClean = '';
-      setPreviewUi({ phase: 'idle', message: '', needsLead: false, retry: false });
+      if (!limitActive()) setPreviewUi({ phase: 'idle', message: '', needsLead: false, retry: false });
       flow = createFlowState({ handles: handles, product: flow.table });
       showPhotoError('');
       setPhotoRejected(false);
@@ -1666,7 +1704,7 @@ export function bootVisualizer() {
     label.addEventListener('click', function () {
       const id = label.getAttribute('data-finish-id');
       const input = label.querySelector('input');
-      if (!id || (input && input.disabled) || flow.step !== 'wood') return;
+      if (!id || (input && input.disabled) || flow.step !== 'wood' || limitActive()) return;
       pickWood(id);
     });
   });
@@ -1679,7 +1717,7 @@ export function bootVisualizer() {
   if (retryWoods) {
     retryWoods.addEventListener('click', function (e) {
       const btn = e.target.closest('[data-retry-finish]');
-      if (!btn) return;
+      if (!btn || btn.disabled || limitActive()) return;
       const id = btn.getAttribute('data-retry-finish');
       const input = root.querySelector('input[name="finish"][value="' + id + '"]');
       if (input && !input.disabled) input.checked = true;
