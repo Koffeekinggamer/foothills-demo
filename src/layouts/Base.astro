@@ -223,11 +223,13 @@ const ld = [organization, website, store, ...jsonld];
         </li>
       ))}
     </ul></nav>
-    <div class="header__search"><HeaderSearch /></div>
-    <div class="header__actions">
-      <a class="icon-btn header__call" href={`tel:${SITE.tel}`} aria-label={`Call ${SITE.telDisplay}`} data-track="click_to_call" data-cta-location="header"><Icon name="phone" /></a>
-      <a class="btn btn--sm header__cta" href={SITE.book} data-track="book_appointment_click" data-cta-location="header">Book a visit</a>
-      <button class="icon-btn header__menu" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu" data-menu-toggle><Icon name="menu" /></button>
+    <div class="header__tools">
+      <div class="header__search"><HeaderSearch /></div>
+      <div class="header__actions">
+        <a class="icon-btn header__call" href={`tel:${SITE.tel}`} aria-label={`Call ${SITE.telDisplay}`} data-track="click_to_call" data-cta-location="header"><Icon name="phone" /></a>
+        <a class="btn btn--sm header__cta" href={SITE.book} data-track="book_appointment_click" data-cta-location="header">Book a visit</a>
+        <button class="icon-btn header__menu" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu" data-menu-toggle><Icon name="menu" /></button>
+      </div>
     </div>
   </div>
 </header>

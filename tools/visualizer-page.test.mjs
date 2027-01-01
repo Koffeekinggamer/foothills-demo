@@ -138,6 +138,11 @@ test('source pages link See It in My Space from home, nav, and dining table prod
   assert.match(client, /scheduleChoiceRender/);
   assert.match(client, /setCameraNote\(''\)/);
   assert.match(client, /PREPARING_COPY/);
+  assert.match(client, /previewUi\.leadGate/);
+  assert.match(client, /Unlock 5 more previews/);
+  assert.match(client, /Unlock my previews/);
+  assert.match(client, /Get the full resolution photo/);
+  assert.match(client, /Send my photo and quote/);
   assert.match(read('src/data/visualizer-render.mjs'), /Preparing your preview/);
   assert.match(client, /AbortController/);
   assert.match(client, /WOOD_PICK_DEBOUNCE_MS|noteWoodPick/);
@@ -740,6 +745,104 @@ test('a 429 restores the last rendered wood, and unlock shows the previews left'
     const remainingBox = await remaining.boundingBox();
     const actionsBox = await page.locator('.viz-next-actions').boundingBox();
     assert.ok(remainingBox && actionsBox && Math.abs(remainingBox.y - actionsBox.y) < 120, 'previews left sits near the result actions');
+    await page.close();
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
+test('render 1 keeps hi-res copy, a 429 needs_lead switches to unlock copy on every step, and unlock restores hi-res copy', {
+  skip: !distFile('see-it-in-my-space.html') && 'run npm run build first',
+}, async () => {
+  const { chromium } = await import('playwright-core');
+  const server = await startStatic();
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
+  const preview = jpeg.toString('base64');
+  const gate = 'Fill out the information below to receive your hi-res image and 5 more previews.';
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    let renders = 0;
+    await page.route('**/api/visualize-photo', async (route) => {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, token: 'ok', hash: 'abc' }) });
+    });
+    await page.route('**/api/visualize', async (route) => {
+      renders += 1;
+      if (renders === 1) {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ ok: true, mime: 'image/jpeg', image: preview, remaining: 0, needsLead: true }),
+        });
+        return;
+      }
+      if (renders === 2) {
+        await route.fulfill({
+          status: 429,
+          contentType: 'application/json',
+          body: JSON.stringify({ ok: false, needsLead: true, error: gate }),
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true, mime: 'image/jpeg', image: preview, remaining: 0, needsLead: true }),
+      });
+    });
+    await page.route('**/api/visualize-lead', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true, remaining: 5, needsLead: false, emailSkipped: true }),
+      });
+    });
+    await page.goto(`${server.origin}/see-it-in-my-space?product=${OTHER}`, { waitUntil: 'load' });
+    await page.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+    await page.getByRole('button', { name: 'Continue to table' }).first().click();
+    await clickContinueToWood(page);
+    await page.locator('[data-finish-id="natural-walnut"]').click();
+    await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
+    await page.locator('[data-viz-lead]').waitFor({ state: 'visible', timeout: 8000 });
+    assert.equal((await page.locator('[data-viz-lead-title]').textContent() || '').trim(), 'Get the full resolution photo');
+    assert.equal((await page.locator('[data-viz-lead-copy]').textContent() || '').trim(), gate);
+    assert.equal((await page.locator('[data-viz-lead-submit]').textContent() || '').trim(), 'Send my photo and quote');
+    assert.equal(await page.locator('[data-viz-remaining]').isHidden(), true);
+
+    await page.locator('[data-retry-finish="cherry"]').click();
+    await page.waitForFunction(() => {
+      const title = document.querySelector('[data-viz-lead-title]');
+      return title && (title.textContent || '').trim() === 'Unlock 5 more previews';
+    }, null, { timeout: 8000 });
+    assert.equal(await page.locator('[data-viz-lead]').isVisible(), true);
+    assert.equal((await page.locator('[data-viz-lead-copy]').textContent() || '').trim(), gate);
+    assert.equal((await page.locator('[data-viz-lead-submit]').textContent() || '').trim(), 'Unlock my previews');
+    assert.equal(await page.locator('body').innerText().then((text) => text.split(gate).length - 1), 1);
+
+    for (const step of ['photo', 'table', 'wood', 'generate']) {
+      await page.locator(`[data-viz-goto="${step}"]`).click();
+      assert.equal(await page.locator('[data-viz-lead]').isVisible(), true, `${step} keeps the lead form visible`);
+      assert.equal((await page.locator('[data-viz-lead-title]').textContent() || '').trim(), 'Unlock 5 more previews', `${step} uses the unlock title`);
+      assert.equal((await page.locator('[data-viz-lead-copy]').textContent() || '').trim(), gate, `${step} keeps the gate subcopy`);
+      assert.equal((await page.locator('[data-viz-lead-submit]').textContent() || '').trim(), 'Unlock my previews', `${step} uses the unlock button`);
+    }
+
+    await page.locator('#viz-name').fill('Pat');
+    await page.locator('#viz-email').fill('pat@example.com');
+    await page.locator('#visualize-lead button[type="submit"]').click();
+    for (let i = 0; i < 80 && renders < 3; i += 1) await page.waitForTimeout(100);
+    await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
+    if (await page.locator('[data-viz-lead]').isHidden()) {
+      await page.locator('[data-retry-finish="natural-walnut"]').click();
+    }
+    await page.locator('[data-viz-lead]').waitFor({ state: 'visible', timeout: 8000 });
+    await page.waitForFunction(() => {
+      const title = document.querySelector('[data-viz-lead-title]');
+      return title && (title.textContent || '').trim() === 'Get the full resolution photo';
+    }, null, { timeout: 8000 });
+    assert.equal((await page.locator('[data-viz-lead-copy]').textContent() || '').trim(), gate);
+    assert.equal((await page.locator('[data-viz-lead-submit]').textContent() || '').trim(), 'Send my photo and quote');
     await page.close();
   } finally {
     await browser.close();

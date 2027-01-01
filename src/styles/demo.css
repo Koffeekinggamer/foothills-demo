@@ -329,7 +329,7 @@ a.team-card:hover .team-card__name, a.team-card:focus-visible .team-card__name {
 @media (min-width: 1024px) {
   .nav, .nav > ul, .nav > ul > li { height: 100%; }
   .nav > ul > li { display: flex; align-items: center; }
-  .nav > ul { gap: clamp(1.15rem, 1.8vw, 2rem); }
+  .nav > ul { gap: clamp(1.5rem, .35rem + 1.92vw, 2.25rem); }
   .mega { display: none; position: absolute; left: 0; right: 0; top: 100%; background: var(--c-paper); border-top: 1px solid var(--c-line); box-shadow: none; }
   .has-shop.is-open > .mega { display: block; animation: mega-in var(--dur-2) var(--ease-out); }
   .shop-mega { max-height: min(78vh, 40rem); overflow: auto; }

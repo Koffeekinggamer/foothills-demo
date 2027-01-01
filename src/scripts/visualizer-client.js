@@ -65,7 +65,7 @@ export function bootVisualizer() {
   let pendingPick = '';
   let pendingStain = '';
   let photoMustAccept = false;
-  const previewUi = { phase: 'idle', message: '', needsLead: false, retry: false };
+  const previewUi = { phase: 'idle', message: '', needsLead: false, retry: false, leadGate: false };
   const WAIT_HINT = 'This usually takes 35 to 40 seconds.';
   const LEAD_GATE_COPY = 'Fill out the information below to receive your hi-res image and 5 more previews.';
   const ROOM_PHOTO_ERROR = "Please upload a photo of the room where the table will go, with the floor visible. Photos of people can't be used.";
@@ -671,12 +671,12 @@ export function bootVisualizer() {
   }
 
   function syncLeadCopy() {
-    const hasRender = !!previewClean;
-    if (leadTitle) leadTitle.textContent = hasRender ? 'Get the full resolution photo' : 'Unlock 5 more previews';
+    const unlock = !!previewUi.leadGate || !previewClean;
+    if (leadTitle) leadTitle.textContent = unlock ? 'Unlock 5 more previews' : 'Get the full resolution photo';
     if (leadCopy) {
       leadCopy.textContent = 'Fill out the information below to receive your hi-res image and 5 more previews.';
     }
-    if (leadSubmit) leadSubmit.textContent = hasRender ? 'Send my photo and quote' : 'Unlock my previews';
+    if (leadSubmit) leadSubmit.textContent = unlock ? 'Unlock my previews' : 'Send my photo and quote';
   }
 
   function scrollNoticeIntoView(target) {
@@ -723,6 +723,10 @@ export function bootVisualizer() {
     previewUi.message = next.message == null ? previewUi.message : next.message;
     previewUi.needsLead = next.needsLead == null ? previewUi.needsLead : !!next.needsLead;
     previewUi.retry = next.retry == null ? previewUi.retry : !!next.retry;
+    if (previewUi.phase === 'gated' && previewUi.needsLead) previewUi.leadGate = true;
+    if (!previewUi.needsLead || previewUi.phase === 'ready' || previewUi.phase === 'idle' || previewUi.phase === 'limited') {
+      previewUi.leadGate = false;
+    }
     syncPreviewUi();
   }
 
