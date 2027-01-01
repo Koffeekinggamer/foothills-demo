@@ -12,6 +12,10 @@ Do not deploy this Worker or change Pages bindings from an agent session. The ow
 
 The Durable Object name is `visualizer-spend` (`idFromName('visualizer-spend')`). The shared contract is `POST /reserve`, `/commit`, `/release`, and `/status`, matching the team app. Public site caps, classifier cache, circuit breaker, and preview reset stay on extra operations in the same object.
 
+Team daily counters use the Durable Object America/New_York day. A client `daily.dayKey` is ignored if sent and is not required. PR #64 should stop sending `dayKey`.
+
+While the quota circuit is tripped, both public and team reserves return `{ ok: false, code: "quota_paused", reason }`.
+
 ## Deploy
 
 From this directory, after `npx wrangler login`:

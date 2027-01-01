@@ -138,7 +138,7 @@ export async function handleVisualizeLead(context) {
     estimatedCostUsd: 0,
   });
   if (!reserved.ok) {
-    return json({ ok: false, error: reserved.error, code: reserved.code }, reserved.status || 429, retryHeaders(reserved));
+    return json({ ok: false, error: reserved.error, code: reserved.code, reason: reserved.reason }, reserved.status || 429, retryHeaders(reserved));
   }
 
   const existingUnlock = await inspectUnlock(env, request);

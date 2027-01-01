@@ -44,7 +44,7 @@ export async function handleVisualizePhoto(context) {
     hash,
   });
   if (checked.limited) {
-    return json({ ok: false, error: checked.error, code: checked.code }, checked.status || 429, retryHeaders(checked));
+    return json({ ok: false, error: checked.error, code: checked.code, reason: checked.reason }, checked.status || 429, retryHeaders(checked));
   }
   if (!checked.ok) return json({ ok: false, error: ROOM_PHOTO_ERROR }, 400);
 

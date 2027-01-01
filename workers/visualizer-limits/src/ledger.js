@@ -370,8 +370,9 @@ export function reserve(state, input, now = Date.now()) {
   const caps = capsFor(clientId);
   if (!caps) return deny('unknown_client', 'Unknown visualizer client.', { status: 400 });
   if (state.circuitUntil > now) {
-    return deny('circuit_open', 'Room previews are temporarily unavailable. Please try again later, or call (864) 457-2400.', {
+    return deny('quota_paused', 'Room previews are paused after an OpenAI quota or billing error. Please try again later, or call (864) 457-2400.', {
       status: 503,
+      reason: String(state.circuitReason || 'quota'),
       retryAfter: Math.max(1, Math.ceil((state.circuitUntil - now) / 1000)),
       spentUsd: ledgerSpentUsd(state),
       budgetUsd: LEDGER_BUDGET_USD,
@@ -409,6 +410,7 @@ export function reserve(state, input, now = Date.now()) {
   let dailyKey = '';
   if (daily) {
     const dailyLimit = Math.max(0, Number(daily.limit) || 0);
+    // Client daily.dayKey is ignored. The Durable Object America/New_York day is the source of truth.
     dailyKey = teamDailyKey(daily.key || networkKey, dayKey);
     dailyCount = state.teamDaily[dailyKey] || 0;
     if (dailyCount >= dailyLimit) {

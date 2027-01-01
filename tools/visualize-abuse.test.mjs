@@ -347,8 +347,71 @@ test('kill switch and circuit breaker stop paid calls', async () => {
   await withMocks(async (calls) => {
     const blocked = await post(handleVisualize, '/api/visualize', renderBody(), env, { ip: '198.51.100.74' });
     assert.equal(blocked.status, 503);
+    assert.equal(blocked.payload.code, 'quota_paused');
+    assert.equal(blocked.payload.reason, 'quota');
     assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
   });
+
+  const limits = env.VISUALIZER_LIMITS;
+  const stub = limits.get(limits.idFromName('visualizer-spend'));
+  const team = await stub.fetch('https://visualizer-limits/reserve', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      estimatedCostUsd: 0.2,
+      source: 'team',
+      actor: 'lexi@foothillsamishfurniture.com',
+      monthKey: etParts().monthKey,
+      daily: { key: 'lexi@foothillsamishfurniture.com', limit: 60 },
+    }),
+  });
+  const teamBody = await team.json();
+  assert.equal(team.status, 503);
+  assert.equal(teamBody.ok, false);
+  assert.equal(teamBody.code, 'quota_paused');
+  assert.equal(teamBody.reason, 'quota');
+});
+
+test('team daily counters ignore a client dayKey and use the Durable Object New York day', async () => {
+  const limits = memoryLimits();
+  const stub = limits.get(limits.idFromName('visualizer-spend'));
+  const monthKey = etParts().monthKey;
+  const first = await stub.fetch('https://visualizer-limits/reserve', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      estimatedCostUsd: 0.2,
+      source: 'team',
+      actor: 'lexi@foothillsamishfurniture.com',
+      monthKey,
+      daily: { key: 'lexi@foothillsamishfurniture.com', dayKey: '1999-01-01', limit: 1 },
+    }),
+  });
+  const firstBody = await first.json();
+  assert.equal(firstBody.ok, true);
+  assert.equal(firstBody.dailyCount, 1);
+  await stub.fetch('https://visualizer-limits/commit', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ reservationId: firstBody.reservationId }),
+  });
+
+  const blocked = await stub.fetch('https://visualizer-limits/reserve', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      estimatedCostUsd: 0.2,
+      source: 'team',
+      actor: 'lexi@foothillsamishfurniture.com',
+      monthKey,
+      daily: { key: 'lexi@foothillsamishfurniture.com', limit: 1 },
+    }),
+  });
+  const blockedBody = await blocked.json();
+  assert.equal(blockedBody.ok, false);
+  assert.equal(blockedBody.code, 'daily_limit');
+  assert.equal(blockedBody.dailyCount, 1);
+  assert.equal(blockedBody.dailyLimit, 1);
 });
 
 test('missing VISUALIZER_TOKEN_SECRET returns 503 on every endpoint even when OPENAI_API_KEY is set', async () => {
@@ -427,7 +490,7 @@ test('ledger contract matches the team app reserve commit release and status sha
       source: 'team',
       actor: 'lexi@foothillsamishfurniture.com',
       monthKey,
-      daily: { key: 'lexi@foothillsamishfurniture.com', dayKey: etParts().dayKey, limit: 60 },
+      daily: { key: 'lexi@foothillsamishfurniture.com', limit: 60 },
     }),
   });
   const teamHold = await team.json();
@@ -475,7 +538,7 @@ test('ledger contract matches the team app reserve commit release and status sha
       source: 'team',
       actor: 'lexi@foothillsamishfurniture.com',
       monthKey,
-      daily: { key: 'lexi@foothillsamishfurniture.com', dayKey: etParts().dayKey, limit: 60 },
+      daily: { key: 'lexi@foothillsamishfurniture.com', limit: 60 },
     }),
   });
   const budget = await blocked.json();

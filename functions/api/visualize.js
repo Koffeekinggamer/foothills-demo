@@ -88,6 +88,7 @@ function fail(result) {
     needsLead: result.needsLead,
     queuedFinish: result.queuedFinish,
     code: result.code,
+    reason: result.reason,
   }, result.status || 429, retryHeaders(result));
 }
 
