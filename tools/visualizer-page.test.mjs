@@ -69,6 +69,8 @@ test('source pages link See It in My Space from home, nav, and dining table prod
   assert.match(page, /Change wood/);
   assert.match(page, /Preparing your preview/);
   assert.match(page, /data-viz-render-turnstile/);
+  assert.match(page, /data-viz-photo-turnstile/);
+  assert.match(page, /room_visualizer_photo/);
   assert.match(page, /appearance="interaction-only"/);
   assert.match(page, /Tap to confirm you're human and your preview will start/);
   assert.ok(page.indexOf('viz-progress-nav') < page.indexOf('data-viz-render-turnstile'), 'Turnstile mount sits after the step indicator');

@@ -41,7 +41,7 @@ export function planRender(gate, finish, { tokenReady = true, widgetPresent = fa
     if (gate.queuedFinish === id || (!gate.queuedFinish && gate.lastPickFinish === id)) {
       return { gate, action: 'ignore', finish: id };
     }
-    return { gate: { ...gate, queuedFinish: id }, action: 'restart', finish: id };
+    return { gate: { ...gate, queuedFinish: id }, action: 'queue', finish: id };
   }
   return { gate: { ...gate, inFlight: true, queuedFinish: null }, action: 'start', finish: id };
 }

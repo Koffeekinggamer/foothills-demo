@@ -2,8 +2,15 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { handleVisualizeLead } from '../functions/api/visualize-lead.js';
 import { subscribeOmnisend } from '../functions/_lib/deliver.js';
+import {
+  JPEG_B64,
+  memoryKv,
+  seedPreviewRecord,
+  turnstileOk,
+  visualizeHeaders,
+  visualizerEnv,
+} from './visualize-test-helpers.mjs';
 
-const JPEG_B64 = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
 const HANDLE = 'arts-crafts-pub-table';
 
 const ENV = {
@@ -11,7 +18,6 @@ const ENV = {
   LEAD_FROM_EMAIL: 'leads@foothillsamishfurniture.com',
   LEAD_TO_EMAIL: 'travis@foothillsamish.com',
   OMNISEND_API_KEY: 'omni-key',
-  OPENAI_API_KEY: 'test-openai',
 };
 
 function leadBody(extra = {}) {
@@ -24,33 +30,21 @@ function leadBody(extra = {}) {
     note: 'Replace my current table, keep my chairs',
     roomImage: `data:image/jpeg;base64,${JPEG_B64}`,
     previewImage: `data:image/jpeg;base64,${JPEG_B64}`,
+    'cf-turnstile-response': 'ok',
     ...extra,
   };
 }
 
-function memoryKv() {
-  const store = new Map();
-  return {
-    store,
-    async get(key) { return store.has(key) ? store.get(key) : null; },
-    async put(key, value) { store.set(key, String(value)); },
-  };
-}
-
-function cookieFrom(headers) {
-  const raw = headers.get('set-cookie') || '';
-  const match = raw.match(/viz_unlock=([^;]+)/);
-  return match ? `viz_unlock=${match[1]}` : '';
-}
-
-async function postLead(fields, env, { shopperStatus = 200, ip = '203.0.113.9' } = {}) {
+async function postLead(fields, env, { shopperStatus = 200, ip = '203.0.113.9', seed = true } = {}) {
+  env = visualizerEnv({ ...ENV, ...env });
+  if (seed && env.VISUALIZER_KV) await seedPreviewRecord(env, ip);
   const emails = [];
   const omnisend = [];
   const original = globalThis.fetch;
   globalThis.fetch = async (target, init) => {
     const href = String(target);
     if (href === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
-      return new Response(JSON.stringify({ success: true }), {
+      return new Response(JSON.stringify(turnstileOk('room_visualizer_lead')), {
         status: 200,
         headers: { 'content-type': 'application/json' },
       });
@@ -74,24 +68,19 @@ async function postLead(fields, env, { shopperStatus = 200, ip = '203.0.113.9' }
   try {
     const request = new Request('https://foothillsamishfurniture.com/api/visualize-lead', {
       method: 'POST',
-      headers: {
-        accept: 'application/json',
-        'content-type': 'application/json',
-        origin: 'https://foothillsamishfurniture.com',
-        'cf-connecting-ip': ip,
-      },
+      headers: visualizeHeaders({ ip }),
       body: JSON.stringify(fields),
     });
     const response = await handleVisualizeLead({ request, env });
     const payload = await response.json();
-    return { status: response.status, payload, emails, omnisend, headers: response.headers };
+    return { status: response.status, payload, emails, omnisend, headers: response.headers, env };
   } finally {
     globalThis.fetch = original;
   }
 }
 
 test('the store email includes contact details and both photo attachments', async () => {
-  const { status, payload, emails, omnisend } = await postLead(leadBody(), ENV);
+  const { status, payload, emails, omnisend } = await postLead(leadBody(), {});
   assert.equal(status, 200);
   assert.equal(payload.ok, true);
   assert.equal(payload.emailedShopper, true);
@@ -115,17 +104,17 @@ test('the store email includes contact details and both photo attachments', asyn
 });
 
 test('Omnisend opt in adds the room-visualizer tag and opt out skips signup', async () => {
-  const opted = await postLead(leadBody({ omnisend: true }), ENV);
+  const opted = await postLead(leadBody({ omnisend: true }), {});
   assert.equal(opted.status, 200);
   assert.equal(opted.omnisend.length, 1);
   assert.deepEqual(opted.omnisend[0].tags, ['website-signup', 'room-visualizer']);
 
-  const skipped = await postLead(leadBody({ omnisend: false }), ENV);
+  const skipped = await postLead(leadBody({ omnisend: false }), {});
   assert.equal(skipped.omnisend.length, 0);
 });
 
 test('a blocked shopper copy still returns ok with emailedShopper false', async () => {
-  const { status, payload, emails } = await postLead(leadBody(), ENV, { shopperStatus: 403 });
+  const { status, payload, emails } = await postLead(leadBody(), {}, { shopperStatus: 403 });
   assert.equal(status, 200);
   assert.equal(payload.ok, true);
   assert.equal(payload.emailedShopper, false);
@@ -133,24 +122,24 @@ test('a blocked shopper copy still returns ok with emailedShopper false', async 
 });
 
 test('the lead form rejects a species that table is not offered in', async () => {
-  const { status, payload, emails } = await postLead(leadBody({ finish: 'spalted-maple' }), ENV);
+  const { status, payload, emails } = await postLead(leadBody({ finish: 'spalted-maple' }), {});
   assert.equal(status, 400);
   assert.match(payload.error, /offered for that table/i);
   assert.equal(emails.length, 0);
 });
 
 test('Turnstile is enforced on the lead form when the secret is set', async () => {
-  const missing = await postLead(leadBody(), { ...ENV, TURNSTILE_SECRET_KEY: 'secret' });
+  const missing = await postLead(leadBody({ 'cf-turnstile-response': '' }), { TURNSTILE_SECRET_KEY: 'secret' });
   assert.equal(missing.status, 400);
   assert.equal(missing.emails.length, 0);
 
-  const ok = await postLead(leadBody({ 'cf-turnstile-response': 'ok' }), { ...ENV, TURNSTILE_SECRET_KEY: 'secret' });
+  const ok = await postLead(leadBody({ 'cf-turnstile-response': 'ok' }), { TURNSTILE_SECRET_KEY: 'secret' });
   assert.equal(ok.status, 200);
   assert.equal(ok.payload.ok, true);
 });
 
 test('honeypot submissions look successful and send nothing', async () => {
-  const { status, payload, emails } = await postLead(leadBody({ company_website: 'https://spam.example' }), ENV);
+  const { status, payload, emails } = await postLead(leadBody({ company_website: 'https://spam.example' }), {}, { seed: false });
   assert.equal(status, 200);
   assert.equal(payload.ok, true);
   assert.equal(emails.length, 0);
@@ -158,7 +147,7 @@ test('honeypot submissions look successful and send nothing', async () => {
 
 test('a successful lead sets an unlock cookie when KV is bound', async () => {
   const kv = memoryKv();
-  const { status, payload, headers } = await postLead(leadBody(), { ...ENV, VISUALIZER_KV: kv });
+  const { status, payload, headers } = await postLead(leadBody(), { VISUALIZER_KV: kv });
   assert.equal(status, 200);
   assert.equal(payload.ok, true);
   assert.equal(payload.needsLead, false);
@@ -175,7 +164,6 @@ test('a preview lead skips email and still unlocks when mail is not configured',
   const kv = memoryKv();
   const previewEnv = {
     VISUALIZER_KV: kv,
-    OPENAI_API_KEY: 'test-openai',
     PUBLIC_SITE_MODE: 'preview',
     CF_PAGES_BRANCH: 'cursor/visualizer-render-gate-2920',
   };
@@ -188,7 +176,7 @@ test('a preview lead skips email and still unlocks when mail is not configured',
 
   const branchPreview = await postLead(leadBody(), {
     VISUALIZER_KV: memoryKv(),
-    OPENAI_API_KEY: 'test-openai',
+    PUBLIC_SITE_MODE: 'preview',
     CF_PAGES_BRANCH: 'cursor/visualizer-render-gate-2920',
   });
   assert.equal(branchPreview.status, 200);
@@ -200,7 +188,7 @@ test('a preview lead skips email and still unlocks when mail is not configured',
   assert.equal(bad.status, 400);
   assert.equal(bad.headers.get('set-cookie'), null);
 
-  const turnstile = await postLead(leadBody(), { ...previewEnv, TURNSTILE_SECRET_KEY: 'secret' });
+  const turnstile = await postLead(leadBody({ 'cf-turnstile-response': '' }), { ...previewEnv, TURNSTILE_SECRET_KEY: 'secret' });
   assert.equal(turnstile.status, 400);
   assert.equal(turnstile.headers.get('set-cookie'), null);
 });
@@ -209,20 +197,22 @@ test('production still returns 503 and does not unlock when email is not configu
   const kv = memoryKv();
   const production = await postLead(leadBody(), {
     VISUALIZER_KV: kv,
-    OPENAI_API_KEY: 'test-openai',
     PUBLIC_SITE_MODE: 'production',
     CF_PAGES_BRANCH: 'main',
+    RESEND_API_KEY: '',
+    LEAD_FROM_EMAIL: '',
   });
   assert.equal(production.status, 503);
   assert.equal(production.payload.ok, false);
   assert.equal(production.payload.code, 'not_configured');
   assert.equal(production.headers.get('set-cookie'), null);
-  assert.equal(kv.store.size, 0);
 
   const mainBranch = await postLead(leadBody(), {
     VISUALIZER_KV: memoryKv(),
-    OPENAI_API_KEY: 'test-openai',
+    PUBLIC_SITE_MODE: 'production',
     CF_PAGES_BRANCH: 'main',
+    RESEND_API_KEY: '',
+    LEAD_FROM_EMAIL: '',
   });
   assert.equal(mainBranch.status, 503);
   assert.equal(mainBranch.payload.code, 'not_configured');

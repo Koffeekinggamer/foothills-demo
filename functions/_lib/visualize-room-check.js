@@ -1,8 +1,17 @@
 /** Cheap vision check that the upload is a room photo before a paid render. */
 
 import { DEFAULT_OPENAI_BASE } from './visualize-provider.js';
-import { decodeBase64Url, encodeBase64Url, hmacSign, visualizerSigningSecret } from './visualize-sign.js';
+import { decodeBase64Url, encodeBase64Url, hmacSign, visualizerPurposeSecret } from './visualize-sign.js';
 import { dataUrl } from './visualize-validate.js';
+import { estimateClassifyCostMicros, isQuotaOrBillingError } from './visualize-pricing.js';
+import {
+  commitBudget,
+  readClassifyCache,
+  releaseBudget,
+  reserveBudget,
+  tripBudgetCircuit,
+  writeClassifyCache,
+} from './visualize-budget.js';
 
 export const ROOM_PHOTO_ERROR = "Please upload a photo of the room where the table will go, with the floor visible. Photos of people can't be used.";
 export const ROOM_CHECK_MODEL = 'gpt-6-luna';
@@ -62,7 +71,7 @@ export async function photoHash(bytes) {
 }
 
 export async function mintRoomToken(env, hash, verdict = 'ok', now = Date.now()) {
-  const secret = visualizerSigningSecret(env);
+  const secret = await visualizerPurposeSecret(env, 'photo-token');
   if (!secret || !hash) return '';
   const payload = encodeBase64Url(new TextEncoder().encode(JSON.stringify({
     h: hash,
@@ -74,7 +83,7 @@ export async function mintRoomToken(env, hash, verdict = 'ok', now = Date.now())
 }
 
 export async function readRoomToken(env, token, hash, now = Date.now()) {
-  const secret = visualizerSigningSecret(env);
+  const secret = await visualizerPurposeSecret(env, 'photo-token');
   const raw = String(token || '');
   if (!secret || !raw || !hash) return { ok: false };
   const parts = raw.split('.');
@@ -92,24 +101,43 @@ export async function readRoomToken(env, token, hash, now = Date.now()) {
   }
 }
 
-export async function resolveRoomPhoto(env, room, token) {
-  const hash = await photoHash(room.bytes);
-  const cached = await readRoomToken(env, token, hash);
-  if (cached.ok) return { ok: true, cached: true, hash };
-  const checked = await classifyRoomPhoto(env, dataUrl(room.type, room.bytes));
-  if (!checked.ok) return { ok: false, error: ROOM_PHOTO_ERROR, hash };
-  const minted = await mintRoomToken(env, hash, 'ok');
-  return { ok: true, cached: false, hash, token: minted, failedOpen: !!checked.failedOpen };
-}
+export async function classifyRoomPhoto(env, roomDataUrl, {
+  timeoutMs = ROOM_CHECK_TIMEOUT_MS,
+  fetchImpl = fetch,
+  networkKey = '',
+  prefixKey = '',
+  hash = '',
+} = {}) {
+  if (hash) {
+    const cached = await readClassifyCache(env, hash);
+    if (cached) {
+      if (cached.verdict === 'reject' || cached.ok === false) {
+        return { ok: false, error: ROOM_PHOTO_ERROR, reason: cached.reason || '', cached: true };
+      }
+      return { ok: true, cached: true };
+    }
+  }
 
-export async function classifyRoomPhoto(env, roomDataUrl, { timeoutMs = ROOM_CHECK_TIMEOUT_MS, fetchImpl = fetch } = {}) {
+  const reserved = await reserveBudget(env, {
+    kind: 'classify',
+    networkKey,
+    prefixKey,
+    costMicros: estimateClassifyCostMicros(ROOM_CHECK_MODEL),
+  });
+  if (!reserved.ok) return { ok: false, limited: true, ...reserved };
+
   const key = String(env?.OPENAI_API_KEY || '').trim();
-  if (!key) return failOpen('missing_key');
+  if (!key) {
+    await releaseBudget(env, reserved.reservationId);
+    return failOpen('missing_key');
+  }
 
   const base = String(env?.OPENAI_API_BASE || DEFAULT_OPENAI_BASE).replace(/\/+$/, '');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let paid = false;
   try {
+    paid = true;
     const res = await fetchImpl(`${base}/v1/chat/completions`, {
       method: 'POST',
       headers: {
@@ -131,7 +159,11 @@ export async function classifyRoomPhoto(env, roomDataUrl, { timeoutMs = ROOM_CHE
       }),
       signal: controller.signal,
     });
-    if (!res.ok) return failOpen('http', String(res.status));
+    await commitBudget(env, reserved.reservationId);
+    if (!res.ok) {
+      if (res.status === 429 || res.status === 402) await tripBudgetCircuit(env, 'quota');
+      return failOpen('http', String(res.status));
+    }
     let data;
     try {
       data = await res.json();
@@ -144,13 +176,34 @@ export async function classifyRoomPhoto(env, roomDataUrl, { timeoutMs = ROOM_CHE
     const personDominant = asBool(parsed.person_dominant);
     if (isRoom === null || personDominant === null) return failOpen('unparseable_json');
     if (personDominant || !isRoom) {
+      if (hash) await writeClassifyCache(env, hash, 'reject', String(parsed.reason || ''));
       return { ok: false, error: ROOM_PHOTO_ERROR, reason: String(parsed.reason || '') };
     }
+    if (hash) await writeClassifyCache(env, hash, 'ok', String(parsed.reason || ''));
     return { ok: true };
   } catch (err) {
+    if (paid) await commitBudget(env, reserved.reservationId);
+    else await releaseBudget(env, reserved.reservationId);
     if (err?.name === 'AbortError') return failOpen('timeout');
     return failOpen('error', err?.message || '');
   } finally {
     clearTimeout(timer);
   }
 }
+
+export async function resolveRoomPhoto(env, room, token, network = {}) {
+  const hash = await photoHash(room.bytes);
+  const cached = await readRoomToken(env, token, hash);
+  if (cached.ok) return { ok: true, cached: true, hash };
+  const checked = await classifyRoomPhoto(env, dataUrl(room.type, room.bytes), {
+    networkKey: network.networkKey,
+    prefixKey: network.prefixKey,
+    hash,
+  });
+  if (checked.limited) return checked;
+  if (!checked.ok) return { ok: false, error: ROOM_PHOTO_ERROR, hash };
+  const minted = await mintRoomToken(env, hash, 'ok');
+  return { ok: true, cached: false, hash, token: minted, failedOpen: !!checked.failedOpen };
+}
+
+export { isQuotaOrBillingError };

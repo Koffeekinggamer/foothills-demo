@@ -1,0 +1,374 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { handleVisualize } from '../functions/api/visualize.js';
+import { handleVisualizeLead } from '../functions/api/visualize-lead.js';
+import { handleVisualizePhoto } from '../functions/api/visualize-photo.js';
+import { memoryLimits } from '../functions/_lib/visualize-memory-limits.js';
+import { etParts, MONTHLY_HARD_STOP_MICROS } from '../workers/visualizer-limits/src/ledger.js';
+import {
+  JPEG_B64,
+  memoryKv,
+  seedPreviewRecord,
+  turnstileOk,
+  visualizeHeaders,
+  visualizerEnv,
+} from './visualize-test-helpers.mjs';
+
+const HANDLE = 'arts-crafts-pub-table';
+
+function renderBody(extra = {}) {
+  return {
+    handle: HANDLE,
+    finish: 'as-shown',
+    image: `data:image/jpeg;base64,${JPEG_B64}`,
+    imageType: 'image/jpeg',
+    'cf-turnstile-response': 'ok',
+    photoToken: extra.photoToken || 'skip',
+    ...extra,
+  };
+}
+
+function chatOk() {
+  return new Response(JSON.stringify({
+    choices: [{ message: { content: JSON.stringify({ is_room: true, person_dominant: false, reason: 'room' }) } }],
+  }), { status: 200, headers: { 'content-type': 'application/json' } });
+}
+
+async function withMocks(fn, { openaiTimeout = false, openaiStatus, classify = true } = {}) {
+  const calls = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = async (target, init) => {
+    const href = String(target);
+    calls.push(href);
+    if (href.includes('turnstile')) {
+      return new Response(JSON.stringify({
+        success: true,
+        hostname: 'foothillsamishfurniture.com',
+        action: globalThis.__vizTurnstileAction || 'room_visualizer',
+      }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
+    if (href.includes('/catalog/') || href.includes('/swatches/')) {
+      return new Response(Uint8Array.from([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]), {
+        status: 200,
+        headers: { 'content-type': 'image/webp' },
+      });
+    }
+    if (href.includes('/chat/completions')) {
+      if (!classify) throw new Error('classify should be cached or skipped');
+      return chatOk();
+    }
+    if (href.includes('/images/edits')) {
+      if (openaiTimeout) {
+        const err = new Error('aborted');
+        err.name = 'AbortError';
+        throw err;
+      }
+      if (openaiStatus) {
+        return new Response(JSON.stringify({ error: { code: 'insufficient_quota', message: 'quota' } }), {
+          status: openaiStatus,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify({ data: [{ b64_json: JPEG_B64 }] }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
+    if (href.includes('resend.com')) {
+      return new Response('{"id":"email_test"}', { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    throw new Error(`unexpected fetch ${href}`);
+  };
+  try {
+    return await fn(calls);
+  } finally {
+    globalThis.fetch = original;
+  }
+}
+
+async function post(handler, path, fields, env, opts = {}) {
+  globalThis.__vizTurnstileAction = path.includes('lead')
+    ? 'room_visualizer_lead'
+    : path.includes('photo')
+      ? 'room_visualizer_photo'
+      : 'room_visualizer';
+  const request = new Request(`https://${opts.host || 'foothillsamishfurniture.com'}${path}`, {
+    method: 'POST',
+    headers: visualizeHeaders({
+      ip: opts.ip || '203.0.113.9',
+      cookie: opts.cookie,
+      origin: opts.origin !== undefined ? opts.origin : `https://${opts.host || 'foothillsamishfurniture.com'}`,
+      tester: opts.tester,
+      contentType: opts.contentType,
+    }),
+    body: opts.rawBody ?? JSON.stringify(fields),
+  });
+  const response = await handler({ request, env });
+  return { status: response.status, payload: await response.json(), headers: response.headers };
+}
+
+test('missing config stops paid calls', async () => {
+  await withMocks(async (calls) => {
+    const missingLimits = visualizerEnv({ VISUALIZER_LIMITS: false });
+    const a = await post(handleVisualize, '/api/visualize', renderBody(), missingLimits);
+    assert.equal(a.status, 503);
+    const missingTurnstile = visualizerEnv({ TURNSTILE_SECRET_KEY: '' });
+    const b = await post(handleVisualize, '/api/visualize', renderBody(), missingTurnstile);
+    assert.equal(b.status, 503);
+    const missingSecret = visualizerEnv({ VISUALIZER_TOKEN_SECRET: '' });
+    const c = await post(handleVisualizePhoto, '/api/visualize-photo', {
+      image: `data:image/jpeg;base64,${JPEG_B64}`,
+      'cf-turnstile-response': 'ok',
+    }, missingSecret);
+    assert.equal(c.status, 503);
+    assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
+    assert.equal(calls.includes('https://api.openai.com/v1/chat/completions'), false);
+  });
+});
+
+test('the global daily cap stops further renders', async () => {
+  const limits = memoryLimits();
+  const env = visualizerEnv({ VISUALIZER_LIMITS: limits });
+  const windows = etParts();
+  limits.state.dayKey = windows.dayKey;
+  limits.state.hourKey = windows.hourKey;
+  limits.state.monthKey = windows.monthKey;
+  limits.state.clients['public-site'] = {
+    dayKey: windows.dayKey,
+    hourKey: windows.hourKey,
+    rendersDay: 75,
+    rendersHour: 0,
+    classifyDay: 0,
+    leadsDay: 0,
+    concurrent: 0,
+    visitors: {},
+    prefixes: {},
+  };
+  await withMocks(async (calls) => {
+    const blocked = await post(handleVisualize, '/api/visualize', renderBody(), env, { ip: '198.51.100.10' });
+    assert.equal(blocked.status, 429);
+    assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
+  });
+});
+
+test('simultaneous requests cannot exceed the concurrent cap', async () => {
+  const limits = memoryLimits();
+  const env = visualizerEnv({ VISUALIZER_LIMITS: limits });
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const original = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (target) => {
+    const href = String(target);
+    calls.push(href);
+    if (href.includes('turnstile')) {
+      return new Response(JSON.stringify(turnstileOk('room_visualizer')), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    if (href.includes('/catalog/') || href.includes('/swatches/')) {
+      return new Response(Uint8Array.from([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]), {
+        status: 200, headers: { 'content-type': 'image/webp' },
+      });
+    }
+    if (href.includes('/chat/completions')) return chatOk();
+    if (href.includes('/images/edits')) {
+      await gate;
+      return new Response(JSON.stringify({ data: [{ b64_json: JPEG_B64 }] }), {
+        status: 200, headers: { 'content-type': 'application/json' },
+      });
+    }
+    throw new Error(`unexpected fetch ${href}`);
+  };
+  try {
+    const pending = [1, 2, 3, 4].map((n) => post(handleVisualize, '/api/visualize', renderBody(), env, { ip: `198.51.100.${n}` }));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    release();
+    const results = await Promise.all(pending);
+    const ok = results.filter((row) => row.status === 200);
+    const blocked = results.filter((row) => row.status === 429 || row.status === 409);
+    assert.equal(ok.length, 3);
+    assert.equal(blocked.length, 1);
+    assert.equal(calls.filter((href) => href.includes('/images/edits')).length, 3);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test('timeouts stay counted', async () => {
+  const env = visualizerEnv();
+  await withMocks(async () => {
+    const timed = await post(handleVisualize, '/api/visualize', renderBody(), env, { ip: '198.51.100.40' });
+    assert.equal(timed.status, 504);
+  }, { openaiTimeout: true });
+  await withMocks(async (calls) => {
+    const retry = await post(handleVisualize, '/api/visualize', renderBody(), env, { ip: '198.51.100.40' });
+    assert.equal(retry.status, 429);
+    assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
+  });
+});
+
+test('photo and lead endpoints enforce their own limits', async () => {
+  const limits = memoryLimits();
+  const kv = memoryKv();
+  const env = visualizerEnv({
+    VISUALIZER_LIMITS: limits,
+    VISUALIZER_KV: kv,
+    RESEND_API_KEY: 'k',
+    LEAD_FROM_EMAIL: 'leads@example.com',
+  });
+  await withMocks(async () => {
+    const jpegBytes = Buffer.from(JPEG_B64, 'base64');
+    for (let i = 0; i < 10; i++) {
+      const unique = Buffer.concat([jpegBytes, Buffer.from([0xff, 0xfe, 0x00, 0x04, i, 0])]);
+      const photo = await post(handleVisualizePhoto, '/api/visualize-photo', {
+        image: `data:image/jpeg;base64,${unique.toString('base64')}`,
+        imageType: 'image/jpeg',
+        'cf-turnstile-response': 'ok',
+      }, env, { ip: '198.51.100.50' });
+      assert.equal(photo.status, 200, `photo ${i + 1}`);
+    }
+    const eleventhBytes = Buffer.concat([jpegBytes, Buffer.from([0xff, 0xfe, 0x00, 0x04, 99, 0])]);
+    const eleventh = await post(handleVisualizePhoto, '/api/visualize-photo', {
+      image: `data:image/jpeg;base64,${eleventhBytes.toString('base64')}`,
+      imageType: 'image/jpeg',
+      'cf-turnstile-response': 'ok',
+    }, env, { ip: '198.51.100.50' });
+    assert.equal(eleventh.status, 429);
+  });
+
+  await seedPreviewRecord(env, '198.51.100.51');
+  const leadFields = {
+    name: 'Pat',
+    email: 'pat@example.com',
+    handle: HANDLE,
+    finish: 'as-shown',
+    roomImage: `data:image/jpeg;base64,${JPEG_B64}`,
+    previewImage: `data:image/jpeg;base64,${JPEG_B64}`,
+    'cf-turnstile-response': 'ok',
+  };
+  await withMocks(async () => {
+    for (let i = 0; i < 3; i++) {
+      const lead = await post(handleVisualizeLead, '/api/visualize-lead', {
+        ...leadFields,
+        email: `pat${i}@example.com`,
+      }, env, { ip: '198.51.100.51' });
+      assert.equal(lead.status, 200, `lead ${i + 1}`);
+    }
+    const fourth = await post(handleVisualizeLead, '/api/visualize-lead', {
+      ...leadFields,
+      email: 'pat-extra@example.com',
+    }, env, { ip: '198.51.100.51' });
+    assert.equal(fourth.status, 429);
+  });
+});
+
+test('monthly hard stop at 480 dollars blocks paid calls', async () => {
+  const limits = memoryLimits();
+  const monthWindows = etParts();
+  limits.state.monthKey = monthWindows.monthKey;
+  limits.state.dayKey = monthWindows.dayKey;
+  limits.state.hourKey = monthWindows.hourKey;
+  limits.state.monthSpentMicros = MONTHLY_HARD_STOP_MICROS;
+  const env = visualizerEnv({ VISUALIZER_LIMITS: limits });
+  await withMocks(async (calls) => {
+    const blocked = await post(handleVisualize, '/api/visualize', renderBody(), env, { ip: '198.51.100.60' });
+    assert.equal(blocked.status, 429);
+    assert.match(blocked.payload.error, /this month|call/i);
+    assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
+  });
+});
+
+test('IPv6 visitors aggregate on /64 and a looser /48 cap', async () => {
+  const limits = memoryLimits();
+  const env = visualizerEnv({ VISUALIZER_LIMITS: limits });
+  await withMocks(async () => {
+    const first = await post(handleVisualize, '/api/visualize', renderBody(), env, { ip: '2001:db8:abcd:0012::1' });
+    assert.equal(first.status, 200);
+    const same64 = await post(handleVisualize, '/api/visualize', renderBody(), env, { ip: '2001:db8:abcd:0012::99' });
+    assert.equal(same64.status, 429);
+    assert.equal(same64.payload.needsLead, true);
+  });
+
+  const prefixLimits = memoryLimits();
+  const prefixWindows = etParts();
+  prefixLimits.state.dayKey = prefixWindows.dayKey;
+  prefixLimits.state.hourKey = prefixWindows.hourKey;
+  prefixLimits.state.monthKey = prefixWindows.monthKey;
+  prefixLimits.state.clients['public-site'] = {
+    dayKey: prefixWindows.dayKey,
+    hourKey: prefixWindows.hourKey,
+    rendersDay: 0,
+    rendersHour: 0,
+    classifyDay: 0,
+    leadsDay: 0,
+    concurrent: 0,
+    visitors: {},
+    prefixes: {},
+  };
+  const prefixEnv = visualizerEnv({ VISUALIZER_LIMITS: prefixLimits });
+  const { hmacNetworkKey } = await import('../functions/_lib/visualize-ip.js');
+  const prefixKey = await hmacNetworkKey(prefixEnv, '2001:0db8:abcd::/48', 'prefix-key');
+  prefixLimits.state.clients['public-site'].prefixes[prefixKey] = { dayKey: prefixWindows.dayKey, renders: 24, classify: 0 };
+  await withMocks(async (calls) => {
+    const blocked = await post(handleVisualize, '/api/visualize', renderBody(), prefixEnv, { ip: '2001:db8:abcd:00ff::1' });
+    assert.equal(blocked.status, 429);
+    assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
+  });
+});
+
+test('preview without tester secret makes no paid call', async () => {
+  const env = visualizerEnv({ PUBLIC_SITE_MODE: 'staging', VISUALIZER_TESTER_SECRET: 'tester-secret' });
+  await withMocks(async (calls) => {
+    const blocked = await post(handleVisualize, '/api/visualize', renderBody(), env, { ip: '198.51.100.70' });
+    assert.equal(blocked.status, 503);
+    assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
+    const pages = await post(handleVisualize, '/api/visualize', renderBody(), visualizerEnv(), {
+      ip: '198.51.100.71',
+      host: 'foothills-site.pages.dev',
+    });
+    assert.equal(pages.status, 503);
+  });
+});
+
+test('kill switch and circuit breaker stop paid calls', async () => {
+  await withMocks(async (calls) => {
+    const killed = await post(handleVisualize, '/api/visualize', renderBody(), visualizerEnv({ VISUALIZER_DISABLED: '1' }), { ip: '198.51.100.72' });
+    assert.equal(killed.status, 503);
+    assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
+  });
+
+  const env = visualizerEnv();
+  await withMocks(async () => {
+    const quota = await post(handleVisualize, '/api/visualize', renderBody(), env, { ip: '198.51.100.73' });
+    assert.equal(quota.status, 502);
+  }, { openaiStatus: 429 });
+  await withMocks(async (calls) => {
+    const blocked = await post(handleVisualize, '/api/visualize', renderBody(), env, { ip: '198.51.100.74' });
+    assert.equal(blocked.status, 503);
+    assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
+  });
+});
+
+test('lead requires a first preview and missing origin is rejected', async () => {
+  const env = visualizerEnv({
+    RESEND_API_KEY: 'k',
+    LEAD_FROM_EMAIL: 'leads@example.com',
+  });
+  await withMocks(async (calls) => {
+    const lead = await post(handleVisualizeLead, '/api/visualize-lead', {
+      name: 'Pat',
+      email: 'pat@example.com',
+      handle: HANDLE,
+      finish: 'as-shown',
+      roomImage: `data:image/jpeg;base64,${JPEG_B64}`,
+      previewImage: `data:image/jpeg;base64,${JPEG_B64}`,
+      'cf-turnstile-response': 'ok',
+    }, env, { ip: '198.51.100.75' });
+    assert.equal(lead.status, 403);
+    const noOrigin = await post(handleVisualize, '/api/visualize', renderBody(), env, { ip: '198.51.100.76', origin: '' });
+    assert.equal(noOrigin.status, 403);
+    assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
+  });
+});

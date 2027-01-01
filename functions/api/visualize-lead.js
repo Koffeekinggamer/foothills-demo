@@ -1,8 +1,15 @@
-import { checkTurnstile, deliverLead, subscribeOmnisend } from '../_lib/deliver.js';
+import { deliverLead, subscribeOmnisend } from '../_lib/deliver.js';
 import { diningTable } from '../_lib/dining-tables.js';
 import { finishAllowed } from '../_lib/table-woods.js';
 import { canonicalProductUrl } from '../_lib/validate.js';
-import { createUnlock } from '../_lib/visualize-gate.js';
+import { createUnlock, hasPreviewRecord, inspectUnlock, kvStore, networkUnlockKey } from '../_lib/visualize-gate.js';
+import { visitorNetwork } from '../_lib/visualize-ip.js';
+import { missingConfig, UNAVAILABLE, visualizerDisabled } from '../_lib/visualize-guard.js';
+import { checkVisualizerTurnstile } from '../_lib/visualize-turnstile.js';
+import { BODY_LEAD_MAX, readJsonCapped, requireJsonOrigin } from '../_lib/visualize-request.js';
+import { commitBudget, releaseBudget, reserveBudget, retryHeaders } from '../_lib/visualize-budget.js';
+import { hmacNetworkKey } from '../_lib/visualize-ip.js';
+import { readPreviewCookie, readPreviewReceipt } from '../_lib/visualize-sign.js';
 import {
   bytesToBase64,
   finishLabel,
@@ -11,11 +18,11 @@ import {
   parseImage,
   parseLeadFields,
   parseNote,
-  sameOrigin,
 } from '../_lib/visualize-validate.js';
 
 const STORE_FAIL = 'The form is not connected yet. Please call (864) 457-2400.';
 const VERIFY_ERROR = 'We could not verify that submission. Please try again, or call the store at (864) 457-2400.';
+const PREVIEW_FIRST = 'Generate a room preview before sending this form.';
 
 function previewSkipsEmail(env) {
   const mode = String(env?.PUBLIC_SITE_MODE || '').trim().toLowerCase();
@@ -30,6 +37,10 @@ function previewSkipsEmail(env) {
 
 function escapeHtml(s) {
   return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+function normalizeEmail(email) {
+  return String(email || '').trim().toLowerCase();
 }
 
 async function sendShopperCopy(env, { email, name, title, pageUrl, finish, previewB64 }) {
@@ -67,21 +78,37 @@ async function sendShopperCopy(env, { email, name, title, pageUrl, finish, previ
 export async function handleVisualizeLead(context) {
   const { request, env } = context;
   if (request.method !== 'POST') return json({ ok: false, error: 'Method not allowed' }, 405);
-  if (!sameOrigin(request)) return json({ ok: false, error: 'Bad origin' }, 403);
 
-  const length = Number(request.headers.get('content-length') || 0);
-  if (length > 12 * 1024 * 1024) return json({ ok: false, error: 'Those photos are too large. Please try a smaller image.' }, 413);
+  const origin = requireJsonOrigin(request, env);
+  if (!origin.ok) return json({ ok: false, error: origin.error }, origin.status);
 
-  let body;
-  try { body = await request.json(); } catch { return json({ ok: false, error: 'We could not read that form.' }, 400); }
-  if (!body || typeof body !== 'object') return json({ ok: false, error: 'We could not read that form.' }, 400);
+  if (visualizerDisabled(env) || missingConfig(env)) {
+    return json({ ok: false, error: UNAVAILABLE }, 503);
+  }
+
+  const incoming = await readJsonCapped(request, BODY_LEAD_MAX, 'Those photos are too large. Please try a smaller image.');
+  if (incoming.error) return json({ ok: false, error: incoming.error }, incoming.status);
+  const body = incoming.body;
 
   const lead = parseLeadFields(body);
   if (lead.honeypot) return json({ ok: true, emailedShopper: false }, 200);
   if (lead.error) return json({ ok: false, error: lead.error }, 400);
 
-  const turnstile = await checkTurnstile(env, body['cf-turnstile-response'] || body.turnstile, request);
+  const turnstile = await checkVisualizerTurnstile(
+    env,
+    body['cf-turnstile-response'] || body.turnstile,
+    request,
+    'room_visualizer_lead',
+  );
+  if (turnstile.missing) return json({ ok: false, error: UNAVAILABLE }, 503);
   if (!turnstile.ok) return json({ ok: false, error: VERIFY_ERROR }, 400);
+
+  const network = await visitorNetwork(env, request);
+  if (!network.ok) return json({ ok: false, error: network.error }, network.status);
+
+  const receiptOk = await readPreviewReceipt(env, readPreviewCookie(request), network.networkKey);
+  const recordOk = await hasPreviewRecord(env, network.networkKey);
+  if (!receiptOk && !recordOk) return json({ ok: false, error: PREVIEW_FIRST }, 403);
 
   const handle = parseHandle(body.handle || body.product);
   const table = handle ? diningTable(handle) : null;
@@ -99,6 +126,38 @@ export async function handleVisualizeLead(context) {
   if (room.error) return json({ ok: false, error: room.error }, 400);
   const preview = parseImage(body.previewImage || body.preview_image, body.previewType);
   if (preview.error) return json({ ok: false, error: 'We could not read the room preview. Please generate it again.' }, 400);
+
+  const emailKey = await hmacNetworkKey(env, normalizeEmail(lead.email), 'email-key');
+  const reserved = await reserveBudget(env, {
+    kind: 'lead',
+    networkKey: network.networkKey,
+    prefixKey: network.prefixKey,
+    emailKey,
+    costMicros: 0,
+  });
+  if (!reserved.ok) {
+    return json({ ok: false, error: reserved.error, code: reserved.code }, reserved.status || 429, retryHeaders(reserved));
+  }
+
+  const existingUnlock = await inspectUnlock(env, request);
+  const kv = kvStore(env);
+  const mappedUnlock = kv ? String(await kv.get(networkUnlockKey(network.networkKey)) || '') : '';
+  let unlockAttempt = { ok: true, reuse: false, unlockId: existingUnlock.unlockId || mappedUnlock };
+  if (!existingUnlock.unlocked && !mappedUnlock) {
+    unlockAttempt = await reserveBudget(env, {
+      kind: 'unlock',
+      networkKey: network.networkKey,
+      prefixKey: network.prefixKey,
+      emailKey,
+      unlockId: existingUnlock.unlockId || '',
+    });
+    if (!unlockAttempt.ok && !unlockAttempt.reuse) {
+      await commitBudget(env, reserved.reservationId);
+      return json({ ok: false, error: unlockAttempt.error, code: unlockAttempt.code }, unlockAttempt.status || 429, retryHeaders(unlockAttempt));
+    }
+  } else {
+    unlockAttempt = { ok: true, reuse: true, unlockId: existingUnlock.unlockId || mappedUnlock };
+  }
 
   const pageUrl = canonicalProductUrl(handle);
   const roomB64 = bytesToBase64(room.bytes);
@@ -128,8 +187,9 @@ export async function handleVisualizeLead(context) {
   ].join('\n');
 
   const skipEmail = previewSkipsEmail(env);
+  const reuse = !!(unlockAttempt.reuse || existingUnlock.unlocked);
   let emailedShopper = false;
-  if (!skipEmail) {
+  if (!skipEmail && !reuse) {
     const sent = await deliverLead(env, {
       subject: `Room preview: ${table.title}`,
       text,
@@ -141,6 +201,7 @@ export async function handleVisualizeLead(context) {
       ],
     });
     if (!sent.ok) {
+      await releaseBudget(env, reserved.reservationId);
       const status = sent.code === 'not_configured' ? 503 : 502;
       return json({ ok: false, code: sent.code, error: STORE_FAIL }, status);
     }
@@ -160,7 +221,13 @@ export async function handleVisualizeLead(context) {
     });
   }
 
-  const unlock = await createUnlock(env, request);
+  await commitBudget(env, reserved.reservationId);
+
+  const unlock = await createUnlock(env, {
+    networkKey: network.networkKey,
+    used: 1,
+    reuseId: unlockAttempt.unlockId || existingUnlock.unlockId || '',
+  });
   const payload = {
     ok: true,
     emailedShopper,

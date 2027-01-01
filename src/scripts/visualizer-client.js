@@ -155,6 +155,27 @@ export function bootVisualizer() {
     return root.querySelector('[data-viz-render-turnstile]') || root.querySelector("[data-step='generate']");
   }
 
+  function photoTurnstileScope() {
+    return root.querySelector('[data-viz-photo-turnstile]') || root.querySelector("[data-step='photo']");
+  }
+
+  function photoTurnstileToken() {
+    return turnstileToken(photoTurnstileScope());
+  }
+
+  async function waitForPhotoTurnstile() {
+    ensureTurnstile(photoTurnstileScope());
+    const widget = photoTurnstileScope() && photoTurnstileScope().querySelector('[data-turnstile][data-action="room_visualizer_photo"]');
+    if (!widget) return '';
+    const started = Date.now();
+    while (Date.now() - started < 20000) {
+      const token = photoTurnstileToken();
+      if (token) return token;
+      await new Promise(function (resolve) { window.setTimeout(resolve, 150); });
+    }
+    return photoTurnstileToken();
+  }
+
   function generateHoneypotScope() {
     return root.querySelector("[data-step='generate']");
   }
@@ -515,6 +536,9 @@ export function bootVisualizer() {
     document.body.classList.toggle('is-viz-result', !!flow.hasPreview);
     updateDock();
     document.body.classList.toggle('is-viz-flow', !flow.hasPreview);
+    if (flow.step === 'photo') {
+      ensureTurnstile(photoTurnstileScope());
+    }
     if (flow.step === 'generate') {
       if (!turnstileShown && generateWidget() && !currentRenderToken()) remountTurnstile(generateWidget());
       turnstileShown = true;
@@ -822,10 +846,15 @@ export function bootVisualizer() {
     const endpoint = root.getAttribute('data-photo-check');
     if (!endpoint || !current) return;
     try {
+      const photoToken = await waitForPhotoTurnstile();
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Requested-With': 'fetch' },
-        body: JSON.stringify({ image: current.dataUrl, imageType: current.type }),
+        body: JSON.stringify({
+          image: current.dataUrl,
+          imageType: current.type,
+          'cf-turnstile-response': photoToken,
+        }),
       });
       const payload = await res.json().catch(function () { return {}; });
       if (seq !== photoCheckSeq || photo !== current) return;
@@ -837,15 +866,25 @@ export function bootVisualizer() {
         syncStepUi(false);
         return;
       }
-      if (payload.ok && payload.token) current.token = payload.token;
+      if (payload.ok && payload.token) {
+        current.token = payload.token;
+        photoMustAccept = false;
+        flow = markPhotoReady(flow);
+        syncStepUi(false);
+        remountTurnstile(photoTurnstileScope());
+        return;
+      }
+      if (!res.ok) {
+        showPhotoError(payload.error || 'We could not check that photo. Please try again, or call (864) 457-2400.');
+        remountTurnstile(photoTurnstileScope());
+        return;
+      }
       photoMustAccept = false;
       flow = markPhotoReady(flow);
       syncStepUi(false);
     } catch (err) {
       if (seq !== photoCheckSeq) return;
-      photoMustAccept = false;
-      flow = markPhotoReady(flow);
-      syncStepUi(false);
+      showPhotoError('We could not check that photo. Please try again, or call (864) 457-2400.');
     }
   }
 
@@ -1051,10 +1090,8 @@ export function bootVisualizer() {
     const plan = planRender(renderGate, finish, { tokenReady: tokenReady, widgetPresent: widgetPresent });
     renderGate = plan.gate;
     if (plan.action === 'ignore') return;
-    if (plan.action === 'restart') {
-      restartAfterAbort = true;
+    if (plan.action === 'queue' || plan.action === 'restart') {
       pendingWood = plan.finish;
-      if (abort) abort.abort();
       return;
     }
     if (plan.action === 'wait-token') {
@@ -1542,6 +1579,7 @@ export function bootVisualizer() {
   applyFilters();
   syncStepUi(false);
   remountTurnstile(generateWidget());
+  ensureTurnstile(photoTurnstileScope());
   watchTurnstileToken();
   window.addEventListener('scroll', updateDock, { passive: true });
   window.addEventListener('resize', function () {
