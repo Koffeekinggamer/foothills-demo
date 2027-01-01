@@ -1228,6 +1228,7 @@ export function bootVisualizer() {
       flow = markRenderReady(flow);
       setStep('generate');
       setCompare(50);
+      renderRetryWoods(offeredFinishes());
       setStatus('Mock result for local screenshots. This is not a live render.');
     };
     img.src = after.toDataURL('image/jpeg', 0.9);

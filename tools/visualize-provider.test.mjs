@@ -130,7 +130,7 @@ test('natural species prompts use calibrated color and grain, and replace the ca
   assert.match(hickory, /#b1814c/i);
   assert.match(hickory, /tan and brown heartwood streaks/i);
   assert.match(hickory, /not a dark brown stain/i);
-  assert.equal(/dark brown contrast|brown heartwood/i.test(hickory), false);
+  assert.equal(/dark brown contrast|creamy sapwood to brown heartwood/i.test(hickory), false);
 
   const walnut = finishPrompt('Natural Walnut', '');
   assert.match(walnut, /medium golden brown/i);

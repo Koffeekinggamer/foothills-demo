@@ -364,7 +364,7 @@ test('loading and result keep one primary action and the preview controls reacha
     await result.evaluate(() => {
       window.fetch = () => new Promise(() => {});
     });
-    await result.locator('[data-retry-finish="hickory"]').click();
+    await result.locator('[data-retry-finish="cherry"]').click();
     await result.locator('.viz.is-rerendering').waitFor({ state: 'attached' });
     await assertSummaryBesidePreview(result, '[data-viz-slider]', 're-render');
     const rerenderPreview = await result.locator('[data-viz-slider]').boundingBox();
