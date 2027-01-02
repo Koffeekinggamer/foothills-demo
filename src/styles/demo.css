@@ -703,7 +703,7 @@ html:has(body.page-visualizer.is-viz-result) { scroll-padding-bottom: calc(var(-
 .viz-stain[hidden], .viz-two-tone[hidden], [data-viz-summary-top-row][hidden], [data-viz-summary-base-row][hidden] { display: none; }
 .viz-two-tone { margin: var(--sp-4) 0 var(--sp-3); min-width: 0; scroll-margin-top: calc(var(--viz-header-h, var(--header-h)) + var(--sp-2)); }
 .viz-two-tone__line { display: flex; align-items: center; gap: var(--sp-3); margin: 0 0 var(--sp-4); font-size: var(--fs-small); color: var(--c-ink); }
-.viz-two-tone__preview { width: 100%; min-height: 2.75rem; margin: 0 0 var(--sp-4); }
+.viz-two-tone__preview { width: 100%; min-height: 2.75rem; margin: var(--sp-2) 0 0; }
 .viz-two-tone__chip { width: 1.75rem; height: 1.75rem; flex: none; border-radius: var(--r-pill); box-shadow: 0 0 0 1px var(--c-line); background: linear-gradient(90deg, var(--viz-top, #c4a472) 50%, var(--viz-base, #010101) 50%); }
 .viz-two-tone__row { margin: 0 0 var(--sp-4); }
 .viz-two-tone__row legend { font-size: var(--fs-small); font-weight: var(--fw-medium); margin-bottom: var(--sp-3); padding: 0; }

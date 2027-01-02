@@ -813,10 +813,15 @@ export function bootVisualizer() {
     return !!(flow.rendering || previewUi.phase === 'rendering' || waitingForToken());
   }
 
+  function twoTonePreviewReady() {
+    return flow.step === 'wood' && isTwoToneFinish(currentFinish()) && !renderInFlight() && !limitActive();
+  }
+
   function dockLabel() {
     if (flow.rendering) return 'Cancel';
     if (flow.step === 'photo') return 'Continue to table';
     if (flow.step === 'table') return 'Continue to wood';
+    if (twoTonePreviewReady()) return 'Preview this combo';
     if (flow.step === 'wood') return 'Pick a wood';
     if (unlockGateActive()) return 'Unlock my previews';
     if (renderInFlight()) return PREPARING_COPY;
@@ -905,8 +910,15 @@ export function bootVisualizer() {
 
   function scrollTwoToneIntoView() {
     const panel = root.querySelector('[data-viz-two-tone]');
-    if (!panel || panel.hidden) return;
-    scrollNoticeIntoView(panel);
+    const line = root.querySelector('.viz-two-tone__line');
+    if (!panel || panel.hidden || !line) return;
+    syncDockMetrics();
+    const header = document.querySelector('.header');
+    const headerH = header ? Math.ceil(header.getBoundingClientRect().height) : 0;
+    const lineTop = line.getBoundingClientRect().top + window.scrollY;
+    const top = Math.max(0, Math.round(lineTop - headerH - 8));
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: top, behavior: reduce ? 'auto' : 'smooth' });
   }
 
   function revealTwoTonePicker() {
@@ -916,6 +928,7 @@ export function bootVisualizer() {
     updateSummary();
     trackWoodSelected();
     trackCurrentTwoTone();
+    updateDock();
     scrollTwoToneIntoView();
   }
 
@@ -1028,6 +1041,8 @@ export function bootVisualizer() {
     syncGenerateControls();
     if (flow.rendering) {
       dockBtn.disabled = false;
+    } else if (twoTonePreviewReady()) {
+      dockBtn.disabled = false;
     } else if (flow.step === 'generate') {
       dockBtn.disabled = waitingForToken() || !(flow.photoReady && flow.table);
     } else {
@@ -1040,8 +1055,9 @@ export function bootVisualizer() {
     });
     if (dock) {
       const mobilePhoto = flow.step === 'photo' && window.matchMedia('(max-width: 767px)').matches;
+      const mobileTwoTone = twoTonePreviewReady() && window.matchMedia('(max-width: 767px)').matches;
       const hideForLead = leadFormSubstantiallyInView() && !flow.rendering;
-      dock.hidden = (!mobilePhoto && (flow.step === 'photo' || flow.step === 'table' || flow.step === 'wood')) || hideForLead;
+      dock.hidden = (!mobilePhoto && !mobileTwoTone && (flow.step === 'photo' || flow.step === 'table' || flow.step === 'wood')) || hideForLead;
     }
     syncDockMetrics();
     syncPhotoFrameCap();
@@ -1608,6 +1624,7 @@ export function bootVisualizer() {
       if (natural) natural.checked = true;
       syncStains(finishId);
     }
+    updateDock();
     trackWoodSelected();
     const offered = stainsForSpecies(finishId);
     const waitForStain = finishId !== 'as-shown' && !isWalnutSpecies(finishId) && offered.length > 1;
@@ -2123,6 +2140,7 @@ export function bootVisualizer() {
       syncStains(currentFinish());
       updateSummary();
       trackWoodSelected();
+      updateDock();
     });
   });
   root.querySelectorAll('input[name="stain"]').forEach(function (input) {
@@ -2234,7 +2252,10 @@ export function bootVisualizer() {
       }
       if (flow.step === 'photo') setStep('table');
       else if (flow.step === 'table') setStep('wood');
-      else if (flow.step === 'wood') return;
+      else if (flow.step === 'wood') {
+        if (twoTonePreviewReady()) requestPreview(currentFinish());
+        return;
+      }
       else if (leadCard && !leadCard.hidden && (unlockGateActive() || flow.hasPreview)) scrollNoticeIntoView(leadCard);
       else if (waitingForToken()) {
         updateDock();

@@ -324,6 +324,7 @@ test('source Wood step markup includes Top and Base rows, summary labels, and pa
   assert.match(page, /data-viz-two-tone/);
   assert.match(page, /Preview this combo/);
   assert.match(page, /data-viz-two-tone-preview/);
+  assert.ok(page.indexOf('data-viz-base-grid') < page.indexOf('data-viz-two-tone-preview'), 'preview button follows the Base row');
   assert.match(page, />Top</);
   assert.match(page, />Base</);
   assert.match(page, /BASE_PAINTS/);
@@ -484,16 +485,17 @@ async function pickerInView(page) {
   await page.waitForFunction(() => {
     const panel = document.querySelector('[data-viz-two-tone]');
     const header = document.querySelector('.header');
-    const button = document.querySelector('[data-viz-two-tone-preview]');
-    if (!panel || panel.hidden || !button) return false;
-    const box = panel.getBoundingClientRect();
-    const buttonBox = button.getBoundingClientRect();
+    const line = document.querySelector('[data-viz-two-tone-line]');
+    const topRow = document.querySelector('[data-viz-top-species]');
+    if (!panel || panel.hidden || !line || !topRow) return false;
+    const lineBox = line.getBoundingClientRect();
+    const topBox = topRow.getBoundingClientRect();
     const headerBottom = header ? header.getBoundingClientRect().bottom : 0;
-    return box.top >= headerBottom - 2
-      && box.top < window.innerHeight
-      && buttonBox.top >= headerBottom - 2
-      && buttonBox.bottom <= window.innerHeight + 1
-      && buttonBox.height >= 44;
+    return lineBox.top >= headerBottom - 2
+      && lineBox.top <= headerBottom + 24
+      && lineBox.bottom <= window.innerHeight
+      && topBox.top >= headerBottom - 2
+      && topBox.top < window.innerHeight - 44;
   }, null, { timeout: 4000 });
 }
 
@@ -547,14 +549,26 @@ test('Playwright: Two-Tone stays on the Wood step until Preview this combo', {
       assert.equal(bodies.length, 0, `two-tone tap sent a render at ${viewport.width}`);
       const button = page.locator('[data-viz-two-tone-preview]');
       assert.equal(await button.textContent(), 'Preview this combo');
+      const order = await page.locator('[data-viz-two-tone]').evaluate((panel) => {
+        const base = panel.querySelector('[data-viz-base-grid]');
+        const preview = panel.querySelector('[data-viz-two-tone-preview]');
+        return Boolean(base && preview && (base.compareDocumentPosition(preview) & Node.DOCUMENT_POSITION_FOLLOWING));
+      });
+      assert.equal(order, true, 'Preview this combo follows the Base row');
       const buttonBox = await button.evaluate((el) => {
         const box = el.getBoundingClientRect();
-        return { w: box.width, h: box.height };
+        return { w: box.width, h: box.height, top: box.top };
       });
+      const baseBottom = await page.locator('[data-viz-base-grid]').evaluate((el) => el.getBoundingClientRect().bottom);
+      assert.ok(buttonBox.top >= baseBottom - 1, 'Preview this combo sits after the Base row');
       assert.ok(buttonBox.h >= 44, `preview button height ${buttonBox.h}`);
       if (viewport.width === 390) {
         const panelWidth = await page.locator('[data-viz-two-tone]').evaluate((el) => el.getBoundingClientRect().width);
         assert.ok(buttonBox.w >= panelWidth - 1, `preview button width ${buttonBox.w} at 390`);
+        assert.equal(await page.locator('[data-viz-dock]').isVisible(), true);
+        assert.equal((await page.locator('[data-viz-dock-primary]').textContent() || '').trim(), 'Preview this combo');
+      } else {
+        assert.equal(await page.locator('[data-viz-dock]').isHidden(), true);
       }
       await page.locator('[data-top-id="cherry"]').evaluate((el) => el.click());
       await page.locator('[data-top-stain-id="michaels"]').evaluate((el) => el.click());
@@ -563,7 +577,8 @@ test('Playwright: Two-Tone stays on the Wood step until Preview this combo', {
       assert.equal(bodies.length, 0, `top or base change sent a render at ${viewport.width}`);
       assert.equal(await page.locator('[data-step="wood"]').isVisible(), true);
       assert.equal(await page.locator('[data-viz-two-tone-line]').textContent(), 'Top: Cherry Michaels, Base: Gray');
-      await button.click();
+      if (viewport.width === 390) await page.locator('[data-viz-dock-primary]').click();
+      else await button.click();
       await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
       assert.equal(bodies.length, 1);
       assert.equal(bodies[0].finish, 'painted-two-tone');
@@ -587,7 +602,12 @@ test('Playwright: Two-Tone stays on the Wood step until Preview this combo', {
       await page.locator('[data-base-id="white"]').evaluate((el) => el.click());
       await page.waitForTimeout(800);
       assert.equal(bodies.length, afterSingle, `shortcut top or base change sent a render at ${viewport.width}`);
-      await page.locator('[data-viz-two-tone-preview]').click();
+      if (viewport.width === 390) {
+        assert.equal((await page.locator('[data-viz-dock-primary]').textContent() || '').trim(), 'Preview this combo');
+        await page.locator('[data-viz-dock-primary]').click();
+      } else {
+        await page.locator('[data-viz-two-tone-preview]').click();
+      }
       await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
       assert.equal(bodies.length, afterSingle + 1);
       assert.equal(bodies.at(-1).finish, 'painted-two-tone');
