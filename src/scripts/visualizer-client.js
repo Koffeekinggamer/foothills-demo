@@ -39,6 +39,16 @@ import {
 } from '../data/visualizer-render.mjs';
 import { WOOD_FINISHES } from '../data/visualizer.mjs';
 import { NATURAL_STAIN_ID, isWalnutSpecies, stainById, stainsForSpecies } from '../data/table-stains.mjs';
+import {
+  baseHex,
+  choiceHex,
+  defaultTwoToneChoice,
+  finishChoiceLabel,
+  isTwoToneFinish,
+  topSpeciesIds,
+  twoToneLine,
+  baseChoiceLabel,
+} from '../data/visualizer-two-tone.mjs';
 
 const FINISH_LABEL = Object.fromEntries(WOOD_FINISHES.map((row) => [row.id, row.label]));
 const RENDER_TIMEOUT_MS = 70_000;
@@ -62,8 +72,15 @@ export function bootVisualizer() {
   let photoCheckSeq = 0;
   let lastRenderedFinish = '';
   let lastRenderedStain = '';
+  let lastRenderedTop = '';
+  let lastRenderedTopStain = '';
+  let lastRenderedBase = '';
   let pendingPick = '';
   let pendingStain = '';
+  let pendingTop = '';
+  let pendingTopStain = '';
+  let pendingBase = '';
+  let twoToneTouched = false;
   let photoMustAccept = false;
   const previewUi = { phase: 'idle', message: '', needsLead: false, retry: false, leadGate: false };
   const WAIT_HINT = 'This usually takes 35 to 40 seconds.';
@@ -140,6 +157,10 @@ export function bootVisualizer() {
   const dock = root.querySelector('[data-viz-dock]');
   const summaryTable = root.querySelector('[data-viz-summary-table]');
   const summaryWood = root.querySelector('[data-viz-summary-wood]');
+  const summaryTopRow = root.querySelector('[data-viz-summary-top-row]');
+  const summaryTop = root.querySelector('[data-viz-summary-top]');
+  const summaryBaseRow = root.querySelector('[data-viz-summary-base-row]');
+  const summaryBase = root.querySelector('[data-viz-summary-base]');
   const retryWoods = root.querySelector('[data-viz-retry-woods]');
   const remainingEl = root.querySelector('[data-viz-remaining]');
   const rerenderEl = root.querySelector('[data-viz-rerender]');
@@ -246,17 +267,114 @@ export function bootVisualizer() {
     return picked ? picked.value : 'as-shown';
   }
 
+  function currentTop() {
+    const picked = root.querySelector('input[name="top"]:checked');
+    return picked ? picked.value : '';
+  }
+
+  function currentTopStain() {
+    const picked = root.querySelector('input[name="top-stain"]:checked');
+    return picked ? picked.value : NATURAL_STAIN_ID;
+  }
+
+  function currentBase() {
+    const picked = root.querySelector('input[name="base"]:checked');
+    return picked ? picked.value : 'black';
+  }
+
   function currentStain() {
     if (currentFinish() === 'as-shown') return '';
+    if (isTwoToneFinish(currentFinish())) return currentTopStain() || NATURAL_STAIN_ID;
     const picked = root.querySelector('input[name="stain"]:checked');
     return picked ? picked.value : NATURAL_STAIN_ID;
+  }
+
+  function offeredTopSpecies() {
+    return topSpeciesIds(selected && selected.finishes ? selected.finishes : []);
+  }
+
+  function applyTwoToneDefaults() {
+    const choice = defaultTwoToneChoice(selected && selected.finishes ? selected.finishes : [], selected && selected.wood);
+    const topInput = root.querySelector('input[name="top"][value="' + choice.top + '"]');
+    if (topInput && !topInput.disabled) topInput.checked = true;
+    const stainInput = root.querySelector('input[name="top-stain"][value="' + choice.topStain + '"]');
+    if (stainInput) stainInput.checked = true;
+    const baseInput = root.querySelector('input[name="base"][value="' + choice.base + '"]');
+    if (baseInput) baseInput.checked = true;
+    twoToneTouched = false;
+  }
+
+  function syncTwoTone() {
+    const panel = root.querySelector('[data-viz-two-tone]');
+    const on = isTwoToneFinish(currentFinish());
+    if (panel) panel.hidden = !on;
+    if (!on) return;
+    const tops = offeredTopSpecies();
+    root.querySelectorAll('[data-top-id]').forEach(function (label) {
+      const id = label.getAttribute('data-top-id');
+      const allowed = tops.indexOf(id) !== -1;
+      label.hidden = !allowed;
+      const input = label.querySelector('input');
+      if (input) input.disabled = limitActive() || !allowed;
+    });
+    let top = currentTop();
+    if (tops.indexOf(top) === -1) {
+      applyTwoToneDefaults();
+      top = currentTop();
+    }
+    const offeredStains = stainsForSpecies(top);
+    root.querySelectorAll('[data-top-stain-id]').forEach(function (label) {
+      const id = label.getAttribute('data-top-stain-id');
+      const allowed = offeredStains.indexOf(id) !== -1;
+      label.hidden = !allowed;
+      const input = label.querySelector('input');
+      if (input) input.disabled = limitActive() || !allowed;
+    });
+    const topStainChecked = root.querySelector('input[name="top-stain"]:checked');
+    if (!topStainChecked || topStainChecked.disabled) {
+      const natural = root.querySelector('input[name="top-stain"][value="natural"]');
+      if (natural && !natural.disabled) natural.checked = true;
+    }
+    root.querySelectorAll('[data-base-id]').forEach(function (label) {
+      const input = label.querySelector('input');
+      if (input) input.disabled = limitActive();
+    });
+    const naturalChip = root.querySelector('[data-viz-top-stain-chip="natural"]');
+    if (naturalChip && top) {
+      naturalChip.src = asset('swatches/' + top + '.webp');
+      naturalChip.alt = (FINISH_LABEL[top] || top) + ' Natural stain chip';
+    }
+    const line = root.querySelector('[data-viz-two-tone-line]');
+    if (line) line.textContent = twoToneLine(currentTop(), currentTopStain(), currentBase());
+    const chip = root.querySelector('[data-viz-two-tone-chip]');
+    if (chip) {
+      chip.style.setProperty('--viz-top', choiceHex(currentTop(), currentTopStain()));
+      chip.style.setProperty('--viz-base', baseHex(currentBase()));
+    }
+  }
+
+  function twoToneFields() {
+    if (!isTwoToneFinish(currentFinish())) return {};
+    return {
+      top: currentTop(),
+      topStain: currentTopStain() || NATURAL_STAIN_ID,
+      base: currentBase() || 'black',
+    };
   }
 
   function syncStains(speciesId) {
     const field = root.querySelector('[data-viz-stain]');
     const offered = stainsForSpecies(speciesId);
-    const show = speciesId && speciesId !== 'as-shown' && offered.length > 1;
+    const twoTone = isTwoToneFinish(speciesId);
+    const show = speciesId && speciesId !== 'as-shown' && !twoTone && offered.length > 1;
     if (field) field.hidden = !show;
+    if (twoTone) {
+      if (!twoToneTouched) applyTwoToneDefaults();
+      syncTwoTone();
+    } else {
+      const panel = root.querySelector('[data-viz-two-tone]');
+      if (panel) panel.hidden = true;
+    }
     const natural = root.querySelector('input[name="stain"][value="natural"]');
     root.querySelectorAll('[data-stain-id]').forEach(function (label) {
       const id = label.getAttribute('data-stain-id');
@@ -281,6 +399,9 @@ export function bootVisualizer() {
 
   function choiceKey() {
     const finish = currentFinish();
+    if (isTwoToneFinish(finish)) {
+      return finish + '|' + currentTop() + '|' + (currentTopStain() || NATURAL_STAIN_ID) + '|' + (currentBase() || 'black');
+    }
     return finish + '|' + (finish === 'as-shown' ? '' : (currentStain() || NATURAL_STAIN_ID));
   }
 
@@ -482,11 +603,19 @@ export function bootVisualizer() {
     if (summaryWood) {
       const finishId = currentFinish();
       if (finishId === 'as-shown') summaryWood.textContent = 'As shown';
+      else if (isTwoToneFinish(finishId)) summaryWood.textContent = 'Two-tone';
       else {
         const stain = stainById(currentStain());
         const wood = FINISH_LABEL[finishId] || 'As shown';
         summaryWood.textContent = stain && stain.id !== NATURAL_STAIN_ID ? wood + ', ' + stain.label : wood;
       }
+    }
+    const twoTone = isTwoToneFinish(currentFinish());
+    if (summaryTopRow) summaryTopRow.hidden = !twoTone;
+    if (summaryBaseRow) summaryBaseRow.hidden = !twoTone;
+    if (twoTone) {
+      if (summaryTop) summaryTop.textContent = finishChoiceLabel(currentTop(), currentTopStain());
+      if (summaryBase) summaryBase.textContent = baseChoiceLabel(currentBase());
     }
   }
 
@@ -524,6 +653,7 @@ export function bootVisualizer() {
     root.querySelectorAll('[data-viz-card-continue]').forEach(function (btn) {
       btn.hidden = btn.getAttribute('data-handle') !== handle;
     });
+    twoToneTouched = false;
     syncFinishes(row.finishes || ['as-shown']);
     updateDock();
   }
@@ -661,6 +791,7 @@ export function bootVisualizer() {
       }
     });
     if (!limited) syncStains(currentFinish());
+    else syncTwoTone();
     root.querySelectorAll('[data-retry-finish]').forEach(function (btn) {
       btn.disabled = !!limited;
       if (limited) btn.setAttribute('aria-disabled', 'true');
@@ -1338,6 +1469,9 @@ export function bootVisualizer() {
     const finish = applyFinish(String(finishId || '').split('|')[0]);
     pendingPick = finish;
     pendingStain = currentStain() || NATURAL_STAIN_ID;
+    pendingTop = currentTop();
+    pendingTopStain = currentTopStain() || NATURAL_STAIN_ID;
+    pendingBase = currentBase() || 'black';
     const widgetPresent = !!generateWidget();
     const tokenReady = !widgetPresent || !!currentRenderToken();
     const plan = planRender(renderGate, choiceKey(), { tokenReady: tokenReady, widgetPresent: widgetPresent });
@@ -1382,6 +1516,13 @@ export function bootVisualizer() {
   function pickWood(finishId) {
     if (limitActive()) return;
     applyFinish(finishId);
+    if (isTwoToneFinish(finishId)) {
+      applyTwoToneDefaults();
+      syncTwoTone();
+      updateSummary();
+      scheduleChoiceRender();
+      return;
+    }
     if (finishId !== 'as-shown') {
       const natural = root.querySelector('input[name="stain"][value="natural"]');
       if (natural) natural.checked = true;
@@ -1463,6 +1604,7 @@ export function bootVisualizer() {
           handle: selected.handle,
           finish: currentFinish(),
           stain: currentStain() || NATURAL_STAIN_ID,
+          ...twoToneFields(),
           note: noteEl ? noteEl.value : '',
           image: photo.dataUrl,
           imageType: photo.type,
@@ -1504,6 +1646,16 @@ export function bootVisualizer() {
           const restored = root.querySelector('input[name="stain"][value="' + (lastRenderedStain || NATURAL_STAIN_ID) + '"]');
           if (restored && !restored.disabled) restored.checked = true;
           syncStains(currentFinish());
+          if (isTwoToneFinish(lastRenderedFinish)) {
+            const topRestored = root.querySelector('input[name="top"][value="' + lastRenderedTop + '"]');
+            if (topRestored && !topRestored.disabled) topRestored.checked = true;
+            const topStainRestored = root.querySelector('input[name="top-stain"][value="' + (lastRenderedTopStain || NATURAL_STAIN_ID) + '"]');
+            if (topStainRestored && !topStainRestored.disabled) topStainRestored.checked = true;
+            const baseRestored = root.querySelector('input[name="base"][value="' + (lastRenderedBase || 'black') + '"]');
+            if (baseRestored && !baseRestored.disabled) baseRestored.checked = true;
+            twoToneTouched = true;
+            syncTwoTone();
+          }
           updateSummary();
         }
         remountTurnstile(generateWidget());
@@ -1545,8 +1697,14 @@ export function bootVisualizer() {
       setCompare(50);
       lastRenderedFinish = currentFinish();
       lastRenderedStain = currentStain() || NATURAL_STAIN_ID;
+      lastRenderedTop = currentTop();
+      lastRenderedTopStain = currentTopStain() || NATURAL_STAIN_ID;
+      lastRenderedBase = currentBase() || 'black';
       pendingPick = lastRenderedFinish;
       pendingStain = lastRenderedStain;
+      pendingTop = lastRenderedTop;
+      pendingTopStain = lastRenderedTopStain;
+      pendingBase = lastRenderedBase;
       flow = markRenderReady(flow);
       renderRetryWoods(offeredFinishes());
       placeLeadCard();
@@ -1768,8 +1926,15 @@ export function bootVisualizer() {
       photoCheckSeq += 1;
       lastRenderedFinish = '';
       lastRenderedStain = '';
+      lastRenderedTop = '';
+      lastRenderedTopStain = '';
+      lastRenderedBase = '';
       pendingPick = '';
       pendingStain = '';
+      pendingTop = '';
+      pendingTopStain = '';
+      pendingBase = '';
+      twoToneTouched = false;
       previewClean = '';
       if (!limitActive()) setPreviewUi({ phase: 'idle', message: '', needsLead: false, retry: false });
       flow = createFlowState({ handles: handles, product: flow.table });
@@ -1850,6 +2015,7 @@ export function bootVisualizer() {
       flow = selectFinish(flow, input.value, offeredFinishes());
       const natural = root.querySelector('input[name="stain"][value="natural"]');
       if (natural) natural.checked = true;
+      if (isTwoToneFinish(input.value)) applyTwoToneDefaults();
       syncStains(currentFinish());
       updateSummary();
     });
@@ -1881,6 +2047,40 @@ export function bootVisualizer() {
       pickWood(id);
     });
   });
+  function pickTwoTonePart() {
+    if (!isTwoToneFinish(currentFinish()) || limitActive()) return;
+    twoToneTouched = true;
+    syncTwoTone();
+    updateSummary();
+    if (flow.step === 'wood' || flow.hasPreview) scheduleChoiceRender();
+  }
+  root.querySelectorAll('.viz-swatch[data-top-id]').forEach(function (label) {
+    label.addEventListener('click', function () {
+      const id = label.getAttribute('data-top-id');
+      const input = label.querySelector('input');
+      if (!id || (input && input.disabled) || !isTwoToneFinish(currentFinish()) || limitActive()) return;
+      if (input) input.checked = true;
+      pickTwoTonePart();
+    });
+  });
+  root.querySelectorAll('.viz-swatch[data-top-stain-id]').forEach(function (label) {
+    label.addEventListener('click', function () {
+      const id = label.getAttribute('data-top-stain-id');
+      const input = label.querySelector('input');
+      if (!id || (input && input.disabled) || !isTwoToneFinish(currentFinish()) || limitActive()) return;
+      if (input) input.checked = true;
+      pickTwoTonePart();
+    });
+  });
+  root.querySelectorAll('.viz-swatch[data-base-id]').forEach(function (label) {
+    label.addEventListener('click', function () {
+      const id = label.getAttribute('data-base-id');
+      const input = label.querySelector('input');
+      if (!id || (input && input.disabled) || !isTwoToneFinish(currentFinish()) || limitActive()) return;
+      if (input) input.checked = true;
+      pickTwoTonePart();
+    });
+  });
   if (changeWoodBtn) {
     changeWoodBtn.addEventListener('click', function () {
       pendingGenerate = null;
@@ -1897,6 +2097,7 @@ export function bootVisualizer() {
       flow = selectFinish(flow, id, offeredFinishes());
       const naturalRetry = root.querySelector('input[name="stain"][value="natural"]');
       if (naturalRetry) naturalRetry.checked = true;
+      if (isTwoToneFinish(id)) applyTwoToneDefaults();
       syncStains(currentFinish());
       renderRetryWoods(offeredFinishes());
       updateSummary();
@@ -2020,6 +2221,11 @@ export function bootVisualizer() {
           stain: pendingStain || currentStain() || NATURAL_STAIN_ID,
           note: noteEl ? noteEl.value : '',
         };
+        if (isTwoToneFinish(body.finish)) {
+          body.top = pendingTop || currentTop();
+          body.topStain = pendingTopStain || currentTopStain() || NATURAL_STAIN_ID;
+          body.base = pendingBase || currentBase() || 'black';
+        }
         if (photo.dataUrl) body.roomImage = photo.dataUrl;
         if (previewClean) {
           const previewBlob = await (await fetch(previewClean)).blob();
@@ -2051,7 +2257,12 @@ export function bootVisualizer() {
         const stain = pendingStain || currentStain() || NATURAL_STAIN_ID;
         const stainInput = root.querySelector('input[name="stain"][value="' + stain + '"]');
         if (stainInput && !stainInput.disabled) stainInput.checked = true;
-        if (!hadPreview || (finish && (finish !== lastRenderedFinish || stain !== (lastRenderedStain || NATURAL_STAIN_ID)))) requestPreview(finish);
+        const twoToneChanged = isTwoToneFinish(finish) && (
+          (pendingTop || currentTop()) !== lastRenderedTop
+          || (pendingTopStain || currentTopStain() || NATURAL_STAIN_ID) !== (lastRenderedTopStain || NATURAL_STAIN_ID)
+          || (pendingBase || currentBase() || 'black') !== (lastRenderedBase || 'black')
+        );
+        if (!hadPreview || (finish && (finish !== lastRenderedFinish || stain !== (lastRenderedStain || NATURAL_STAIN_ID) || twoToneChanged))) requestPreview(finish);
       } catch (err) {
         if (leadStatus) {
           leadStatus.hidden = false;

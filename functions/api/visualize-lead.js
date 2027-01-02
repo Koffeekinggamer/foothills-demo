@@ -1,6 +1,8 @@
 import { deliverLead, subscribeOmnisend } from '../_lib/deliver.js';
 import { diningTable } from '../_lib/dining-tables.js';
-import { finishAllowed } from '../_lib/table-woods.js';
+import { finishAllowed, offeredFinishIdsForHandle } from '../_lib/table-woods.js';
+import { isTwoToneFinish, resolveTwoToneChoice, twoToneLeadLines } from '../../src/data/visualizer-two-tone.mjs';
+import catalog from '../../src/data/catalog.json' with { type: 'json' };
 import { canonicalProductUrl } from '../_lib/validate.js';
 import { createUnlock, hasPreviewRecord, inspectUnlock, kvStore, networkUnlockKey } from '../_lib/visualize-gate.js';
 import { visitorNetwork } from '../_lib/visualize-ip.js';
@@ -24,6 +26,10 @@ const STORE_FAIL = 'The form is not connected yet. Please call (864) 457-2400.';
 const VERIFY_ERROR = 'We could not verify that submission. Please try again, or call the store at (864) 457-2400.';
 const PREVIEW_FIRST = 'Generate a room preview before sending this form.';
 
+function shownWoodForHandle(handle) {
+  return catalog.products?.[String(handle || '')]?.wood || '';
+}
+
 function previewSkipsEmail(env) {
   const mode = String(env?.PUBLIC_SITE_MODE || '').trim().toLowerCase();
   if (mode === 'preview') return true;
@@ -43,14 +49,16 @@ function normalizeEmail(email) {
   return String(email || '').trim().toLowerCase();
 }
 
-async function sendShopperCopy(env, { email, name, title, pageUrl, finish, previewB64 }) {
+async function sendShopperCopy(env, { email, name, title, pageUrl, finish, previewB64, top, base }) {
   const from = String(env.LEAD_FROM_EMAIL || '').trim();
   const key = String(env.RESEND_API_KEY || '').trim();
   if (!key || !from) return false;
   const text = [
     `Hello ${name},`,
     '',
-    `Here is your Foothills room preview of the ${title}, finished in ${finish}.`,
+    top && base
+      ? `Here is your Foothills room preview of the ${title}, finished in two-tone. Top: ${top}. Base: ${base}.`
+      : `Here is your Foothills room preview of the ${title}, finished in ${finish}.`,
     pageUrl ? `Piece: ${pageUrl}` : '',
     '',
     'This preview is a guide. Wood, size, and finish are confirmed with a specialist.',
@@ -119,6 +127,14 @@ export async function handleVisualizeLead(context) {
   if (!finish) return json({ ok: false, error: 'Choose a wood species and stain tone.' }, 400);
   if (!finishAllowed(handle, finishId)) return json({ ok: false, error: 'Choose a wood species offered for that table.' }, 400);
 
+  let twoToneChoice = null;
+  if (isTwoToneFinish(finishId)) {
+    const resolved = resolveTwoToneChoice(body, offeredFinishIdsForHandle(handle), shownWoodForHandle(handle));
+    if (resolved.error) return json({ ok: false, error: resolved.error }, 400);
+    twoToneChoice = resolved;
+  }
+  const twoToneLines = twoToneChoice ? twoToneLeadLines(twoToneChoice) : null;
+
   const noted = parseNote(body.note);
   if (noted.error) return json({ ok: false, error: noted.error }, 400);
 
@@ -169,7 +185,8 @@ export async function handleVisualizeLead(context) {
     `Piece: ${table.title}`,
     `Page: ${pageUrl}`,
     `Handle: ${handle}`,
-    `Finish: ${finish}`,
+    `Finish: ${twoToneLines ? twoToneLines.wood : finish}`,
+    ...(twoToneLines ? [`Top: ${twoToneLines.top}`, `Base: ${twoToneLines.base}`] : []),
     noted.note ? `Note: ${noted.note}` : 'Note: (none)',
     '',
     'Form: room visualizer',
@@ -183,7 +200,9 @@ export async function handleVisualizeLead(context) {
   ].join('\n');
   const html = [
     `<p><strong>${escapeHtml(table.title)}</strong><br><a href="${escapeHtml(pageUrl)}">${escapeHtml(pageUrl)}</a></p>`,
-    `<p>Finish: ${escapeHtml(finish)}<br>Note: ${escapeHtml(noted.note || '(none)')}</p>`,
+    twoToneLines
+      ? `<p>Finish: ${escapeHtml(twoToneLines.wood)}<br>Top: ${escapeHtml(twoToneLines.top)}<br>Base: ${escapeHtml(twoToneLines.base)}<br>Note: ${escapeHtml(noted.note || '(none)')}</p>`
+      : `<p>Finish: ${escapeHtml(finish)}<br>Note: ${escapeHtml(noted.note || '(none)')}</p>`,
     `<p>Form: room visualizer<br>Name: ${escapeHtml(lead.name)}<br>Email: ${escapeHtml(lead.email)}<br>Phone: ${escapeHtml(lead.phone || '(not given)')}</p>`,
     `<p>Photos attached: ${attached.length ? attached.join(' and ') : 'none'}</p>`,
     '<p>Sent from the See It in My Space visualizer.</p>',
@@ -220,8 +239,10 @@ export async function handleVisualizeLead(context) {
         name: lead.name,
         title: table.title,
         pageUrl,
-        finish,
+        finish: twoToneLines ? twoToneLines.wood : finish,
         previewB64,
+        top: twoToneLines ? twoToneLines.top : '',
+        base: twoToneLines ? twoToneLines.base : '',
       });
     }
   }

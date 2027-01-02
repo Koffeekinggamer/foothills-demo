@@ -1,6 +1,8 @@
 import { diningTable } from '../_lib/dining-tables.js';
-import { finishAllowed } from '../_lib/table-woods.js';
+import { finishAllowed, offeredFinishIdsForHandle } from '../_lib/table-woods.js';
 import { NATURAL_STAIN_ID, stainAllowed, stainById, stainChipPath, stainPromptFor, stainRenderLabel } from '../../src/data/table-stains.mjs';
+import { isTwoToneFinish, resolveTwoToneChoice, twoToneRenderOptions } from '../../src/data/visualizer-two-tone.mjs';
+import catalog from '../../src/data/catalog.json' with { type: 'json' };
 import { chargeUnlockUse, inspectUnlock, recordPreview } from '../_lib/visualize-gate.js';
 import { resolveRoomPhoto, ROOM_PHOTO_ERROR } from '../_lib/visualize-room-check.js';
 import { editRoomImage, isKeepShownFinish, toDataUrl } from '../_lib/visualize-provider.js';
@@ -41,6 +43,10 @@ const STAIN_ERROR = 'Choose a stain offered for that wood.';
 const IMAGE_FETCH_ERROR = 'We could not load that table photo. Please try another table, or call (864) 457-2400.';
 const PREVIEW_MODELS = ['gpt-image-2.6-sunburst', 'gpt-image-1.5'];
 const PREVIEW_QUALITIES = ['high', 'medium', 'auto'];
+
+function shownWoodForHandle(handle) {
+  return catalog.products?.[String(handle || '')]?.wood || '';
+}
 
 function isProduction(env) {
   return String(env?.PUBLIC_SITE_MODE || '').trim().toLowerCase() === 'production';
@@ -132,9 +138,17 @@ export async function handleVisualize(context) {
   if (!finishAllowed(handle, finishId)) return json({ ok: false, error: OFFERED_ERROR }, 400);
 
   const keepShown = isKeepShownFinish(finish);
-  const stainId = keepShown ? '' : String(body.stain || NATURAL_STAIN_ID);
+  const twoToneOn = isTwoToneFinish(finishId);
+  let twoToneChoice = null;
+  if (twoToneOn) {
+    const resolved = resolveTwoToneChoice(body, offeredFinishIdsForHandle(handle), shownWoodForHandle(handle));
+    if (resolved.error) return json({ ok: false, error: resolved.error }, 400);
+    twoToneChoice = resolved;
+  }
+  const stainId = keepShown ? '' : String(twoToneChoice ? twoToneChoice.topStain : (body.stain || NATURAL_STAIN_ID));
+  const stainSpecies = twoToneChoice ? twoToneChoice.top : finishId;
   const stain = stainId ? stainById(stainId) : null;
-  if (!keepShown && (!stain || !stainAllowed(finishId, stainId))) {
+  if (!keepShown && (!stain || !stainAllowed(stainSpecies, stainId))) {
     return json({ ok: false, error: STAIN_ERROR }, 400);
   }
 
@@ -178,9 +192,9 @@ export async function handleVisualize(context) {
     let swatchDataUrl = '';
     let stainHasChip = true;
     if (!keepShown) {
-      const stainChip = stain && stain.id !== NATURAL_STAIN_ID ? stainChipPath(finishId, stain.id) : '';
+      const stainChip = stain && stain.id !== NATURAL_STAIN_ID ? stainChipPath(stainSpecies, stain.id) : '';
       stainHasChip = !stain || stain.id === NATURAL_STAIN_ID || Boolean(stainChip);
-      const chipPath = stainChip || FINISH_SWATCH[finishId] || stainChipPath(finishId, NATURAL_STAIN_ID);
+      const chipPath = stainChip || FINISH_SWATCH[stainSpecies] || stainChipPath(stainSpecies, NATURAL_STAIN_ID);
       const prefix = chipPath.startsWith('stains/') ? '/stains/' : '/swatches/';
       const swatchImage = chipPath ? await fetchSiteImage(request, env, chipPath, prefix) : { error: IMAGE_FETCH_ERROR };
       if (swatchImage.error) {
@@ -197,10 +211,11 @@ export async function handleVisualize(context) {
       tableDataUrl: toDataUrl(tableImage.type, tableImage.bytes),
       swatchDataUrl,
       finishLabel: finish,
-      stainLabel: stain ? stainRenderLabel(finish, stain.id) : '',
-      stainPrompt: stain && stain.id !== NATURAL_STAIN_ID ? stainPromptFor(finishId, stain.id) : '',
+      stainLabel: stain ? stainRenderLabel(twoToneChoice ? (twoToneRenderOptions(twoToneChoice).topFinishLabel || finish) : finish, stain.id) : '',
+      stainPrompt: stain && stain.id !== NATURAL_STAIN_ID ? stainPromptFor(stainSpecies, stain.id) : '',
       stainType: stain ? stain.type : '',
       stainHasChip,
+      twoTone: twoToneChoice ? twoToneRenderOptions(twoToneChoice) : null,
       note: '',
       tableTitle: table.title,
       tableHandle: handle,
@@ -231,6 +246,9 @@ export async function handleVisualize(context) {
       title: table.title,
       finish,
       stain: stain ? stain.id : '',
+      top: twoToneChoice ? twoToneChoice.top : '',
+      topStain: twoToneChoice ? twoToneChoice.topStain : '',
+      base: twoToneChoice ? twoToneChoice.base : '',
       mime: rendered.mime,
       image: rendered.b64,
       remaining: charged.remaining,

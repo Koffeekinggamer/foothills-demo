@@ -68,7 +68,7 @@ async function postVisualize(fields, env, {
         headers: { 'content-type': 'application/json' },
       });
     }
-    if (href.endsWith('/catalog/arts-crafts-pub-table.webp') || href.includes('/swatches/') || href.includes('/stains/')) {
+    if (href.includes('/catalog/') || href.includes('/swatches/') || href.includes('/stains/')) {
       const accept = String(init?.headers?.Accept || init?.headers?.accept || '');
       assert.match(accept, /image\/webp/);
       assert.match(accept, /image\/jpeg/);

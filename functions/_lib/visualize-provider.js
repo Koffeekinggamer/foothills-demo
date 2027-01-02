@@ -107,20 +107,33 @@ export function finishPrompt(finishLabel, note, options = {}) {
   const stainLabel = String(options.stainLabel || '').trim();
   const stainType = String(options.stainType || '').trim();
   const stainHasChip = options.stainHasChip !== false;
+  const twoTone = options.twoTone && typeof options.twoTone === 'object' ? options.twoTone : null;
   if (!isKeepShownFinish(finish)) {
-    const detail = FINISH_DETAILS[finish] || {
-      color: `${finish} color`,
-      grain: `${finish} grain`,
-      character: `${finish} character`,
+    const detailFinish = twoTone && twoTone.topFinishLabel ? twoTone.topFinishLabel : finish;
+    const detail = FINISH_DETAILS[detailFinish] || {
+      color: `${detailFinish} color`,
+      grain: `${detailFinish} grain`,
+      character: `${detailFinish} character`,
     };
     const matchSwatch = stainPrompt
-      ? `Keep the ${finish} species grain and character.`
+      ? `Keep the ${detailFinish} species grain and character.`
       : `Match ${swatchPhoto}, the finish reference swatch, for color, grain, and character.`;
-    lines.push(`FINISH PRIORITY: Change the table wood and stain to ${finish}. Color: ${detail.color}. Grain: ${detail.grain}. Character: ${detail.character}. ${matchSwatch} The chosen ${finish} finish REPLACES the catalog photo's stain entirely. The catalog photo's color is not a reference for color when a new finish is picked. Recolor and regrain the wood. Do not keep the catalog photo wood color, grain, or stain when they differ from ${finish}. Keep the exact table geometry, silhouette, base type, leg and pedestal count, and proportions from the table reference image. Change only the wood color and finish. Do not add, remove, or reshape legs, pedestals, aprons, or tops.`);
-    if (finish !== 'Painted / Two-Tone') {
+    lines.push(`FINISH PRIORITY: Change the table wood and stain to ${detailFinish}. Color: ${detail.color}. Grain: ${detail.grain}. Character: ${detail.character}. ${matchSwatch} The chosen ${detailFinish} finish REPLACES the catalog photo's stain entirely. The catalog photo's color is not a reference for color when a new finish is picked. Recolor and regrain the wood. Do not keep the catalog photo wood color, grain, or stain when they differ from ${detailFinish}. Keep the exact table geometry, silhouette, base type, leg and pedestal count, and proportions from the table reference image. Change only the wood color and finish. Do not add, remove, or reshape legs, pedestals, aprons, or tops.`);
+    if (twoTone) {
+      const topName = String(twoTone.topLabel || twoTone.topFinishLabel || 'the chosen top finish').trim();
+      const baseName = String(twoTone.baseLabel || 'the chosen base finish').trim();
+      const topStainBit = twoTone.topStainPrompt ? ` ${twoTone.topStainPrompt}` : '';
+      const baseBit = twoTone.basePrompt ? ` ${twoTone.basePrompt}` : '';
+      lines.push(`TWO-TONE: Color the tabletop surface and edges with the chosen top finish, ${topName}.${topStainBit} Color the base with the chosen base finish, ${baseName}, including the legs, aprons, pedestal, trestle, and stretchers.${baseBit} Keep the exact table geometry, base type, and leg and pedestal count. Leave chairs, other furniture, and the room untouched.`);
+    } else if (finish !== 'Painted / Two-Tone') {
       lines.push(`WHOLE PIECE: Apply the chosen ${finish} species and stain to every wood surface of the product, including the top, base, legs, aprons, trestle, pedestal, and stretchers. Remove the original two-tone or painted contrast from the catalog photo so the entire piece is one species and finish. Keep the exact table geometry, base type, and leg and pedestal count. Leave chairs, other furniture, and the room untouched.`);
     }
-    if (stainPrompt) {
+    if (twoTone) {
+      if (twoTone.topStainPrompt) {
+        const chipKind = twoTone.topStainType === 'paint' ? 'paint chip' : 'stain chip';
+        lines.push(`STAIN PRIORITY: Apply ${twoTone.topStainLabel || 'the chosen top stain'} to the tabletop surface and edges only. ${twoTone.topStainPrompt} Match ${swatchPhoto}, the ${chipKind}, for tone, undertone, and depth. Keep the ${twoTone.topFinishLabel || 'top'} species grain unless the top finish is opaque paint.`);
+      }
+    } else if (stainPrompt) {
       if (!stainHasChip) {
         lines.push(`STAIN PRIORITY: Apply ${stainLabel || 'the chosen stain'} to the ${finish} table. ${stainPrompt} ${swatchPhoto} is the ${finish} species swatch, not a stain chip. Do not invent a color from the stain name. Keep the ${finish} species grain.`);
       } else {
@@ -142,7 +155,11 @@ export function finishPrompt(finishLabel, note, options = {}) {
       ? 'Keep the wood species, grain, and stain finish shown on the table in <IMAGE_1>.'
       : 'Keep the wood species, grain, and stain finish shown on the table in the second image.');
   } else {
-    lines.push(`Apply the ${finish} finish described above to every wood surface of the table, including the top, base, legs, aprons, trestle, pedestal, and stretchers. The wood species applies ONLY to the table.`);
+    if (twoTone) {
+      lines.push(`Apply the two-tone finish described above. Color the tabletop surface and edges with ${twoTone.topLabel || twoTone.topFinishLabel || 'the chosen top finish'}. Color the base, including the legs, aprons, pedestal, trestle, and stretchers, with ${twoTone.baseLabel || 'the chosen base finish'}. The wood species applies ONLY to the table.`);
+    } else {
+      lines.push(`Apply the ${finish} finish described above to every wood surface of the table, including the top, base, legs, aprons, trestle, pedestal, and stretchers. The wood species applies ONLY to the table.`);
+    }
   }
   lines.push('Match the room lighting, shadows, and floor perspective.');
   lines.push(chairInstruction());
@@ -351,6 +368,7 @@ export async function editRoomImage(env, input) {
       stainPrompt: input.stainPrompt,
       stainType: input.stainType,
       stainHasChip: input.stainHasChip,
+      twoTone: input.twoTone,
     });
     const form = buildOpenAIForm({
       model,
@@ -384,6 +402,7 @@ export async function editRoomImage(env, input) {
     stainPrompt: input.stainPrompt,
     stainType: input.stainType,
     stainHasChip: input.stainHasChip,
+    twoTone: input.twoTone,
   });
   const payload = buildEditPayload({
     model,
