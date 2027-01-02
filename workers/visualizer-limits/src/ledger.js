@@ -203,6 +203,9 @@ function rollWindows(state, now) {
   } else if (state.dayKey !== dayKey) {
     state.dayKey = dayKey;
     state.alerts.daily = '';
+    for (const key of Object.keys(state.teamDaily || {})) {
+      if (!key.endsWith(`:${dayKey}`)) delete state.teamDaily[key];
+    }
   }
   state.hourKey = hourKey;
   for (const client of Object.values(state.clients)) {
@@ -244,6 +247,11 @@ function expireCache(state, now) {
   for (const [id, row] of Object.entries(state.reservations)) {
     if (!row || row.status === 'reserved') continue;
     if (now - (row.createdAt || 0) > 2 * 24 * 60 * 60 * 1000) delete state.reservations[id];
+  }
+  if (state.dayKey && state.teamDaily) {
+    for (const key of Object.keys(state.teamDaily)) {
+      if (!key.endsWith(`:${state.dayKey}`)) delete state.teamDaily[key];
+    }
   }
 }
 
@@ -449,6 +457,21 @@ export function reserve(state, input, now = Date.now()) {
 
   if (clientId === 'team-app' && (kind === 'render' || kind === 'classify')) {
     if (!networkKey) return deny('missing_network', 'Room previews are temporarily unavailable. Please try again later, or call (864) 457-2400.', { status: 503 });
+    if (kind === 'render') {
+      if (client.rendersDay >= caps.rendersPerDay) {
+        return deny('daily_cap', "Today's team preview limit is reached. Please try again tomorrow.", {
+          retryAfter: retryAfterSeconds(state, now, 'day'),
+        });
+      }
+      if (client.concurrent >= caps.concurrentRenders) {
+        return deny('concurrent_cap', 'Team previews are busy right now. Please wait a few seconds and try again.', {
+          retryAfter: 5,
+        });
+      }
+      client.rendersDay += 1;
+      client.concurrent += 1;
+      if (visitor) visitor.inFlight += 1;
+    }
   } else if (kind === 'render') {
     if (!networkKey) return deny('missing_network', 'Room previews are temporarily unavailable. Please try again later, or call (864) 457-2400.', { status: 503 });
     if (client.rendersDay >= caps.rendersPerDay) {

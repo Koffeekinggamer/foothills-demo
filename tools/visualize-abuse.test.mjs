@@ -469,7 +469,7 @@ test('a #64 payload with no clientId, kind, or source reserves as team-app rende
   assert.equal(row.clientId, 'team-app');
   assert.equal(row.kind, 'render');
   assert.equal(limits.state.clients['public-site'], undefined);
-  assert.equal(limits.state.clients['team-app'].rendersDay, 0);
+  assert.equal(limits.state.clients['team-app'].rendersDay, 1);
 });
 
 test('team daily limit allows 60 renders and denies the 61st', async () => {
@@ -492,6 +492,13 @@ test('team daily limit allows 60 renders and denies the 61st', async () => {
     lastHold = await reserved.json();
     assert.equal(lastHold.ok, true, `team reserve ${i}`);
     assert.equal(lastHold.dailyCount, i);
+    if (i < 60) {
+      await stub.fetch('https://visualizer-limits/commit', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ reservationId: lastHold.reservationId }),
+      });
+    }
   }
 
   const blocked = await stub.fetch('https://visualizer-limits/reserve', {

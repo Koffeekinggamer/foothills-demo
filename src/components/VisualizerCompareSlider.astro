@@ -1,0 +1,55 @@
+---
+import '../styles/visualizer-compare.css';
+
+interface Props {
+  inputId?: string;
+  label?: string;
+  beforeAlt?: string;
+  width?: number;
+  height?: number;
+  prefix?: 'viz' | 'team';
+  hidden?: boolean;
+}
+
+const {
+  inputId = 'viz-compare',
+  label = 'Compare your room and the preview',
+  beforeAlt = 'Your dining room before the table preview',
+  width = 1280,
+  height = 960,
+  prefix = 'viz',
+  hidden = false,
+} = Astro.props;
+
+const wrapAttrs = prefix === 'team' ? { 'data-team-compare-wrap': '' } : {};
+const sliderAttrs = prefix === 'team' ? { 'data-team-slider': '' } : { 'data-viz-slider': '' };
+const beforeAttrs = prefix === 'team' ? { 'data-team-before': '' } : { 'data-viz-before': '' };
+const afterAttrs = prefix === 'team' ? { 'data-team-after': '' } : { 'data-viz-after': '' };
+const rangeAttrs = prefix === 'team' ? { 'data-team-compare': '' } : { 'data-viz-compare': '' };
+const toggleAttrs = prefix === 'team' ? { 'data-team-toggle': '' } : { 'data-viz-toggle': '' };
+---
+<div class="viz-compare" {...wrapAttrs} hidden={hidden}>
+  <div class="viz-slider" {...sliderAttrs}>
+    <img {...beforeAttrs} alt={beforeAlt} width={width} height={height} decoding="async" />
+    <div class="viz-slider__after" {...afterAttrs}>
+      <slot name="after" />
+    </div>
+    <span class="viz-slider__handle" aria-hidden="true"></span>
+    <slot name="overlay" />
+    <label class="sr-only" for={inputId}>{label}</label>
+    <input
+      id={inputId}
+      class="viz-slider__range"
+      {...rangeAttrs}
+      type="range"
+      min="0"
+      max="100"
+      value="50"
+      aria-valuetext="50% before, 50% preview"
+    />
+  </div>
+  <div class="viz-compare__bar">
+    <p class="viz-compare__hint">Drag to compare</p>
+    <button class="viz-compare__btn" type="button" {...toggleAttrs} aria-pressed="false">Show original only</button>
+  </div>
+</div>

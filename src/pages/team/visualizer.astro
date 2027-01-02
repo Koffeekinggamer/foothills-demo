@@ -1,0 +1,251 @@
+---
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import Team from '../../layouts/Team.astro';
+import CatalogImg from '../../components/CatalogImg.astro';
+import TeamHeader from '../../components/team/TeamHeader.astro';
+import TeamTabNav from '../../components/team/TeamTabNav.astro';
+import TeamCameraModal from '../../components/team/TeamCameraModal.astro';
+import VisualizerCompareSlider from '../../components/VisualizerCompareSlider.astro';
+import { withBase } from '../../data/url';
+import { COLLECTIONS, PRODUCTS } from '../../data/catalog';
+import { imageFlag } from '../../data/image-flags.mjs';
+import { WOOD_FINISHES, finishesForTable, swatchPath, tableFacets, visualizerAlt, visualizerDisplayName, visualizerTableHandles } from '../../data/visualizer.mjs';
+import { TABLE_STAINS, stainsForSpecies } from '../../data/table-stains.mjs';
+import { TEAM_TABS } from '../../data/team-visualizer-tabs.mjs';
+import { TEAM_PAGE_SIZE } from '../../data/team-visualizer-catalog.mjs';
+
+const collectionHandles = COLLECTIONS['dining-tables'].products;
+const pickerHandles = visualizerTableHandles(collectionHandles);
+const picker = pickerHandles.map((handle) => PRODUCTS[handle]).filter(Boolean);
+const catalog = picker.map((piece) => {
+  const facets = tableFacets(piece);
+  const flag = piece.image?.startsWith('catalog/') ? imageFlag(piece.handle) : { card: false };
+  const stem = String(piece.image || '').replace(/\.webp$/i, '');
+  const card = !!flag.card || existsSync(join(process.cwd(), 'public', `${stem}-320.webp`));
+  const displayName = visualizerDisplayName(piece.title);
+  const finishes = finishesForTable(piece).map((finish) => finish.id);
+  return {
+    handle: piece.handle,
+    title: displayName,
+    rawTitle: piece.title,
+    image: piece.image,
+    width: piece.image_w || 960,
+    height: piece.image_h || 720,
+    alt: visualizerAlt(piece.alt, piece.title),
+    thumb: !!piece.thumb,
+    card,
+    finishes,
+    stains: Object.fromEntries(finishes.filter((id) => id !== 'as-shown').map((id) => [id, stainsForSpecies(id)])),
+    shape: facets.shape,
+    base: facets.base,
+    styles: facets.styles,
+  };
+});
+
+const facetPills = [
+  { id: 'all', label: 'All' },
+  { id: 'rectangular', label: 'Rectangular' },
+  { id: 'round', label: 'Round' },
+  { id: 'trestle', label: 'Trestle' },
+  { id: 'pedestal', label: 'Pedestal' },
+  { id: 'leg', label: 'Leg' },
+];
+---
+<Team title="See It in Your Room - Team | Foothills Amish Furniture" description="Staff room visualizer for Foothills Amish Furniture and MillerBilt.">
+<TeamHeader title="See It in Your Room - Team" />
+<TeamTabNav tabs={TEAM_TABS} />
+
+<main id="main" class="team-shell" data-team-visualizer data-base={withBase('/')} data-visualize={withBase('/api/team/visualize')}>
+  <ol class="team-steps" data-team-steps aria-label="Visualizer steps">
+    <li class="team-step is-active" data-team-step="1"><span class="team-step__num">1</span> Room photo</li>
+    <li class="team-step" data-team-step="2"><span class="team-step__num">2</span> Product</li>
+    <li class="team-step" data-team-step="3"><span class="team-step__num">3</span> Wood &amp; stain</li>
+    <li class="team-step" data-team-step="4"><span class="team-step__num">4</span> Render &amp; compare</li>
+  </ol>
+
+  <section
+    id="team-panel-furniture"
+    class="team-stage"
+    role="tabpanel"
+    aria-labelledby="team-tab-furniture"
+    data-team-tab-panel="furniture"
+  >
+    <div class="team-stage__left">
+      <div class="team-stage__photo" data-team-stage-box aria-busy="false">
+        <div class="team-empty" data-team-empty>
+          <p class="team-empty__title">Start with a room photo</p>
+          <p class="team-empty__hint">Take a photo or upload a JPEG, PNG, WebP, or HEIC image (auto-resized under 4 MB).</p>
+        </div>
+        <img data-team-room alt="Room photo" width="1600" height="1200" hidden />
+        <VisualizerCompareSlider
+          prefix="team"
+          inputId="team-compare"
+          label="Compare the room and the preview"
+          beforeAlt="Room before the furniture preview"
+          width={1600}
+          height={1200}
+          hidden={true}
+        >
+          <img slot="after" data-team-after-img alt="Room with the selected furniture" width="1600" height="1200" decoding="async" />
+        </VisualizerCompareSlider>
+        <div class="team-loading" data-team-loading hidden role="status" aria-live="polite">
+          <div class="team-loading__card">
+            <span class="team-spinner" aria-hidden="true"></span>
+            <p class="team-loading__title" data-team-loading-title>Rendering room preview…</p>
+            <p class="team-loading__sub" data-team-loading-sub>Usually 35 to 40 seconds.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="team-result-actions" data-team-result-actions hidden>
+        <button class="btn team-download-btn" type="button" data-team-download>Download photo</button>
+      </div>
+
+      <div class="team-status-bar" data-team-status-wrap hidden>
+        <p class="team-status" data-team-status role="status" aria-live="polite"></p>
+        <button class="btn btn--secondary team-reload-btn" type="button" data-team-reload hidden>Reload to sign in</button>
+      </div>
+
+      <section class="team-history" aria-labelledby="team-history-h">
+        <div class="team-history__head">
+          <h2 id="team-history-h" class="h4">Session history</h2>
+          <p class="team-history__hint" data-team-history-empty>Completed renders appear here for quick comparison.</p>
+        </div>
+        <ol class="team-history__strip" data-team-history></ol>
+      </section>
+    </div>
+
+    <aside class="team-panel" aria-label="Render controls">
+      <div class="team-card">
+        <div class="team-card__head">
+          <span class="team-card__step">Step 1</span>
+          <h2 class="team-card__title">Room photo</h2>
+        </div>
+        <div class="btn-row">
+          <button class="btn" type="button" data-team-take>Take a photo</button>
+          <button class="btn btn--secondary" type="button" data-team-upload>Upload a photo</button>
+        </div>
+        <input class="sr-only" id="team-photo" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" />
+        <input class="sr-only" id="team-camera-capture" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" capture="environment" tabindex="-1" aria-hidden="true" />
+        <p class="field__error" data-team-photo-error role="alert" hidden></p>
+      </div>
+
+      <div class="team-card">
+        <div class="team-card__head">
+          <span class="team-card__step">Step 2</span>
+          <h2 class="team-card__title">Pick a product</h2>
+          <span class="team-card__meta" data-team-count aria-live="polite">
+            Showing {Math.min(TEAM_PAGE_SIZE, catalog.length)} of {catalog.length}
+          </span>
+        </div>
+
+        <label class="sr-only" for="team-search">Find a table</label>
+        <div class="team-search-wrap">
+          <input
+            class="input"
+            id="team-search"
+            type="search"
+            data-team-search
+            placeholder="Search tables (e.g. round trestle -pub)"
+            autocomplete="off"
+          />
+          <button class="team-clear-btn" type="button" data-team-clear-search aria-label="Clear search" hidden>×</button>
+        </div>
+
+        <div class="team-facets" role="group" aria-label="Filter by table shape or base">
+          {facetPills.map((pill) => (
+            <button
+              class:list={['team-facet', pill.id === 'all' && 'is-active']}
+              type="button"
+              data-team-facet={pill.id}
+              aria-pressed={pill.id === 'all' ? 'true' : 'false'}
+            >{pill.label}</button>
+          ))}
+        </div>
+
+        <ul class="team-picker" role="list" data-team-picker>
+          {catalog.map((piece, idx) => (
+            <li
+              data-team-card
+              data-handle={piece.handle}
+              data-search={`${piece.title} ${piece.rawTitle} ${piece.handle} ${piece.shape || ''} ${piece.base || ''} ${(piece.styles || []).join(' ')}`.toLowerCase()}
+              hidden={idx >= TEAM_PAGE_SIZE}
+            >
+              <button class="team-pick" type="button" data-handle={piece.handle} aria-pressed="false" aria-label={piece.title}>
+                <CatalogImg file={piece.image} alt={piece.alt} width={piece.width} height={piece.height} variant={piece.card ? 'card' : 'thumb'} thumb={piece.thumb} card={piece.card} sizes="140px" />
+                <span>{piece.title}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+
+        <div class="team-no-results" data-team-no-results hidden>
+          <p>No products match that search.</p>
+          <button class="btn btn--secondary" type="button" data-team-reset-filters>Clear search &amp; filters</button>
+        </div>
+
+        <button class="btn btn--secondary team-show-more" type="button" data-team-show-more hidden={catalog.length <= TEAM_PAGE_SIZE}>
+          Show more ({Math.max(0, catalog.length - TEAM_PAGE_SIZE)} remaining)
+        </button>
+      </div>
+
+      <div class="team-card">
+        <div class="team-card__head">
+          <span class="team-card__step">Step 3</span>
+          <h2 class="team-card__title">Wood &amp; stain</h2>
+        </div>
+
+        <fieldset class="team-finish">
+          <legend class="team-label">Wood species</legend>
+          <div class="team-swatches" data-team-woods>
+            {WOOD_FINISHES.map((finish) => {
+              const swatch = swatchPath(finish.id);
+              return (
+                <label class="team-swatch" data-finish-id={finish.id} hidden={finish.id !== 'as-shown'}>
+                  <input type="radio" name="team-finish" value={finish.id} checked={finish.id === 'as-shown'} />
+                  {swatch
+                    ? <img src={withBase(`/${swatch}`)} alt={`${finish.label} wood swatch`} width="48" height="48" />
+                    : <span class="team-swatch__keep" aria-hidden="true"></span>}
+                  <span>{finish.id === 'as-shown' ? 'As shown' : finish.label}</span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+
+        <fieldset class="team-finish" data-team-stain-field hidden>
+          <legend class="team-label">Stain tone</legend>
+          <div class="team-swatches" data-team-stains>
+            {TABLE_STAINS.map((stain) => (
+              <label class="team-swatch" data-stain-id={stain.id} hidden>
+                <input type="radio" name="team-stain" value={stain.id} checked={stain.id === 'natural'} />
+                <img src={withBase(`/${stain.chip}`)} alt={`${stain.label} stain chip`} width="48" height="48" />
+                <span>{stain.label}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </div>
+
+      <div class="team-card team-card--actions">
+        <div class="team-card__head">
+          <span class="team-card__step">Step 4</span>
+          <h2 class="team-card__title">Render &amp; download</h2>
+        </div>
+        <p class="team-action-hint" data-team-action-hint>Add a room photo and pick a product to enable Render.</p>
+        <div class="btn-row">
+          <button class="btn" type="button" data-team-render disabled>Render</button>
+        </div>
+      </div>
+    </aside>
+  </section>
+
+  <TeamCameraModal />
+  <script type="application/json" data-team-catalog set:html={JSON.stringify(catalog).replace(/</g, '\\u003c')} />
+</main>
+<script>
+  import { bootTeamVisualizer } from '../../scripts/team-visualizer-client.js';
+  bootTeamVisualizer();
+</script>
+</Team>

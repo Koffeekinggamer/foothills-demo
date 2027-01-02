@@ -81,7 +81,9 @@ Set these on the Cloudflare Pages project (runtime env, not `PUBLIC_` build vars
 | `XAI_API_BASE` | No | Defaults to `https://api.x.ai`. |
 | `VISUALIZER_PROVIDER` | No | `openai` or `xai`. Defaults to OpenAI when `OPENAI_API_KEY` is set. |
 | `VISUALIZER_KV` | Yes, for the preview gate | KV binding for the See It in My Space render gate. Each IP gets 1 free preview per UTC day. A successful lead unlocks 5 more, 6 total. When unbound, renders fail closed. |
-| `VISUALIZER_TESTER_SECRET` | Preview deploys only | Shared secret for `POST /api/visualize-reset`. The request must send `X-Visualizer-Tester-Secret`. Production and the `main` branch return 404. |
+| `VISUALIZER_TESTER_SECRET` | Preview deploys only | Shared secret for `POST /api/visualize-reset`. The request must send `X-Visualizer-Tester-Secret`. Production and the `main` branch return 404. Team paid renders on preview hosts and non-main Pages branches are allowed for a server-verified staff Access JWT; the tester secret is not required there. Never put the secret in client code. |
+| `CF_ACCESS_TEAM_DOMAIN` | Yes, for team APIs | Cloudflare Access team domain, for example `https://your-team.cloudflareaccess.com`. Missing values fail closed with 401. |
+| `CF_ACCESS_AUD` | Yes, for team APIs | Access application Audience (AUD) tag. Missing values fail closed with 401. |
 
 `PUBLIC_TURNSTILE_SITE_KEY` is a build variable. Set it on production and preview. Create the widget in Managed mode. Each lead form (contact, product inquiry, footer signup, reviews, and the room visualizer) renders that widget only when the sitekey is present at build time. A build without it leaves the forms as they are and does not show an empty widget.
 

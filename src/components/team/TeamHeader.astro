@@ -1,0 +1,12 @@
+---
+interface Props {
+  title?: string;
+}
+const { title = 'See It in Your Room - Team' } = Astro.props;
+---
+<header class="team-bar">
+  <div class="team-bar__brand">
+    <p class="team-bar__kicker">Staff only</p>
+    <h1>{title}</h1>
+  </div>
+</header>
