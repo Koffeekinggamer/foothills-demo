@@ -5,6 +5,7 @@ export const STAFF_EMAIL_DOMAINS = ['foothillsamishfurniture.com', 'millerbilt.c
 const UNAUTH = { ok: false, status: 401, error: 'Staff sign-in is required.' };
 const JWKS_TTL_MS = 10 * 60 * 1000;
 const JWKS_FORCE_MIN_MS = 60 * 1000;
+const JWKS_TIMEOUT_MS = 5 * 1000;
 const jwksCache = new Map();
 const jwksInflight = new Map();
 const jwksForcedAt = new Map();
@@ -18,8 +19,17 @@ export function resetTeamJwksCache() {
 function teamIssuer(domain) {
   const raw = String(domain || '').trim().replace(/\/+$/, '');
   if (!raw) return '';
-  if (/^https:\/\//i.test(raw)) return raw;
-  return `https://${raw}`;
+  if (/^http:\/\//i.test(raw)) return '';
+  const candidate = /^https:\/\//i.test(raw) ? raw : `https://${raw}`;
+  try {
+    const url = new URL(candidate);
+    if (url.protocol !== 'https:' || !url.hostname) return '';
+    if (url.pathname && url.pathname !== '/') return '';
+    if (url.search || url.hash) return '';
+    return url.origin;
+  } catch {
+    return '';
+  }
 }
 
 function decodePart(part) {
@@ -41,9 +51,13 @@ function audienceMatches(aud, expected) {
 }
 
 export function staffEmail(value) {
-  const email = String(value || '').trim().toLowerCase();
+  const raw = String(value || '');
+  if (/[\r\n]/.test(raw)) return '';
+  const email = raw.trim().toLowerCase();
+  if (!email || /\s/.test(email)) return '';
   const at = email.lastIndexOf('@');
   if (at < 1 || at === email.length - 1) return '';
+  if (email.indexOf('@') !== at) return '';
   const domain = email.slice(at + 1);
   if (!STAFF_EMAIL_DOMAINS.includes(domain)) return '';
   return email;
@@ -75,23 +89,30 @@ function cachedKeys(issuer) {
   return null;
 }
 
-async function fetchJwks(issuer, fetchImpl) {
-  const res = await fetchImpl(`${issuer}/cdn-cgi/access/certs`, {
-    headers: { Accept: 'application/json' },
-  });
-  if (!res.ok) throw new Error('jwks');
-  const body = await res.json();
-  const keys = Array.isArray(body?.keys) ? body.keys : [];
-  const ttl = cacheTtlMs(res.headers.get('cache-control'));
-  if (ttl > 0) {
-    jwksCache.set(issuer, { keys, expiresAt: Date.now() + ttl });
-  } else {
-    jwksCache.delete(issuer);
+async function fetchJwks(issuer, fetchImpl, timeoutMs = JWKS_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetchImpl(`${issuer}/cdn-cgi/access/certs`, {
+      headers: { Accept: 'application/json' },
+      signal: controller.signal,
+    });
+    if (!res.ok) throw new Error('jwks');
+    const body = await res.json();
+    const keys = Array.isArray(body?.keys) ? body.keys : [];
+    const ttl = cacheTtlMs(res.headers.get('cache-control'));
+    if (ttl > 0) {
+      jwksCache.set(issuer, { keys, expiresAt: Date.now() + ttl });
+    } else {
+      jwksCache.delete(issuer);
+    }
+    return keys;
+  } finally {
+    clearTimeout(timer);
   }
-  return keys;
 }
 
-async function loadJwks(issuer, fetchImpl, { force = false } = {}) {
+async function loadJwks(issuer, fetchImpl, { force = false, timeoutMs = JWKS_TIMEOUT_MS } = {}) {
   if (!force) {
     const hit = cachedKeys(issuer);
     if (hit) return hit;
@@ -108,18 +129,31 @@ async function loadJwks(issuer, fetchImpl, { force = false } = {}) {
   const pending = jwksInflight.get(issuer);
   if (pending) return pending;
 
-  const request = fetchJwks(issuer, fetchImpl).finally(() => {
+  const request = fetchJwks(issuer, fetchImpl, timeoutMs).finally(() => {
     if (jwksInflight.get(issuer) === request) jwksInflight.delete(issuer);
   });
   jwksInflight.set(issuer, request);
   return request;
 }
 
-function keysForKid(keys, kid) {
-  return kid ? keys.filter((key) => String(key.kid || '') === kid) : keys;
+function isUsableRsaSigJwk(key) {
+  if (!key || typeof key !== 'object') return false;
+  if (String(key.kty || '') !== 'RSA') return false;
+  if (key.alg && String(key.alg) !== 'RS256') return false;
+  if (key.use && String(key.use) !== 'sig') return false;
+  return true;
 }
 
-export async function verifyTeamAccess(request, env, { fetchImpl = fetch, now = Date.now() } = {}) {
+function keysForKid(keys, kid) {
+  const usable = keys.filter(isUsableRsaSigJwk);
+  return kid ? usable.filter((key) => String(key.kid || '') === kid) : usable;
+}
+
+export async function verifyTeamAccess(
+  request,
+  env,
+  { fetchImpl = fetch, now = Date.now(), jwksTimeoutMs = JWKS_TIMEOUT_MS } = {},
+) {
   const issuer = teamIssuer(env?.CF_ACCESS_TEAM_DOMAIN);
   const audience = String(env?.CF_ACCESS_AUD || '').trim();
   if (!issuer || !audience) return UNAUTH;
@@ -142,9 +176,9 @@ export async function verifyTeamAccess(request, env, { fetchImpl = fetch, now = 
   const kid = String(header?.kid || '');
   let keys;
   try {
-    keys = await loadJwks(issuer, fetchImpl);
+    keys = await loadJwks(issuer, fetchImpl, { timeoutMs: jwksTimeoutMs });
     if (kid && !keysForKid(keys, kid).length) {
-      keys = await loadJwks(issuer, fetchImpl, { force: true });
+      keys = await loadJwks(issuer, fetchImpl, { force: true, timeoutMs: jwksTimeoutMs });
     }
   } catch {
     return UNAUTH;
@@ -174,7 +208,10 @@ export async function verifyTeamAccess(request, env, { fetchImpl = fetch, now = 
   const nowSec = Math.floor(Number(now) / 1000);
   if (!Number.isFinite(payload?.exp) || payload.exp <= nowSec) return UNAUTH;
   if (!Number.isFinite(payload?.iat) || payload.iat > nowSec + 60) return UNAUTH;
-  if (payload.nbf != null && Number(payload.nbf) > nowSec + 60) return UNAUTH;
+  if (payload.nbf != null) {
+    const nbf = Number(payload.nbf);
+    if (!Number.isFinite(nbf) || nbf > nowSec + 60) return UNAUTH;
+  }
   if (String(payload.iss || '') !== issuer) return UNAUTH;
   if (!audienceMatches(payload.aud, audience)) return UNAUTH;
 

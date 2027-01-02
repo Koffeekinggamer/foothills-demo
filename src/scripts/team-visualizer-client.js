@@ -19,6 +19,8 @@ import { TABLE_STAINS, stainsForSpecies } from '../data/table-stains.mjs';
 
 const FINISH_LABEL = Object.fromEntries(WOOD_FINISHES.map((row) => [row.id, row.label]));
 const STAIN_LABEL = Object.fromEntries(TABLE_STAINS.map((row) => [row.id, row.label]));
+const MAX_HISTORY = 12;
+const SESSION_EXPIRED_ERROR = 'Staff session expired. Reload the page to sign in again.';
 
 export function bootTeamVisualizer() {
   const root = document.querySelector('[data-team-visualizer]');
@@ -57,6 +59,7 @@ export function bootTeamVisualizer() {
   let previewClean = '';
   let cameraStream = null;
   let cameraBlob = null;
+  let cameraShotUrl = '';
   const history = [];
 
   function asset(path) {
@@ -156,14 +159,14 @@ export function bootTeamVisualizer() {
     });
   }
 
-  async function decodeFile(file) {
+  async function decodeFile(file, meta = {}) {
     try {
       if (window.createImageBitmap) {
         const bitmap = await createImageBitmap(file, { imageOrientation: 'none' }).catch(() => createImageBitmap(file));
         return { source: bitmap, raw: true, nativeDecoded: true };
       }
     } catch { /* try HEIC converter next */ }
-    if (shouldLoadHeicConverter({ type: file.type, name: file.name, nativeDecoded: false })) {
+    if (shouldLoadHeicConverter({ type: meta.type || file.type, name: meta.name || file.name, nativeDecoded: false })) {
       // heic2any@0.0.4 is unmaintained; load it only after a HEIC file fails native decode.
       const mod = await import('heic2any');
       const convert = mod.default || mod;
@@ -184,8 +187,8 @@ export function bootTeamVisualizer() {
     const bytes = new Uint8Array(buffer);
     const orientation = readJpegOrientation(bytes);
     const jpegSize = readJpegSize(bytes);
-    const sourceBlob = new Blob([bytes], { type: file.type || 'image/jpeg' });
-    const loaded = await decodeFile(sourceBlob);
+    const sourceBlob = new Blob([bytes], { type: file.type || '' });
+    const loaded = await decodeFile(sourceBlob, { type: file.type, name: file.name });
     const bitmap = loaded.source;
     const rawW = bitmap.width || bitmap.naturalWidth;
     const rawH = bitmap.height || bitmap.naturalHeight;
@@ -272,8 +275,16 @@ export function bootTeamVisualizer() {
     if (cameraVideo) cameraVideo.srcObject = null;
   }
 
+  function revokeCameraShotUrl() {
+    if (cameraShotUrl) {
+      URL.revokeObjectURL(cameraShotUrl);
+      cameraShotUrl = '';
+    }
+  }
+
   function closeCamera() {
     stopCamera();
+    revokeCameraShotUrl();
     cameraBlob = null;
     if (cameraModal) cameraModal.hidden = true;
   }
@@ -303,6 +314,7 @@ export function bootTeamVisualizer() {
 
   function pushHistory(entry) {
     history.unshift(entry);
+    if (history.length > MAX_HISTORY) history.length = MAX_HISTORY;
     if (!historyEl) return;
     historyEl.innerHTML = '';
     history.forEach((item, index) => {
@@ -340,6 +352,7 @@ export function bootTeamVisualizer() {
     try {
       const res = await fetch(root.getAttribute('data-visualize'), {
         method: 'POST',
+        redirect: 'manual',
         headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
         body: JSON.stringify({
           handle: selected.handle,
@@ -349,6 +362,10 @@ export function bootTeamVisualizer() {
           imageType: photo.type,
         }),
       });
+      if (res.type === 'opaqueredirect' || res.status === 401) {
+        setStatus(SESSION_EXPIRED_ERROR, true);
+        return;
+      }
       const payload = await res.json().catch(() => ({}));
       if (!res.ok || !payload.ok) {
         setStatus(payload.error || 'We could not generate that preview.', true);
@@ -374,7 +391,14 @@ export function bootTeamVisualizer() {
   async function loadSpend() {
     if (!spendEl) return;
     try {
-      const res = await fetch(root.getAttribute('data-spend'), { headers: { Accept: 'application/json' } });
+      const res = await fetch(root.getAttribute('data-spend'), {
+        redirect: 'manual',
+        headers: { Accept: 'application/json' },
+      });
+      if (res.type === 'opaqueredirect' || res.status === 401) {
+        spendEl.textContent = SESSION_EXPIRED_ERROR;
+        return;
+      }
       const payload = await res.json().catch(() => ({}));
       if (!res.ok || !payload.ok) {
         spendEl.textContent = payload.error || 'Month spend unavailable';
@@ -474,7 +498,9 @@ export function bootTeamVisualizer() {
       cameraBlob = blob;
       if (cameraVideo) cameraVideo.hidden = true;
       if (cameraShot) {
-        cameraShot.src = URL.createObjectURL(blob);
+        revokeCameraShotUrl();
+        cameraShotUrl = URL.createObjectURL(blob);
+        cameraShot.src = cameraShotUrl;
         cameraShot.hidden = false;
       }
       root.querySelector('[data-team-camera-shutter]').hidden = true;
@@ -483,6 +509,7 @@ export function bootTeamVisualizer() {
     }, 'image/jpeg', 0.92);
   });
   root.querySelector('[data-team-camera-retake]')?.addEventListener('click', () => {
+    revokeCameraShotUrl();
     cameraBlob = null;
     if (cameraShot) cameraShot.hidden = true;
     if (cameraVideo) cameraVideo.hidden = false;

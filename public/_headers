@@ -21,18 +21,24 @@
   Cache-Control: no-store
 
 /api/team/*
-  Cache-Control: no-store
+  ! Cache-Control
+  Cache-Control: private, no-store
+  Vary: Cf-Access-Jwt-Assertion, Origin
 
 /team
   ! Cache-Control
   Cache-Control: private, no-store
   X-Robots-Tag: noindex, nofollow
+  X-Frame-Options: DENY
+  Content-Security-Policy: default-src 'self'; script-src 'self' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   Vary: Cookie
 
 /team/*
   ! Cache-Control
   Cache-Control: private, no-store
   X-Robots-Tag: noindex, nofollow
+  X-Frame-Options: DENY
+  Content-Security-Policy: default-src 'self'; script-src 'self' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   Vary: Cookie
 
 /catalog/*

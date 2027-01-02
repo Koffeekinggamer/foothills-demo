@@ -117,3 +117,21 @@ test('Pages Functions include the team APIs and the built team page stays noinde
   const routes = JSON.parse(read('public/_routes.json'));
   assert.equal(routes.include.includes('/api/*'), true);
 });
+
+test('team pages set a strict Content-Security-Policy and X-Frame-Options DENY, and team APIs vary by JWT and Origin', () => {
+  const headers = read('public/_headers');
+  assert.match(headers, /\/team\n(?:.*\n)*?  Content-Security-Policy: .*frame-ancestors 'none'/);
+  assert.match(headers, /\/team\n(?:.*\n)*?  X-Frame-Options: DENY/);
+  assert.match(headers, /\/team\/\*\n(?:.*\n)*?  Content-Security-Policy: .*frame-ancestors 'none'/);
+  assert.match(headers, /\/team\/\*\n(?:.*\n)*?  X-Frame-Options: DENY/);
+  assert.match(headers, /\/api\/team\/\*\n(?:.*\n)*?  Cache-Control: private, no-store/);
+  assert.match(headers, /\/api\/team\/\*\n(?:.*\n)*?  Vary: Cf-Access-Jwt-Assertion, Origin/);
+});
+
+test('team client preserves filename for HEIC fallback, revokes camera object URLs, caps history, and handles expired Access sessions', () => {
+  const client = read('src/scripts/team-visualizer-client.js');
+  assert.match(client, /decodeFile\(sourceBlob,\s*\{/);
+  assert.match(client, /revokeObjectURL/);
+  assert.match(client, /MAX_HISTORY/);
+  assert.match(client, /opaqueredirect/);
+});

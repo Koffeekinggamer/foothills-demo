@@ -4,7 +4,7 @@ import test from 'node:test';
 import { handleTeamSpend } from '../functions/api/team/spend.js';
 import { handleTeamVisualize } from '../functions/api/team/visualize.js';
 import { memoryLimits } from '../functions/_lib/visualize-memory-limits.js';
-import { etParts } from '../workers/visualizer-limits/src/ledger.js';
+import { CLIENT_CAPS, commit, emptyState, etParts, release, reserve } from '../workers/visualizer-limits/src/ledger.js';
 
 const JPEG_B64 = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
 const HANDLE = 'arts-crafts-pub-table';
@@ -209,7 +209,7 @@ async function postTeam(fields, env, {
     const handler = path.endsWith('/spend') ? handleTeamSpend : handleTeamVisualize;
     const response = await handler({ request, env });
     const payload = await response.json();
-    return { status: response.status, payload, calls };
+    return { status: response.status, payload, calls, headers: response.headers };
   } finally {
     restoreTeamFetch();
   }
@@ -671,4 +671,119 @@ test('the public visualizer guard still blocks paid calls on preview hosts witho
   const gate = await paidCallGate(env, request);
   assert.equal(gate.ok, false);
   assert.equal(gate.code, 'preview_host');
+});
+
+test('team visualize rejects non-JSON Content-Type with 415 before the provider', async () => {
+  const { status, calls } = await postTeam(body(), baseEnv(), {
+    headers: { 'content-type': 'text/plain' },
+  });
+  assert.equal(status, 415);
+  assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
+});
+
+test('team visualize and spend responses include Vary for Access JWT and Origin', async () => {
+  const env = baseEnv();
+  const spend = await postTeam(null, env, { path: '/api/team/spend' });
+  assert.equal(spend.status, 200);
+  assert.match(String(spend.headers.get('vary') || ''), /Cf-Access-Jwt-Assertion/i);
+  assert.match(String(spend.headers.get('vary') || ''), /Origin/i);
+
+  const viz = await postTeam(body(), env);
+  assert.equal(viz.status, 200);
+  assert.match(String(viz.headers.get('vary') || ''), /Cf-Access-Jwt-Assertion/i);
+  assert.match(String(viz.headers.get('vary') || ''), /Origin/i);
+});
+
+test('team ledger enforces concurrentRenders cap and returns Retry-After', async () => {
+  const state = emptyState();
+  const now = Date.now();
+  const cap = CLIENT_CAPS['team-app'].concurrentRenders;
+  const ids = [];
+  for (let i = 0; i < cap; i++) {
+    const res = reserve(state, {
+      clientId: 'team-app',
+      source: 'team',
+      kind: 'render',
+      actor: `staff${i}@foothillsamishfurniture.com`,
+      networkKey: `staff${i}@foothillsamishfurniture.com`,
+      daily: { key: `staff${i}@foothillsamishfurniture.com`, limit: 60 },
+      estimatedCostUsd: 0.2,
+    }, now);
+    assert.equal(res.ok, true, `concurrent slot ${i + 1}`);
+    ids.push(res.reservationId);
+  }
+  const blocked = reserve(state, {
+    clientId: 'team-app',
+    source: 'team',
+    kind: 'render',
+    actor: 'overflow@foothillsamishfurniture.com',
+    networkKey: 'overflow@foothillsamishfurniture.com',
+    daily: { key: 'overflow@foothillsamishfurniture.com', limit: 60 },
+    estimatedCostUsd: 0.2,
+  }, now);
+  assert.equal(blocked.ok, false);
+  assert.equal(blocked.code, 'concurrent_cap');
+  assert.equal(blocked.status, 429);
+  assert.ok(blocked.retryAfter > 0);
+
+  // Releasing one slot allows the next reservation
+  assert.equal(release(state, ids[0], now).ok, true);
+  const afterRelease = reserve(state, {
+    clientId: 'team-app',
+    source: 'team',
+    kind: 'render',
+    actor: 'overflow@foothillsamishfurniture.com',
+    networkKey: 'overflow@foothillsamishfurniture.com',
+    daily: { key: 'overflow@foothillsamishfurniture.com', limit: 60 },
+    estimatedCostUsd: 0.2,
+  }, now);
+  assert.equal(afterRelease.ok, true);
+  assert.equal(commit(state, afterRelease.reservationId, now).ok, true);
+});
+
+test('team ledger enforces client-wide rendersPerDay cap across staff and prunes stale teamDaily keys', async () => {
+  const state = emptyState();
+  const day1 = Date.UTC(2027, 0, 1, 15, 0, 0);
+  const dayCap = CLIENT_CAPS['team-app'].rendersPerDay;
+  for (let i = 0; i < dayCap; i++) {
+    const staff = `staff${i % 5}@foothillsamishfurniture.com`;
+    const res = reserve(state, {
+      clientId: 'team-app',
+      source: 'team',
+      kind: 'render',
+      actor: staff,
+      networkKey: staff,
+      daily: { key: staff, limit: 60 },
+      estimatedCostUsd: 0.2,
+    }, day1);
+    assert.equal(res.ok, true, `day render ${i + 1}`);
+    assert.equal(commit(state, res.reservationId, day1).ok, true);
+  }
+  const blocked = reserve(state, {
+    clientId: 'team-app',
+    source: 'team',
+    kind: 'render',
+    actor: 'staff9@foothillsamishfurniture.com',
+    networkKey: 'staff9@foothillsamishfurniture.com',
+    daily: { key: 'staff9@foothillsamishfurniture.com', limit: 60 },
+    estimatedCostUsd: 0.2,
+  }, day1);
+  assert.equal(blocked.ok, false);
+  assert.equal(blocked.code, 'daily_cap');
+  assert.equal(blocked.status, 429);
+
+  // Next day rollover prunes previous day's teamDaily keys
+  const day2 = day1 + 24 * 60 * 60 * 1000;
+  const nextDay = reserve(state, {
+    clientId: 'team-app',
+    source: 'team',
+    kind: 'render',
+    actor: 'staff0@foothillsamishfurniture.com',
+    networkKey: 'staff0@foothillsamishfurniture.com',
+    daily: { key: 'staff0@foothillsamishfurniture.com', limit: 60 },
+    estimatedCostUsd: 0.2,
+  }, day2);
+  assert.equal(nextDay.ok, true);
+  const oldKeys = Object.keys(state.teamDaily).filter((k) => !k.endsWith(`:${etParts(day2).dayKey}`));
+  assert.deepEqual(oldKeys, []);
 });

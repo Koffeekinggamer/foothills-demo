@@ -326,3 +326,67 @@ test('a malformed JWT signature fails closed with 401', async () => {
     assert.equal(result.status, 401);
   });
 });
+
+test('a non-numeric nbf claim fails closed with 401', async () => {
+  await withJwks(async () => {
+    const result = await verifyTeamAccess(requestWith(signJwt(claims({ nbf: 'not-a-timestamp' }))), env());
+    assert.equal(result.ok, false);
+    assert.equal(result.status, 401);
+  });
+});
+
+test('multi-@ or whitespace staff emails are rejected with 401', async () => {
+  await withJwks(async () => {
+    for (const badEmail of [
+      'attacker@evil.com@foothillsamishfurniture.com',
+      'lexi @foothillsamishfurniture.com',
+      'lexi@foothillsamishfurniture.com\r\n',
+    ]) {
+      const result = await verifyTeamAccess(requestWith(signJwt(claims({ email: badEmail }))), env());
+      assert.equal(result.ok, false, badEmail);
+      assert.equal(result.status, 401, badEmail);
+    }
+  });
+});
+
+test('non-HTTPS or path-bearing CF_ACCESS_TEAM_DOMAIN fails closed with 401', async () => {
+  await withJwks(async () => {
+    for (const badDomain of [
+      'http://foothills.cloudflareaccess.com',
+      'https://foothills.cloudflareaccess.com/extra/path',
+    ]) {
+      const result = await verifyTeamAccess(requestWith(signJwt(claims())), env({ CF_ACCESS_TEAM_DOMAIN: badDomain }));
+      assert.equal(result.ok, false, badDomain);
+      assert.equal(result.status, 401, badDomain);
+    }
+  });
+});
+
+test('non-RSA or non-sig JWKs are ignored even if kid matches', async () => {
+  resetTeamJwksCache();
+  const badJwk = { ...jwk, use: 'enc' };
+  const result = await verifyTeamAccess(requestWith(signJwt(claims())), env(), {
+    fetchImpl: async () => new Response(JSON.stringify({ keys: [badJwk] }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    }),
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 401);
+});
+
+test('a hung JWKS fetch aborts on timeout and fails closed with 401', async () => {
+  resetTeamJwksCache();
+  const result = await verifyTeamAccess(requestWith(signJwt(claims())), env(), {
+    jwksTimeoutMs: 30,
+    fetchImpl: (_url, init) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => {
+        const err = new Error('aborted');
+        err.name = 'AbortError';
+        reject(err);
+      });
+    }),
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 401);
+});

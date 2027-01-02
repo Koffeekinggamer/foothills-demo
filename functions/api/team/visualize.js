@@ -1,11 +1,13 @@
 import { diningTable } from '../../_lib/dining-tables.js';
 import { finishAllowed } from '../../_lib/table-woods.js';
 import { verifyTeamAccess } from '../../_lib/team-access.js';
+import { fetchSiteImage } from '../../_lib/visualize-assets.js';
 import {
   TEAM_PAUSED,
   commitTeamBudget,
   releaseTeamBudget,
   reserveTeamBudget,
+  retryHeaders,
   tripBudgetCircuit,
 } from '../../_lib/visualize-budget.js';
 import {
@@ -14,6 +16,7 @@ import {
 } from '../../_lib/visualize-guard.js';
 import { isQuotaOrBillingError } from '../../_lib/visualize-pricing.js';
 import { editRoomImage, isKeepShownFinish, toDataUrl } from '../../_lib/visualize-provider.js';
+import { BODY_PHOTO_MAX, readJsonCapped } from '../../_lib/visualize-request.js';
 import {
   FINISH_SWATCH,
   dataUrl,
@@ -21,7 +24,6 @@ import {
   json,
   parseHandle,
   parseImage,
-  readJsonBody,
   teamOriginAllowed,
 } from '../../_lib/visualize-validate.js';
 import {
@@ -39,12 +41,24 @@ const OFFERED_ERROR = 'Choose a wood species offered for that table.';
 const STAIN_ERROR = 'Choose a stain offered for that wood. Walnut is Natural only.';
 const IMAGE_FETCH_ERROR = 'We could not load that table photo. Please try another table.';
 const DAILY_ERROR = "This staff account has reached today's team render limit.";
+const TEAM_DAILY_CAP_ERROR = "Today's team render limit is reached. Please try again tomorrow.";
+const CONCURRENT_ERROR = 'Team previews are busy right now. Please wait a few seconds and try again.';
 const BUDGET_ERROR = 'Visualizer renders are paused for the rest of this month.';
 const DISABLED_ERROR = 'Team renders paused. The visualizer is turned off.';
 const QUOTA_ERROR = 'Team renders paused after an OpenAI quota or billing error. Please try again later.';
+const TEAM_HEADERS = { vary: 'Cf-Access-Jwt-Assertion, Origin' };
+
+function teamJson(data, status, extraHeaders) {
+  return json(data, status, extraHeaders ? { ...TEAM_HEADERS, ...extraHeaders } : TEAM_HEADERS);
+}
+
+function isJsonContentType(request) {
+  const type = String(request.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+  return type === 'application/json';
+}
 
 async function readJson(request) {
-  return readJsonBody(request);
+  return readJsonCapped(request, BODY_PHOTO_MAX, 'That photo is too large. Please choose an image under 4 MB.');
 }
 
 async function teamPaidCallGate(env) {
@@ -62,83 +76,69 @@ async function teamPaidCallGate(env) {
 }
 
 function denyReserve(hold) {
+  const extra = retryHeaders(hold);
   if (hold.code === 'quota_paused') {
-    return json({ ok: false, error: QUOTA_ERROR, code: 'quota_paused', reason: hold.reason }, 503);
+    return teamJson({ ok: false, error: QUOTA_ERROR, code: 'quota_paused', reason: hold.reason }, 503, extra);
   }
   if (hold.code === 'daily_limit') {
-    return json({ ok: false, error: DAILY_ERROR, code: 'daily_limit' }, 429);
+    return teamJson({ ok: false, error: DAILY_ERROR, code: 'daily_limit' }, 429, extra);
+  }
+  if (hold.code === 'daily_cap') {
+    return teamJson({ ok: false, error: TEAM_DAILY_CAP_ERROR, code: 'daily_cap' }, 429, extra);
+  }
+  if (hold.code === 'concurrent_cap') {
+    return teamJson({ ok: false, error: CONCURRENT_ERROR, code: 'concurrent_cap' }, 429, extra);
   }
   if (hold.code === 'budget') {
-    return json({ ok: false, error: BUDGET_ERROR, code: 'budget' }, 429);
+    return teamJson({ ok: false, error: BUDGET_ERROR, code: 'budget' }, 429, extra);
   }
-  return json({ ok: false, error: TEAM_PAUSED, code: hold.code || 'paused' }, 503);
-}
-
-async function fetchSiteImage(request, env, path, allowedPrefix) {
-  const origin = new URL(request.url).origin;
-  const clean = `/${String(path || '').replace(/^\/+/, '')}`;
-  if (!clean.startsWith(allowedPrefix) || clean.includes('..')) return { error: IMAGE_FETCH_ERROR };
-  const url = new URL(clean, origin);
-  if (url.origin !== origin) return { error: IMAGE_FETCH_ERROR };
-  try {
-    const accept = { Accept: 'image/webp,image/jpeg,image/png' };
-    const assetRes = env?.ASSETS && typeof env.ASSETS.fetch === 'function'
-      ? await env.ASSETS.fetch(new Request(url, { headers: accept }))
-      : await fetch(url, { redirect: 'manual', headers: accept });
-    if (!assetRes.ok) return { error: IMAGE_FETCH_ERROR };
-    const type = String(assetRes.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
-    if (type !== 'image/jpeg' && type !== 'image/png' && type !== 'image/webp') return { error: IMAGE_FETCH_ERROR };
-    const bytes = new Uint8Array(await assetRes.arrayBuffer());
-    if (!bytes.length || bytes.length > 4 * 1024 * 1024) return { error: IMAGE_FETCH_ERROR };
-    return { type, bytes };
-  } catch {
-    return { error: IMAGE_FETCH_ERROR };
-  }
+  return teamJson({ ok: false, error: TEAM_PAUSED, code: hold.code || 'paused' }, 503, extra);
 }
 
 export async function handleTeamVisualize(context) {
   const { request, env } = context;
-  if (request.method !== 'POST') return json({ ok: false, error: 'Method not allowed' }, 405);
+  if (request.method !== 'POST') return teamJson({ ok: false, error: 'Method not allowed' }, 405);
 
   const access = await verifyTeamAccess(request, env);
-  if (!access.ok) return json({ ok: false, error: access.error }, 401);
-  if (!teamOriginAllowed(request)) return json({ ok: false, error: 'Bad origin' }, 403);
+  if (!access.ok) return teamJson({ ok: false, error: access.error }, 401);
+  if (!teamOriginAllowed(request)) return teamJson({ ok: false, error: 'Bad origin' }, 403);
+  if (!isJsonContentType(request)) return teamJson({ ok: false, error: 'Send this request as JSON.' }, 415);
 
   const gate = await teamPaidCallGate(env);
-  if (!gate.ok) return json({ ok: false, error: gate.error, code: gate.code }, gate.status);
+  if (!gate.ok) return teamJson({ ok: false, error: gate.error, code: gate.code }, gate.status);
 
   const incoming = await readJson(request);
-  if (incoming.error) return json({ ok: false, error: incoming.error }, incoming.status);
+  if (incoming.error) return teamJson({ ok: false, error: incoming.error }, incoming.status);
   const body = incoming.body;
 
   const handle = parseHandle(body.handle || body.product);
   const table = handle ? diningTable(handle) : null;
-  if (!table) return json({ ok: false, error: TABLE_ERROR }, 400);
+  if (!table) return teamJson({ ok: false, error: TABLE_ERROR }, 400);
 
   const finishId = String(body.finish || body.wood || '');
   const finish = finishLabel(finishId);
-  if (!finish) return json({ ok: false, error: FINISH_ERROR }, 400);
-  if (!finishAllowed(handle, finishId)) return json({ ok: false, error: OFFERED_ERROR }, 400);
+  if (!finish) return teamJson({ ok: false, error: FINISH_ERROR }, 400);
+  if (!finishAllowed(handle, finishId)) return teamJson({ ok: false, error: OFFERED_ERROR }, 400);
 
   const keepShown = isKeepShownFinish(finish);
   const stainId = keepShown ? '' : String(body.stain || NATURAL_STAIN_ID);
   const stain = stainId ? stainById(stainId) : null;
   if (!keepShown && (!stain || !stainAllowed(finishId, stainId))) {
-    return json({ ok: false, error: STAIN_ERROR }, 400);
+    return teamJson({ ok: false, error: STAIN_ERROR }, 400);
   }
 
   const room = parseImage(body.image || body.roomImage || body.room_image, body.imageType || body.mime);
-  if (room.error) return json({ ok: false, error: room.error }, 400);
+  if (room.error) return teamJson({ ok: false, error: room.error }, 400);
 
   const hold = await reserveTeamBudget(env, { email: access.email });
   if (!hold.ok) return denyReserve(hold);
 
   let paid = false;
   try {
-    const tableImage = await fetchSiteImage(request, env, table.image, '/catalog/');
+    const tableImage = await fetchSiteImage(request, env, table.image, '/catalog/', IMAGE_FETCH_ERROR);
     if (tableImage.error) {
       await releaseTeamBudget(env, hold.reservationId);
-      return json({ ok: false, error: tableImage.error }, 502);
+      return teamJson({ ok: false, error: tableImage.error }, 502);
     }
 
     let swatchDataUrl = '';
@@ -148,10 +148,10 @@ export async function handleTeamVisualize(context) {
       stainHasChip = !stain || stain.id === NATURAL_STAIN_ID || Boolean(stainChip);
       const chipPath = stainChip || FINISH_SWATCH[finishId] || stainChipPath(finishId, NATURAL_STAIN_ID);
       const prefix = String(chipPath || '').startsWith('stains/') ? '/stains/' : '/swatches/';
-      const swatchImage = chipPath ? await fetchSiteImage(request, env, chipPath, prefix) : { error: IMAGE_FETCH_ERROR };
+      const swatchImage = chipPath ? await fetchSiteImage(request, env, chipPath, prefix, IMAGE_FETCH_ERROR) : { error: IMAGE_FETCH_ERROR };
       if (swatchImage.error) {
         await releaseTeamBudget(env, hold.reservationId);
-        return json({ ok: false, error: swatchImage.error }, 502);
+        return teamJson({ ok: false, error: swatchImage.error }, 502);
       }
       swatchDataUrl = toDataUrl(swatchImage.type, swatchImage.bytes);
     }
@@ -178,11 +178,11 @@ export async function handleTeamVisualize(context) {
         await commitTeamBudget(env, hold.reservationId);
         if (isQuotaOrBillingError(rendered)) await tripBudgetCircuit(env, rendered.code || 'quota');
       }
-      return json({ ok: false, error: rendered.error, code: rendered.code }, rendered.status);
+      return teamJson({ ok: false, error: rendered.error, code: rendered.code }, rendered.status);
     }
     await commitTeamBudget(env, hold.reservationId);
 
-    return json({
+    return teamJson({
       ok: true,
       handle,
       title: table.title,
@@ -195,7 +195,7 @@ export async function handleTeamVisualize(context) {
     if (paid) await commitTeamBudget(env, hold.reservationId);
     else await releaseTeamBudget(env, hold.reservationId);
     console.error('[team-visualize] render failed', err?.message || err);
-    return json({ ok: false, error: TEAM_PAUSED }, 503);
+    return teamJson({ ok: false, error: TEAM_PAUSED }, 503);
   }
 }
 
