@@ -117,12 +117,19 @@ export function finishPrompt(finishLabel, note, options = {}) {
       ? `Keep the ${finish} species grain and character.`
       : `Match ${swatchPhoto}, the finish reference swatch, for color, grain, and character.`;
     lines.push(`FINISH PRIORITY: Change the table wood and stain to ${finish}. Color: ${detail.color}. Grain: ${detail.grain}. Character: ${detail.character}. ${matchSwatch} The chosen ${finish} finish REPLACES the catalog photo's stain entirely. The catalog photo's color is not a reference for color when a new finish is picked. Recolor and regrain the wood. Do not keep the catalog photo wood color, grain, or stain when they differ from ${finish}. Keep the exact table geometry, silhouette, base type, leg and pedestal count, and proportions from the table reference image. Change only the wood color and finish. Do not add, remove, or reshape legs, pedestals, aprons, or tops.`);
+    if (finish !== 'Painted / Two-Tone') {
+      lines.push(`WHOLE PIECE: Apply the chosen ${finish} species and stain to every wood surface of the product, including the top, base, legs, aprons, trestle, pedestal, and stretchers. Remove the original two-tone or painted contrast from the catalog photo so the entire piece is one species and finish. Keep the exact table geometry, base type, and leg and pedestal count. Leave chairs, other furniture, and the room untouched.`);
+    }
     if (stainPrompt) {
       if (!stainHasChip) {
         lines.push(`STAIN PRIORITY: Apply ${stainLabel || 'the chosen stain'} to the ${finish} table. ${stainPrompt} ${swatchPhoto} is the ${finish} species swatch, not a stain chip. Do not invent a color from the stain name. Keep the ${finish} species grain.`);
       } else {
         const chipKind = stainType === 'paint' ? 'paint chip' : 'stain chip';
         lines.push(`STAIN PRIORITY: Apply ${stainLabel || 'the chosen stain'} to the ${finish} table. ${stainPrompt} Match ${swatchPhoto}, the ${chipKind}, for tone, undertone, and depth. Keep the ${finish} species grain unless the finish is opaque paint.`);
+      }
+      lines.push(`Apply ${stainLabel || 'the chosen stain'} to every wood surface of the entire piece, including the top, base, legs, aprons, trestle, pedestal, and stretchers.`);
+      if (stainType === 'paint') {
+        lines.push(`This paint selection covers the whole piece in that paint. Make the top, base, legs, aprons, trestle, pedestal, and stretchers that same paint. Do not leave a stained top or a contrasting painted base.`);
       }
     }
   }
@@ -135,7 +142,7 @@ export function finishPrompt(finishLabel, note, options = {}) {
       ? 'Keep the wood species, grain, and stain finish shown on the table in <IMAGE_1>.'
       : 'Keep the wood species, grain, and stain finish shown on the table in the second image.');
   } else {
-    lines.push(`Apply the ${finish} finish described above to every wood surface of the table. The wood species applies ONLY to the table.`);
+    lines.push(`Apply the ${finish} finish described above to every wood surface of the table, including the top, base, legs, aprons, trestle, pedestal, and stretchers. The wood species applies ONLY to the table.`);
   }
   lines.push('Match the room lighting, shadows, and floor perspective.');
   lines.push(chairInstruction());

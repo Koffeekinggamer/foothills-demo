@@ -92,6 +92,56 @@ test('species and stain renders keep the table geometry and change only the fini
   assert.match(stainRender, /Onyx/);
 });
 
+test('species and stain renders apply one finish to the whole piece', () => {
+  const wholePiece = /WHOLE PIECE: Apply the chosen .+ species and stain to every wood surface of the product, including the top, base, legs, aprons, trestle, pedestal, and stretchers/;
+  const removeContrast = /Remove the original two-tone or painted contrast/;
+  const oneFinish = /entire piece is one species and finish/;
+  const keepGeometry = /Keep the exact table geometry, base type, and leg and pedestal count/;
+  const leaveRoom = /Leave chairs, other furniture, and the room untouched/;
+  const allSurfaces = /every wood surface of the table, including the top, base, legs, aprons, trestle, pedestal, and stretchers/;
+  const geometry = /Keep the exact table geometry, silhouette, base type, leg and pedestal count, and proportions from the table reference image/;
+  const speciesOnly = finishPrompt('Brown Maple', '');
+  const stainRender = finishPrompt('Cherry', '', {
+    stainPrompt: 'Michaels OCS-113. Medium dark warm brown. Grain stays visible.',
+    stainLabel: 'Michaels',
+    stainType: 'stain',
+    stainHasChip: true,
+  });
+  for (const prompt of [speciesOnly, stainRender]) {
+    assert.match(prompt, wholePiece);
+    assert.match(prompt, removeContrast);
+    assert.match(prompt, oneFinish);
+    assert.match(prompt, keepGeometry);
+    assert.match(prompt, leaveRoom);
+    assert.match(prompt, allSurfaces);
+    assert.match(prompt, geometry);
+    assert.match(prompt, /Do not add, remove, or reshape legs, pedestals, aprons, or tops/);
+    assert.equal(/[\u2013\u2014]/.test(prompt), false);
+  }
+  assert.match(stainRender, /Apply Michaels to every wood surface of the entire piece/);
+  assert.equal(/whole piece in that paint/.test(stainRender), false);
+
+  const blackPaint = finishPrompt('Oak', '', {
+    stainPrompt: 'Black paint, OCS-343. Opaque black paint that hides the wood grain.',
+    stainLabel: 'Black (paint)',
+    stainType: 'paint',
+    stainHasChip: true,
+  });
+  assert.match(blackPaint, wholePiece);
+  assert.match(blackPaint, /This paint selection covers the whole piece in that paint/);
+  assert.match(blackPaint, /Make the top, base, legs, aprons, trestle, pedestal, and stretchers that same paint/);
+  assert.match(blackPaint, geometry);
+  assert.equal(/[\u2013\u2014]/.test(blackPaint), false);
+
+  const shown = finishPrompt("Keep table's shown wood & stain", '');
+  assert.equal(/WHOLE PIECE/.test(shown), false);
+  assert.equal(/Remove the original two-tone or painted contrast/.test(shown), false);
+
+  const twoTone = finishPrompt('Painted / Two-Tone', '');
+  assert.equal(/Remove the original two-tone or painted contrast/.test(twoTone), false);
+  assert.match(twoTone, /two-tone/i);
+});
+
 test('a chosen species or stain reaches a priority finish block with color, grain, and character', () => {
   const cherry = finishPrompt('Cherry', '');
   assert.match(cherry, /FINISH PRIORITY/);
