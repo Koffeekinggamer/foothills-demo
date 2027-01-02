@@ -144,8 +144,7 @@ test('the visualizer client fires wood_selected and two_tone_selected through th
   assert.match(client, /trackCurrentTwoTone/);
   assert.match(helper, /typeof gtag !== 'function'/);
   assert.match(helper, /gtag\('event', name, params\)/);
-  assert.equal(helper.includes('email'), false);
-  assert.equal(helper.includes('phone'), false);
+  assert.equal(/\b(email|phone|firstName|lastName|photo)\b/.test(helper.replace(/\/\*[\s\S]*?\*\//g, '')), false);
 });
 
 async function startStatic() {
