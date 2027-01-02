@@ -754,6 +754,7 @@ html:has(body.page-visualizer.is-viz-result) { scroll-padding-bottom: calc(var(-
 .viz-render__caption { position: absolute; inset: auto 0 0 0; display: grid; gap: var(--sp-1); padding: var(--sp-7) var(--sp-4) var(--sp-4); background: linear-gradient(180deg, transparent, rgba(31, 29, 26, .62)); color: var(--c-paper); }
 .viz-render__copy { margin: 0; font-family: var(--font-serif); font-size: var(--fs-h4); color: var(--c-paper); }
 .viz-render__caption .viz-elapsed { margin: 0; color: rgba(250, 248, 244, .86); }
+.viz-preview, .viz-slider { scroll-margin-top: calc(var(--announce-h, 0px) + var(--header-h) + var(--sp-4)); }
 .viz-preview { margin-top: 0; display: grid; gap: var(--sp-5); grid-template-columns: minmax(0, 1fr); }
 .viz-preview__stage, .viz-preview__aside { min-width: 0; }
 .viz-preview__aside .viz-retry-wood { margin-top: 0; }
@@ -986,6 +987,10 @@ html:has(body.page-visualizer.is-viz-result) { scroll-padding-bottom: calc(var(-
   }
   .viz:has([data-viz-preview]:not([hidden])) .viz-lead {
     max-width: 36rem;
+    margin-inline: auto;
+  }
+  .viz-step[data-step="generate"] > .viz-lead {
+    margin-top: var(--sp-6);
   }
   .viz-generate__side .viz-step-actions { margin-top: 0; }
 }
