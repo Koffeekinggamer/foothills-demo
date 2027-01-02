@@ -926,6 +926,95 @@ test('a returning visitor can unlock without a render and the gate copy stays pu
   }
 });
 
+test('after a successful render at 390px the preview sits above the hi-res form, scroll targets the image, and the sticky button scrolls to the form', {
+  skip: !distFile('see-it-in-my-space.html') && 'run npm run build first',
+}, async () => {
+  const { chromium } = await import('playwright-core');
+  const server = await startStatic();
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
+  const preview = jpeg.toString('base64');
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.route('**/api/visualize-photo', async (route) => {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, token: 'ok', hash: 'abc' }) });
+    });
+    await page.route('**/api/visualize', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true, mime: 'image/jpeg', image: preview, remaining: 0, needsLead: true }),
+      });
+    });
+    await page.goto(`${server.origin}/see-it-in-my-space?product=${OTHER}`, { waitUntil: 'load' });
+    await page.evaluate(() => {
+      window.__vizScrollTargets = [];
+      const orig = Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView = function (opts) {
+        const id = this.getAttribute('data-viz-slider') != null ? 'image'
+          : this.getAttribute('data-viz-preview') != null ? 'preview'
+          : this.getAttribute('data-viz-lead') != null ? 'lead'
+          : (this.getAttribute('data-step') || this.className || this.tagName);
+        window.__vizScrollTargets.push(id);
+        return orig.call(this, opts);
+      };
+    });
+    await page.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+    await page.locator('[data-viz-thumb]').waitFor({ state: 'visible' });
+    await page.locator('[data-viz-dock-primary]').click();
+    await clickContinueToWood(page);
+    await page.locator('[data-finish-id="as-shown"]').click();
+    await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
+    await page.locator('[data-viz-lead]').waitFor({ state: 'visible', timeout: 8000 });
+    await page.waitForFunction(() => {
+      const image = document.querySelector('[data-viz-slider]');
+      const form = document.querySelector('[data-viz-lead]');
+      if (!image || !form) return false;
+      return image.getBoundingClientRect().top < form.getBoundingClientRect().top;
+    }, null, { timeout: 4000 });
+    await page.waitForTimeout(500);
+    const layout = await page.evaluate(() => {
+      const image = document.querySelector('[data-viz-slider]').getBoundingClientRect();
+      const form = document.querySelector('[data-viz-lead]').getBoundingClientRect();
+      const panel = document.querySelector('.viz-generate__side').getBoundingClientRect();
+      const dock = document.querySelector('[data-viz-dock]');
+      const dockBtn = document.querySelector('[data-viz-dock-primary]');
+      return {
+        imageTop: image.top,
+        formTop: form.top,
+        panelBottom: panel.bottom,
+        imageInView: image.top < window.innerHeight && image.bottom > 0,
+        formTitle: (document.querySelector('[data-viz-lead-title]').textContent || '').trim(),
+        dockHidden: !dock || dock.hidden,
+        dockText: dockBtn ? (dockBtn.textContent || '').trim() : '',
+        scrollTargets: window.__vizScrollTargets || [],
+      };
+    });
+    assert.equal(layout.formTitle, 'Get the full resolution photo');
+    assert.ok(layout.imageTop < layout.formTop, `image top ${layout.imageTop} should sit above form top ${layout.formTop}`);
+    assert.ok(layout.panelBottom <= layout.formTop + 1, `form should sit below the table and wood panel, panelBottom ${layout.panelBottom} formTop ${layout.formTop}`);
+    assert.equal(layout.imageInView, true, 'successful render scroll keeps the result image in view');
+    assert.equal(layout.scrollTargets.includes('lead'), false, `scroll target should be the image, got ${layout.scrollTargets.join(',')}`);
+    assert.equal(layout.scrollTargets.some((id) => id === 'image' || id === 'preview'), true, `scroll target should be the image, got ${layout.scrollTargets.join(',')}`);
+    assert.equal(layout.dockHidden, false, 'sticky Get the full photo button stays after render');
+    assert.equal(layout.dockText, 'Get the full photo');
+    await page.locator('[data-viz-dock-primary]').click();
+    await page.waitForFunction(() => {
+      const form = document.querySelector('[data-viz-lead]');
+      if (!form) return false;
+      const box = form.getBoundingClientRect();
+      return box.top < window.innerHeight && box.bottom > 0;
+    }, null, { timeout: 4000 });
+    const formAfterClick = await page.locator('[data-viz-lead]').boundingBox();
+    const view = page.viewportSize();
+    assert.ok(formAfterClick && view && formAfterClick.y < view.height && formAfterClick.y + Math.min(formAfterClick.height, 48) > 0, 'sticky button scrolls to the hi-res form');
+    await page.close();
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
 test('a gate 429 puts the gate message and lead form above the fold', {
   skip: !distFile('see-it-in-my-space.html') && 'run npm run build first',
 }, async () => {
