@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { handleVisualize } from '../functions/api/visualize.js';
 import { handleVisualizeLead } from '../functions/api/visualize-lead.js';
 import { finishPrompt } from '../functions/_lib/visualize-provider.js';
+import { DINING_TABLES } from '../functions/_lib/dining-tables.js';
+import { shownWoodForHandle } from '../functions/_lib/shown-woods.js';
 import { offeredFinishIdsForHandle } from '../functions/_lib/table-woods.js';
 import {
   BASE_PAINTS,
@@ -132,6 +134,20 @@ async function postLead(fields, { ip = '198.51.100.141' } = {}) {
     globalThis.fetch = original;
   }
 }
+
+test('Pages Functions resolve shown wood without bundling catalog.json', () => {
+  const catalog = JSON.parse(readFileSync(join(root, 'src/data/catalog.json'), 'utf8'));
+  for (const handle of Object.keys(DINING_TABLES)) {
+    assert.equal(shownWoodForHandle(handle), catalog.products[handle].wood, handle);
+  }
+  assert.equal(shownWoodForHandle(CARLISLE), 'Brown Maple');
+  assert.equal(shownWoodForHandle(TRADITIONS), 'Reclaimed Barnwood');
+  for (const rel of ['functions/api/visualize.js', 'functions/api/visualize-lead.js']) {
+    const source = readFileSync(join(root, rel), 'utf8');
+    assert.equal(source.includes('catalog.json'), false, rel);
+    assert.equal(source.includes("with { type: 'json' }"), false, rel);
+  }
+});
 
 test('two-tone defaults, labels, and allowed base finishes', () => {
   assert.deepEqual(BASE_PAINTS.map((row) => row.label), ['Black', 'Antique White', 'White', 'Gray']);

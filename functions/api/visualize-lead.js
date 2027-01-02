@@ -2,7 +2,7 @@ import { deliverLead, subscribeOmnisend } from '../_lib/deliver.js';
 import { diningTable } from '../_lib/dining-tables.js';
 import { finishAllowed, offeredFinishIdsForHandle } from '../_lib/table-woods.js';
 import { isTwoToneFinish, resolveTwoToneChoice, twoToneLeadLines } from '../../src/data/visualizer-two-tone.mjs';
-import catalog from '../../src/data/catalog.json' with { type: 'json' };
+import { shownWoodForHandle } from '../_lib/shown-woods.js';
 import { canonicalProductUrl } from '../_lib/validate.js';
 import { createUnlock, hasPreviewRecord, inspectUnlock, kvStore, networkUnlockKey } from '../_lib/visualize-gate.js';
 import { visitorNetwork } from '../_lib/visualize-ip.js';
@@ -25,10 +25,6 @@ import {
 const STORE_FAIL = 'The form is not connected yet. Please call (864) 457-2400.';
 const VERIFY_ERROR = 'We could not verify that submission. Please try again, or call the store at (864) 457-2400.';
 const PREVIEW_FIRST = 'Generate a room preview before sending this form.';
-
-function shownWoodForHandle(handle) {
-  return catalog.products?.[String(handle || '')]?.wood || '';
-}
 
 function previewSkipsEmail(env) {
   const mode = String(env?.PUBLIC_SITE_MODE || '').trim().toLowerCase();

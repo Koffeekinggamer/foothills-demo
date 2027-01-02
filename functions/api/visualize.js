@@ -2,7 +2,7 @@ import { diningTable } from '../_lib/dining-tables.js';
 import { finishAllowed, offeredFinishIdsForHandle } from '../_lib/table-woods.js';
 import { NATURAL_STAIN_ID, stainAllowed, stainById, stainChipPath, stainPromptFor, stainRenderLabel } from '../../src/data/table-stains.mjs';
 import { isTwoToneFinish, resolveTwoToneChoice, twoToneRenderOptions } from '../../src/data/visualizer-two-tone.mjs';
-import catalog from '../../src/data/catalog.json' with { type: 'json' };
+import { shownWoodForHandle } from '../_lib/shown-woods.js';
 import { chargeUnlockUse, inspectUnlock, recordPreview } from '../_lib/visualize-gate.js';
 import { resolveRoomPhoto, ROOM_PHOTO_ERROR } from '../_lib/visualize-room-check.js';
 import { editRoomImage, isKeepShownFinish, toDataUrl } from '../_lib/visualize-provider.js';
@@ -43,10 +43,6 @@ const STAIN_ERROR = 'Choose a stain offered for that wood.';
 const IMAGE_FETCH_ERROR = 'We could not load that table photo. Please try another table, or call (864) 457-2400.';
 const PREVIEW_MODELS = ['gpt-image-2.6-sunburst', 'gpt-image-1.5'];
 const PREVIEW_QUALITIES = ['high', 'medium', 'auto'];
-
-function shownWoodForHandle(handle) {
-  return catalog.products?.[String(handle || '')]?.wood || '';
-}
 
 function isProduction(env) {
   return String(env?.PUBLIC_SITE_MODE || '').trim().toLowerCase() === 'production';
