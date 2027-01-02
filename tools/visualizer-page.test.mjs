@@ -141,6 +141,9 @@ test('source pages link See It in My Space from home, nav, and dining table prod
   assert.match(client, /previewUi\.leadGate/);
   assert.match(client, /Unlock 5 more previews/);
   assert.match(client, /Unlock my previews/);
+  assert.match(client, /unlockGateActive/);
+  assert.match(client, /leadFormSubstantiallyInView/);
+  assert.match(read('src/styles/demo.css'), /safe-area-inset-bottom/);
   assert.match(client, /Get the full resolution photo/);
   assert.match(client, /Send my photo and quote/);
   assert.match(read('src/data/visualizer-render.mjs'), /Preparing your preview/);
@@ -1161,6 +1164,109 @@ test('the post-render lead form keeps the same node, typed values, and presence 
     assert.equal(await page.locator('[data-viz-lead]').isVisible(), true, 'returning to preview keeps the hi-res form');
     assert.equal(await page.locator('#viz-name').inputValue(), 'Pat');
     assert.equal(await page.evaluate(() => document.querySelector('[data-viz-lead]') === window.__vizLeadNode), true);
+    await page.close();
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
+test('after a mocked 429 at 390px the sticky button unlocks previews, scrolls to the form, and the submit clears the bottom bars', {
+  skip: !distFile('see-it-in-my-space.html') && 'run npm run build first',
+}, async () => {
+  const { chromium } = await import('playwright-core');
+  const server = await startStatic();
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
+  const gate = 'Fill out the information below to receive your hi-res image and 5 more previews.';
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.route('**/api/visualize-photo', async (route) => {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, token: 'ok', hash: 'abc' }) });
+    });
+    await page.route('**/api/visualize', async (route) => {
+      await route.fulfill({
+        status: 429,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: false, needsLead: true, error: gate }),
+      });
+    });
+    await page.goto(`${server.origin}/see-it-in-my-space?product=${OTHER}`, { waitUntil: 'load' });
+    await page.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+    await page.locator('[data-viz-thumb]').waitFor({ state: 'visible' });
+    await page.locator('[data-viz-dock-primary]').click();
+    await clickContinueToWood(page);
+    await page.locator('[data-finish-id="rustic-walnut"]').click();
+    await page.locator('[data-viz-lead]').waitFor({ state: 'visible', timeout: 8000 });
+    await page.waitForTimeout(500);
+    const afterGate = await page.evaluate(() => {
+      const dock = document.querySelector('[data-viz-dock]');
+      const btn = document.querySelector('[data-viz-dock-primary]');
+      const form = document.querySelector('[data-viz-lead]');
+      const box = form.getBoundingClientRect();
+      const header = document.querySelector('.header').getBoundingClientRect();
+      const visible = Math.max(0, Math.min(box.bottom, window.innerHeight) - Math.max(box.top, header.bottom));
+      return {
+        dockHidden: !dock || dock.hidden,
+        dockText: btn ? (btn.textContent || '').trim() : '',
+        formInView: visible >= Math.min(box.height, window.innerHeight - header.bottom) * 0.4,
+        preparing: (document.body.innerText || '').includes('Preparing your preview'),
+      };
+    });
+    assert.equal(afterGate.preparing, false, '429 does not leave Preparing your preview on screen');
+    if (afterGate.formInView) {
+      assert.equal(afterGate.dockHidden, true, 'sticky button hides while the unlock form is in view');
+      await page.evaluate(() => {
+        const preview = document.querySelector('[data-step="generate"] h2') || document.querySelector('[data-viz-preview-wait]');
+        if (preview) preview.scrollIntoView({ block: 'start' });
+        else window.scrollTo(0, document.documentElement.scrollHeight);
+      });
+      await page.waitForTimeout(300);
+    }
+    await page.locator('[data-viz-dock]').waitFor({ state: 'visible', timeout: 4000 });
+    assert.equal((await page.locator('[data-viz-dock-primary]').textContent() || '').trim(), 'Unlock my previews');
+    await page.locator('[data-viz-dock-primary]').click();
+    await page.waitForFunction(() => {
+      const form = document.querySelector('[data-viz-lead]');
+      const header = document.querySelector('.header');
+      if (!form || !header) return false;
+      const box = form.getBoundingClientRect();
+      const headerBottom = header.getBoundingClientRect().bottom;
+      return box.top >= headerBottom - 1 && box.top < window.innerHeight && box.bottom > headerBottom;
+    }, null, { timeout: 4000 });
+    const formAfterClick = await page.locator('[data-viz-lead]').boundingBox();
+    const headerBox = await page.locator('.header').boundingBox();
+    const view = page.viewportSize();
+    assert.ok(formAfterClick && view && formAfterClick.y < view.height && formAfterClick.y + Math.min(formAfterClick.height, 48) > 0, 'sticky Unlock my previews scrolls to the unlock form');
+    assert.ok(formAfterClick && headerBox && formAfterClick.y >= headerBox.y + headerBox.height - 1, 'unlock form sits below the measured sticky header');
+    await page.locator('[data-viz-lead-submit]').scrollIntoViewIfNeeded();
+    await page.evaluate(() => {
+      const submit = document.querySelector('[data-viz-lead-submit]');
+      if (submit) submit.scrollIntoView({ block: 'end', inline: 'nearest' });
+    });
+    await page.waitForTimeout(300);
+    const clear = await page.evaluate(() => {
+      const submit = document.querySelector('[data-viz-lead-submit]').getBoundingClientRect();
+      const nodes = Array.from(document.querySelectorAll('body *')).filter((el) => {
+        const style = getComputedStyle(el);
+        if (style.position !== 'fixed' && style.position !== 'sticky') return false;
+        if (style.display === 'none' || style.visibility === 'hidden' || el.hidden) return false;
+        const box = el.getBoundingClientRect();
+        if (box.width < 1 || box.height < 1) return false;
+        return box.bottom > window.innerHeight * 0.55;
+      });
+      const overlaps = nodes.filter((el) => {
+        const box = el.getBoundingClientRect();
+        return submit.bottom > box.top + 0.5 && submit.top < box.bottom - 0.5 && submit.right > box.left + 0.5 && submit.left < box.right - 0.5;
+      }).map((el) => el.className || el.tagName);
+      return {
+        submitTop: submit.top,
+        submitBottom: submit.bottom,
+        overlaps,
+        dockHidden: document.querySelector('[data-viz-dock]').hidden,
+      };
+    });
+    assert.deepEqual(clear.overlaps, [], `submit overlaps fixed or sticky bottom elements: ${clear.overlaps.join(', ')}`);
     await page.close();
   } finally {
     await browser.close();
