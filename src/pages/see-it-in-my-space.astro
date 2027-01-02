@@ -5,6 +5,7 @@ import Base from '../layouts/Base.astro';
 import CatalogImg from '../components/CatalogImg.astro';
 import Honeypot from '../components/Honeypot.astro';
 import Turnstile from '../components/Turnstile.astro';
+import VisualizerCompareSlider from '../components/VisualizerCompareSlider.astro';
 import { withBase } from '../data/url';
 import { COLLECTIONS, PRODUCTS } from '../data/catalog';
 import { imageFlag } from '../data/image-flags.mjs';
@@ -297,26 +298,23 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
         </div>
         <div class="viz-preview" data-viz-preview hidden>
           <div class="viz-preview__stage">
-            <div class="viz-slider" data-viz-slider>
-              <img data-viz-before alt="Your dining room before the table preview" width="1280" height="960" decoding="async" />
-              <div class="viz-slider__after" data-viz-after>
-                <canvas data-viz-canvas width="1280" height="960" aria-label="Watermarked room preview with the selected dining table"></canvas>
-              </div>
-              <span class="viz-slider__handle" aria-hidden="true"></span>
-              <span class="viz-slider__rerender" data-viz-rerender hidden>
+            <VisualizerCompareSlider
+              prefix="viz"
+              inputId="viz-compare"
+              label="Compare your room and the preview"
+              beforeAlt="Your dining room before the table preview"
+              width={1280}
+              height={960}
+            >
+              <canvas slot="after" data-viz-canvas width="1280" height="960" aria-label="Watermarked room preview with the selected dining table"></canvas>
+              <span slot="overlay" class="viz-slider__rerender" data-viz-rerender hidden>
                 <span class="viz-render__shimmer" aria-hidden="true"></span>
                 <span class="viz-render__caption">
                   <span class="viz-render__copy" data-viz-rerender-copy>Preparing your photo and table.</span>
                   <span class="viz-elapsed tnum" data-viz-rerender-elapsed></span>
                 </span>
               </span>
-              <label class="sr-only" for="viz-compare">Compare your room and the preview</label>
-              <input id="viz-compare" class="viz-slider__range" data-viz-compare type="range" min="0" max="100" value="50" />
-            </div>
-            <div class="viz-compare__bar">
-              <p class="viz-compare__hint">Drag to compare</p>
-              <button class="viz-compare__btn" type="button" data-viz-toggle aria-pressed="false">Show original only</button>
-            </div>
+            </VisualizerCompareSlider>
           </div>
         </div>
         </div>

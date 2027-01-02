@@ -14,13 +14,20 @@ import {
   shouldLoadHeicConverter,
   teamPhotoErrorMessage,
 } from '../data/team-visualizer-photo.mjs';
+import {
+  TEAM_PAGE_SIZE,
+  filterTeamCatalog,
+  paginateCatalog,
+} from '../data/team-visualizer-catalog.mjs';
+import { formatTeamError } from '../data/team-visualizer-errors.mjs';
+import { applyCompareValue, cycleCompareMode, resetCompareMode } from '../data/visualizer-compare.mjs';
+import { saveTeamRender } from '../data/team-visualizer-download.mjs';
 import { WOOD_FINISHES } from '../data/visualizer.mjs';
 import { TABLE_STAINS, stainsForSpecies } from '../data/table-stains.mjs';
 
 const FINISH_LABEL = Object.fromEntries(WOOD_FINISHES.map((row) => [row.id, row.label]));
 const STAIN_LABEL = Object.fromEntries(TABLE_STAINS.map((row) => [row.id, row.label]));
 const MAX_HISTORY = 12;
-const SESSION_EXPIRED_ERROR = 'Staff session expired. Reload the page to sign in again.';
 
 export function bootTeamVisualizer() {
   const root = document.querySelector('[data-team-visualizer]');
@@ -35,42 +42,94 @@ export function bootTeamVisualizer() {
 
   const fileInput = document.querySelector('#team-photo');
   const cameraFile = document.querySelector('#team-camera-capture');
+  const stageBox = root.querySelector('[data-team-stage-box]');
   const roomImg = root.querySelector('[data-team-room]');
   const empty = root.querySelector('[data-team-empty]');
+  const compareWrap = root.querySelector('[data-team-compare-wrap]');
   const slider = root.querySelector('[data-team-slider]');
   const beforeImg = root.querySelector('[data-team-before]');
   const afterImg = root.querySelector('[data-team-after-img]');
   const afterPane = root.querySelector('[data-team-after]');
   const compare = root.querySelector('[data-team-compare]');
+  const toggleBtn = root.querySelector('[data-team-toggle]');
+  const loadingEl = root.querySelector('[data-team-loading]');
+  const loadingTitle = root.querySelector('[data-team-loading-title]');
+  const loadingSub = root.querySelector('[data-team-loading-sub]');
+  const statusWrap = root.querySelector('[data-team-status-wrap]');
   const statusEl = root.querySelector('[data-team-status]');
+  const reloadBtn = root.querySelector('[data-team-reload]');
   const photoError = root.querySelector('[data-team-photo-error]');
   const renderBtn = root.querySelector('[data-team-render]');
+  const resultActions = root.querySelector('[data-team-result-actions]');
   const downloadBtn = root.querySelector('[data-team-download]');
+  const actionHint = root.querySelector('[data-team-action-hint]');
   const historyEl = root.querySelector('[data-team-history]');
+  const historyEmpty = root.querySelector('[data-team-history-empty]');
   const stainField = root.querySelector('[data-team-stain-field]');
   const searchEl = root.querySelector('[data-team-search]');
-  const spendEl = document.querySelector('[data-team-spend]');
+  const clearSearchBtn = root.querySelector('[data-team-clear-search]');
+  const countEl = root.querySelector('[data-team-count]');
+  const noResultsEl = root.querySelector('[data-team-no-results]');
+  const showMoreBtn = root.querySelector('[data-team-show-more]');
   const cameraModal = root.querySelector('[data-team-camera]');
   const cameraVideo = root.querySelector('[data-team-camera-video]');
   const cameraShot = root.querySelector('[data-team-camera-shot]');
+  const takeBtn = document.querySelector('[data-team-take]');
+
+  const cardByHandle = new Map();
+  root.querySelectorAll('[data-team-card]').forEach((card) => {
+    const h = card.getAttribute('data-handle') || card.querySelector('.team-pick')?.getAttribute('data-handle');
+    if (h) cardByHandle.set(h, card);
+  });
 
   let photo = null;
   let selected = null;
   let previewClean = '';
+  let previewHandle = '';
   let cameraStream = null;
   let cameraBlob = null;
   let cameraShotUrl = '';
+  let activeFacet = 'all';
+  let visibleLimit = TEAM_PAGE_SIZE;
+  let isRendering = false;
+  let elapsedTimer = null;
   const history = [];
 
-  function asset(path) {
-    return base + String(path || '').replace(/^\//, '');
+  function setLoading(active, title = 'Rendering room preview…', sub = 'Usually 35 to 40 seconds.') {
+    if (stageBox) stageBox.setAttribute('aria-busy', active ? 'true' : 'false');
+    if (loadingEl) loadingEl.hidden = !active;
+    if (loadingTitle && title) loadingTitle.textContent = title;
+    if (loadingSub && sub) loadingSub.textContent = sub;
   }
 
-  function setStatus(msg, isError) {
+  function stopElapsedTimer() {
+    if (elapsedTimer) {
+      clearInterval(elapsedTimer);
+      elapsedTimer = null;
+    }
+  }
+
+  function startElapsedTimer() {
+    stopElapsedTimer();
+    const started = Date.now();
+    setLoading(true, 'Rendering room preview… 0s', 'Usually 35 to 40 seconds.');
+    elapsedTimer = setInterval(() => {
+      const sec = Math.max(1, Math.floor((Date.now() - started) / 1000));
+      setLoading(true, `Rendering room preview… ${sec}s`, 'Usually 35 to 40 seconds.');
+    }, 1000);
+  }
+
+  function setStatus(msg, { isError = false, reload = false } = {}) {
     if (!statusEl) return;
-    statusEl.hidden = !msg;
+    const hasMsg = Boolean(msg);
+    if (statusWrap) {
+      statusWrap.hidden = !hasMsg;
+      statusWrap.classList.toggle('is-error', isError);
+    }
+    statusEl.hidden = !hasMsg;
     statusEl.textContent = msg || '';
-    statusEl.classList.toggle('is-error', !!isError);
+    statusEl.classList.toggle('is-error', isError);
+    if (reloadBtn) reloadBtn.hidden = !reload;
   }
 
   function showPhotoError(msg) {
@@ -87,14 +146,59 @@ export function bootTeamVisualizer() {
     return root.querySelector('input[name="team-stain"]:checked')?.value || 'natural';
   }
 
+  function syncSteps() {
+    const steps = root.querySelectorAll('[data-team-step]');
+    const hasPhoto = Boolean(photo);
+    const hasTable = Boolean(selected);
+    const hasPreview = Boolean(previewClean);
+    steps.forEach((el) => {
+      const n = Number(el.getAttribute('data-team-step'));
+      const done = (n === 1 && hasPhoto) || (n === 2 && hasTable) || (n === 3 && hasPhoto && hasTable) || (n === 4 && hasPreview);
+      const active =
+        (n === 1 && !hasPhoto) ||
+        (n === 2 && hasPhoto && !hasTable) ||
+        (n === 3 && hasPhoto && hasTable && !hasPreview) ||
+        (n === 4 && hasPhoto && hasTable);
+      el.classList.toggle('is-done', done);
+      el.classList.toggle('is-active', !done && active);
+    });
+    if (actionHint) {
+      if (!hasPhoto && !hasTable) actionHint.textContent = 'Add a room photo and pick a product to enable Render.';
+      else if (!hasPhoto) actionHint.textContent = 'Add a room photo in Step 1 to enable Render.';
+      else if (!hasTable) actionHint.textContent = 'Pick a product in Step 2 to enable Render.';
+      else if (isRendering) actionHint.textContent = 'Rendering your preview…';
+      else actionHint.textContent = 'Ready to render full-resolution preview.';
+    }
+  }
+
   function updateRenderEnabled() {
-    if (renderBtn) renderBtn.disabled = !(photo && selected);
+    if (renderBtn) renderBtn.disabled = isRendering || !(photo && selected);
+    syncSteps();
   }
 
   function setCompare(value) {
-    const n = Math.max(0, Math.min(100, Number(value) || 0));
-    if (afterPane) afterPane.style.clipPath = `inset(0 0 0 ${n}%)`;
-    if (slider) slider.style.setProperty('--team-split', `${n}%`);
+    applyCompareValue(slider, afterPane, compare, value);
+  }
+
+  function applyCatalogFilter() {
+    const query = (searchEl?.value || '').trim();
+    if (clearSearchBtn) clearSearchBtn.hidden = !query;
+    const matched = filterTeamCatalog(catalog, { query, facet: activeFacet });
+    const page = paginateCatalog(matched, visibleLimit);
+    const visibleHandles = new Set(page.visible.map((row) => row.handle));
+    cardByHandle.forEach((card, handle) => {
+      card.hidden = !visibleHandles.has(handle);
+    });
+    if (countEl) {
+      countEl.textContent = page.total === 0
+        ? '0 matches'
+        : `Showing ${page.visible.length} of ${page.total}`;
+    }
+    if (noResultsEl) noResultsEl.hidden = page.total > 0;
+    if (showMoreBtn) {
+      showMoreBtn.hidden = !page.hasMore;
+      showMoreBtn.textContent = `Show more (${page.remaining} remaining)`;
+    }
   }
 
   function syncFinishes() {
@@ -246,6 +350,7 @@ export function bootTeamVisualizer() {
 
   async function takeFile(file) {
     showPhotoError('');
+    setLoading(true, 'Preparing room photo…', 'Resizing and checking orientation.');
     try {
       const blob = await preparePhoto(file);
       const dataUrl = await blobToDataUrl(blob);
@@ -255,12 +360,15 @@ export function bootTeamVisualizer() {
         roomImg.hidden = false;
       }
       if (empty) empty.hidden = true;
-      if (slider) slider.hidden = true;
-      if (downloadBtn) downloadBtn.hidden = true;
+      if (compareWrap) compareWrap.hidden = true;
+      if (resultActions) resultActions.hidden = true;
       previewClean = '';
+      previewHandle = '';
       updateRenderEnabled();
     } catch (err) {
       showPhotoError(teamPhotoErrorMessage(err && err.kind ? err.kind : 'read'));
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -282,11 +390,12 @@ export function bootTeamVisualizer() {
     }
   }
 
-  function closeCamera() {
+  function closeCamera({ restoreFocus = true } = {}) {
     stopCamera();
     revokeCameraShotUrl();
     cameraBlob = null;
     if (cameraModal) cameraModal.hidden = true;
+    if (restoreFocus && takeBtn) takeBtn.focus();
   }
 
   async function openCamera() {
@@ -306,7 +415,10 @@ export function bootTeamVisualizer() {
       root.querySelector('[data-team-camera-shutter]').hidden = false;
       root.querySelector('[data-team-camera-retake]').hidden = true;
       root.querySelector('[data-team-camera-use]').hidden = true;
-      if (cameraModal) cameraModal.hidden = false;
+      if (cameraModal) {
+        cameraModal.hidden = false;
+        root.querySelector('[data-team-camera-shutter]')?.focus();
+      }
     } catch {
       fileInput?.click();
     }
@@ -315,12 +427,14 @@ export function bootTeamVisualizer() {
   function pushHistory(entry) {
     history.unshift(entry);
     if (history.length > MAX_HISTORY) history.length = MAX_HISTORY;
+    if (historyEmpty) historyEmpty.hidden = history.length > 0;
     if (!historyEl) return;
     historyEl.innerHTML = '';
     history.forEach((item, index) => {
       const li = document.createElement('li');
       const btn = document.createElement('button');
       btn.type = 'button';
+      if (item.preview === previewClean) btn.classList.add('is-current');
       btn.setAttribute('aria-label', `Show render ${index + 1}: ${item.title}`);
       const img = document.createElement('img');
       img.src = item.preview;
@@ -336,19 +450,28 @@ export function bootTeamVisualizer() {
 
   function showPreview(item) {
     previewClean = item.preview;
+    previewHandle = item.handle || selected?.handle || 'room-preview';
     if (beforeImg) beforeImg.src = item.before;
     if (afterImg) afterImg.src = item.preview;
     if (roomImg) roomImg.hidden = true;
     if (empty) empty.hidden = true;
-    if (slider) slider.hidden = false;
-    if (downloadBtn) downloadBtn.hidden = false;
-    setCompare(50);
+    if (compareWrap) compareWrap.hidden = false;
+    if (resultActions) resultActions.hidden = false;
+    resetCompareMode(slider, toggleBtn, setCompare);
+    syncSteps();
+    if (historyEl) {
+      historyEl.querySelectorAll('button').forEach((btn, idx) => {
+        btn.classList.toggle('is-current', history[idx]?.preview === previewClean);
+      });
+    }
   }
 
   async function runRender() {
-    if (!photo || !selected) return;
-    setStatus('Rendering the room preview.');
-    if (renderBtn) renderBtn.disabled = true;
+    if (!photo || !selected || isRendering) return;
+    isRendering = true;
+    setStatus('');
+    updateRenderEnabled();
+    startElapsedTimer();
     try {
       const res = await fetch(root.getAttribute('data-visualize'), {
         method: 'POST',
@@ -363,52 +486,37 @@ export function bootTeamVisualizer() {
         }),
       });
       if (res.type === 'opaqueredirect' || res.status === 401) {
-        setStatus(SESSION_EXPIRED_ERROR, true);
+        const mapped = formatTeamError({ status: res.status, opaqueRedirect: res.type === 'opaqueredirect' });
+        setStatus(mapped.message, { isError: true, reload: mapped.reload });
         return;
       }
       const payload = await res.json().catch(() => ({}));
       if (!res.ok || !payload.ok) {
-        setStatus(payload.error || 'We could not generate that preview.', true);
+        const mapped = formatTeamError({ status: res.status, code: payload.code, error: payload.error });
+        setStatus(mapped.message, { isError: true, reload: mapped.reload });
         return;
       }
       const preview = `data:${payload.mime || 'image/jpeg'};base64,${payload.image}`;
       const item = {
         preview,
         before: photo.dataUrl,
+        handle: selected.handle,
         title: `${selected.title}, ${currentFinish() === 'as-shown' ? 'as shown' : `${FINISH_LABEL[currentFinish()] || currentFinish()}${currentStain() ? `, ${STAIN_LABEL[currentStain()] || currentStain()}` : ''}`}`,
       };
       showPreview(item);
       pushHistory(item);
-      setStatus('Preview ready.');
-      loadSpend();
+      setStatus(`Preview ready: ${item.title}.`);
     } catch {
-      setStatus('We could not generate that preview.', true);
+      const mapped = formatTeamError({});
+      setStatus(mapped.message, { isError: true });
     } finally {
+      stopElapsedTimer();
+      setLoading(false);
+      isRendering = false;
       updateRenderEnabled();
     }
   }
 
-  async function loadSpend() {
-    if (!spendEl) return;
-    try {
-      const res = await fetch(root.getAttribute('data-spend'), {
-        redirect: 'manual',
-        headers: { Accept: 'application/json' },
-      });
-      if (res.type === 'opaqueredirect' || res.status === 401) {
-        spendEl.textContent = SESSION_EXPIRED_ERROR;
-        return;
-      }
-      const payload = await res.json().catch(() => ({}));
-      if (!res.ok || !payload.ok) {
-        spendEl.textContent = payload.error || 'Month spend unavailable';
-        return;
-      }
-      spendEl.textContent = `Month spend: $${Number(payload.spentUsd).toFixed(2)} of $${payload.budgetUsd}`;
-    } catch {
-      spendEl.textContent = 'Month spend unavailable';
-    }
-  }
 
   function mockRoomPhoto() {
     const sample = document.createElement('canvas');
@@ -452,16 +560,17 @@ export function bootTeamVisualizer() {
     const item = {
       preview: after.toDataURL('image/jpeg', 0.9),
       before: photo.dataUrl,
+      handle: selected ? selected.handle : 'mock-table',
       title: selected ? selected.title : 'Mock table',
     };
     showPreview(item);
     pushHistory(item);
-    if (spendEl) spendEl.textContent = 'Month spend: $12.40 of $500';
     setStatus('Mock result for local screenshots. This is not a live render.');
   }
 
   document.querySelector('[data-team-upload]')?.addEventListener('click', () => fileInput?.click());
-  document.querySelector('[data-team-take]')?.addEventListener('click', openCamera);
+  takeBtn?.addEventListener('click', openCamera);
+  reloadBtn?.addEventListener('click', () => window.location.reload());
   fileInput?.addEventListener('change', () => { if (fileInput.files?.[0]) takeFile(fileInput.files[0]); });
   cameraFile?.addEventListener('change', () => { if (cameraFile.files?.[0]) takeFile(cameraFile.files[0]); });
   root.querySelectorAll('.team-pick').forEach((btn) => {
@@ -471,22 +580,52 @@ export function bootTeamVisualizer() {
     input.addEventListener('change', syncStains);
   });
   searchEl?.addEventListener('input', () => {
-    const q = (searchEl.value || '').trim().toLowerCase();
-    root.querySelectorAll('[data-team-card]').forEach((card) => {
-      card.hidden = q ? !(card.getAttribute('data-search') || '').includes(q) : false;
+    visibleLimit = TEAM_PAGE_SIZE;
+    applyCatalogFilter();
+  });
+  clearSearchBtn?.addEventListener('click', () => {
+    if (searchEl) {
+      searchEl.value = '';
+      searchEl.focus();
+    }
+    visibleLimit = TEAM_PAGE_SIZE;
+    applyCatalogFilter();
+  });
+  root.querySelectorAll('[data-team-facet]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeFacet = btn.getAttribute('data-team-facet') || 'all';
+      visibleLimit = TEAM_PAGE_SIZE;
+      root.querySelectorAll('[data-team-facet]').forEach((pill) => {
+        const on = pill === btn;
+        pill.classList.toggle('is-active', on);
+        pill.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      applyCatalogFilter();
     });
   });
+  root.querySelector('[data-team-reset-filters]')?.addEventListener('click', () => {
+    if (searchEl) searchEl.value = '';
+    activeFacet = 'all';
+    visibleLimit = TEAM_PAGE_SIZE;
+    root.querySelectorAll('[data-team-facet]').forEach((pill) => {
+      const on = pill.getAttribute('data-team-facet') === 'all';
+      pill.classList.toggle('is-active', on);
+      pill.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    applyCatalogFilter();
+    searchEl?.focus();
+  });
+  showMoreBtn?.addEventListener('click', () => {
+    visibleLimit += TEAM_PAGE_SIZE;
+    applyCatalogFilter();
+  });
   renderBtn?.addEventListener('click', runRender);
-  downloadBtn?.addEventListener('click', () => {
+  downloadBtn?.addEventListener('click', async () => {
     if (!previewClean) return;
-    const a = document.createElement('a');
-    a.href = previewClean;
-    a.download = 'foothills-team-room-preview.jpg';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    await saveTeamRender(previewClean, { handle: previewHandle || selected?.handle });
   });
   compare?.addEventListener('input', () => setCompare(compare.value));
+  toggleBtn?.addEventListener('click', () => cycleCompareMode(slider, toggleBtn, setCompare));
   root.querySelector('[data-team-camera-shutter]')?.addEventListener('click', () => {
     if (!cameraVideo?.videoWidth) return;
     const shot = document.createElement('canvas');
@@ -519,13 +658,19 @@ export function bootTeamVisualizer() {
   });
   root.querySelector('[data-team-camera-use]')?.addEventListener('click', () => {
     const blob = cameraBlob;
-    closeCamera();
+    closeCamera({ restoreFocus: false });
     if (blob) takeFile(blob);
   });
-  root.querySelector('[data-team-camera-close]')?.addEventListener('click', closeCamera);
+  root.querySelector('[data-team-camera-close]')?.addEventListener('click', () => closeCamera());
+  root.querySelector('[data-team-camera-cancel]')?.addEventListener('click', () => closeCamera());
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && cameraModal && !cameraModal.hidden) {
+      closeCamera();
+    }
+  });
 
   syncFinishes();
+  applyCatalogFilter();
   updateRenderEnabled();
   if (wantsMockResult()) showMockResult();
-  else loadSpend();
 }

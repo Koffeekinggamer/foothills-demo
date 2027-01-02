@@ -1,0 +1,13 @@
+/* Shared before/after room comparison slider used by public and team visualizers. */
+.viz-slider { --viz-split: 50%; position: relative; aspect-ratio: 4 / 3; background: var(--c-linen); border: 1px solid var(--c-line); border-radius: 12px; overflow: hidden; }
+.viz-slider img, .viz-slider canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.viz-slider__after { position: absolute; inset: 0; clip-path: inset(0 0 0 50%); }
+.viz-slider__handle { position: absolute; top: 0; bottom: 0; left: var(--viz-split); width: 2px; background: var(--c-white); box-shadow: 0 0 0 1px rgba(31, 29, 26, .18); transform: translateX(-50%); pointer-events: none; z-index: 3; }
+.viz-slider__handle::after { content: ""; position: absolute; top: 50%; left: 50%; width: 2.25rem; height: 2.25rem; border: 2px solid var(--c-white); border-radius: var(--r-pill, 999px); background: var(--accent, var(--c-forest)); box-shadow: 0 6px 16px -8px rgba(31, 29, 26, .55); transform: translate(-50%, -50%); }
+.viz-slider[data-mode="before"] .viz-slider__handle,
+.viz-slider[data-mode="after"] .viz-slider__handle { display: none; }
+.viz-slider__range { position: absolute; inset: 0; z-index: 4; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+.viz-slider__range:focus-visible { opacity: 1; outline: 2px solid var(--focus, var(--c-forest)); outline-offset: -4px; }
+.viz-compare__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-top: var(--sp-3); max-width: 52rem; }
+.viz-compare__hint { margin: 0; font-size: var(--fs-small); color: var(--text-muted); }
+.viz-compare__btn { min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--accent, var(--c-forest)); font: inherit; font-size: var(--fs-small); font-weight: var(--fw-medium); cursor: pointer; }

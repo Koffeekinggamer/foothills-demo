@@ -43,9 +43,9 @@ const IMAGE_FETCH_ERROR = 'We could not load that table photo. Please try anothe
 const DAILY_ERROR = "This staff account has reached today's team render limit.";
 const TEAM_DAILY_CAP_ERROR = "Today's team render limit is reached. Please try again tomorrow.";
 const CONCURRENT_ERROR = 'Team previews are busy right now. Please wait a few seconds and try again.';
-const BUDGET_ERROR = 'Visualizer renders are paused for the rest of this month.';
+const BUDGET_ERROR = 'Room previews are temporarily paused. Please try again later or check with the store admin.';
 const DISABLED_ERROR = 'Team renders paused. The visualizer is turned off.';
-const QUOTA_ERROR = 'Team renders paused after an OpenAI quota or billing error. Please try again later.';
+const QUOTA_ERROR = 'Room previews are temporarily paused. Please try again later or check with the store admin.';
 const TEAM_HEADERS = { vary: 'Cf-Access-Jwt-Assertion, Origin' };
 
 function teamJson(data, status, extraHeaders) {

@@ -33,12 +33,10 @@ test('the team visualizer page is staff-only, noindex, and lists Furniture plus 
   assert.match(page, /Upload a photo/);
   assert.match(page, /capture="environment"/);
   assert.match(page, /image\/heic/);
-  assert.match(page, /data-team-compare/);
-  assert.match(page, /Download full-res/);
+  assert.match(page, /VisualizerCompareSlider/);
+  assert.match(page, /Download photo/);
   assert.match(page, /data-team-history/);
-  assert.match(page, /data-team-spend/);
   assert.match(page, /\/api\/team\/visualize/);
-  assert.match(page, /\/api\/team\/spend/);
   assert.equal(TEAM_TABS[0].id, 'furniture');
   assert.equal(TEAM_TABS[0].enabled, true);
   assert.equal(TEAM_TABS[1].label, 'Kitchen Design (coming soon)');
@@ -134,4 +132,40 @@ test('team client preserves filename for HEIC fallback, revokes camera object UR
   assert.match(client, /revokeObjectURL/);
   assert.match(client, /MAX_HISTORY/);
   assert.match(client, /opaqueredirect/);
+});
+
+test('team visualizer UI exposes step flow, accessible tabs, loading overlay, scalable picker controls, and focus-visible styles', () => {
+  const page = read('src/pages/team/visualizer.astro');
+  const tabNav = read('src/components/team/TeamTabNav.astro');
+  const css = read('src/styles/team-visualizer.css');
+  assert.match(page, /data-team-steps/);
+  assert.match(page, /data-team-loading/);
+  assert.match(page, /data-team-reload/);
+  assert.match(page, /data-team-clear-search/);
+  assert.match(page, /data-team-count/);
+  assert.match(page, /data-team-show-more/);
+  assert.match(page, /data-team-no-results/);
+  assert.match(page, /role="tabpanel"/);
+  assert.match(tabNav, /role="tablist"/);
+  assert.match(tabNav, /role="tab"/);
+  assert.match(css, /:focus-visible/);
+  assert.match(css, /prefers-reduced-motion/);
+});
+
+test('staff UI hides spend completely and reuses the shared public compare slider component', () => {
+  const page = read('src/pages/team/visualizer.astro');
+  const header = read('src/components/team/TeamHeader.astro');
+  const client = read('src/scripts/team-visualizer-client.js');
+  const slider = read('src/components/VisualizerCompareSlider.astro');
+  const pubPage = read('src/pages/see-it-in-my-space.astro');
+
+  for (const text of [page, header, client]) {
+    assert.equal(text.includes('data-team-spend'), false);
+    assert.equal(text.includes('/api/team/spend'), false);
+    assert.equal(text.includes('Month spend'), false);
+  }
+  assert.match(page, /VisualizerCompareSlider/);
+  assert.match(pubPage, /VisualizerCompareSlider/);
+  assert.match(slider, /Drag to compare/);
+  assert.match(slider, /Show original only/);
 });

@@ -1,0 +1,18 @@
+---
+---
+<div class="team-camera" data-team-camera hidden role="dialog" aria-modal="true" aria-labelledby="team-camera-title">
+  <div class="team-camera__panel">
+    <div class="team-camera__head">
+      <h2 class="h3" id="team-camera-title">Take a photo</h2>
+      <button class="team-icon-btn" type="button" data-team-camera-close aria-label="Close camera">×</button>
+    </div>
+    <video data-team-camera-video autoplay playsinline muted></video>
+    <img data-team-camera-shot alt="Captured room photo" width="1280" height="960" hidden />
+    <div class="btn-row">
+      <button class="btn" type="button" data-team-camera-shutter>Capture</button>
+      <button class="btn btn--secondary" type="button" data-team-camera-retake hidden>Retake</button>
+      <button class="btn" type="button" data-team-camera-use hidden>Use photo</button>
+      <button class="btn btn--secondary" type="button" data-team-camera-cancel>Cancel</button>
+    </div>
+  </div>
+</div>

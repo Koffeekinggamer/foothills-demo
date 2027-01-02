@@ -1,0 +1,25 @@
+---
+export interface TeamTabItem {
+  id: string;
+  label: string;
+  enabled: boolean;
+}
+interface Props {
+  tabs: TeamTabItem[];
+}
+const { tabs } = Astro.props;
+---
+<nav class="team-tabs" role="tablist" aria-label="Visualizer tools">
+  {tabs.map((tab) => (
+    <button
+      id={`team-tab-${tab.id}`}
+      class:list={['team-tabs__btn', tab.enabled && 'is-current']}
+      type="button"
+      role="tab"
+      data-team-tab={tab.id}
+      disabled={!tab.enabled}
+      aria-selected={tab.enabled ? 'true' : 'false'}
+      aria-controls={`team-panel-${tab.id}`}
+    >{tab.label}</button>
+  ))}
+</nav>

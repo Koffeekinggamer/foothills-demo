@@ -310,8 +310,8 @@ test('rustic walnut stain other than Natural is rejected', async () => {
 });
 
 test('spend status fails closed in production when the ledger binding is missing', async () => {
-  const env = baseEnv({ VISUALIZER_LIMITS: undefined });
-  const { status, payload } = await postTeam({}, env, { path: '/api/team/spend' });
+  const env = baseEnv({ VISUALIZER_LIMITS: undefined, VISUALIZER_TESTER_SECRET: 'admin-secret' });
+  const { status, payload } = await postTeam({}, env, { path: '/api/team/spend', headers: { 'x-visualizer-tester-secret': 'admin-secret' } });
   assert.equal(status, 503);
   assert.equal(payload.ok, false);
   assert.match(payload.error, /team renders paused/i);
@@ -371,11 +371,11 @@ test('a team POST without an Origin header is rejected', async () => {
   assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
 });
 
-test('spend status reports month-to-date spend against the $500 budget', async () => {
+test('spend status reports month-to-date spend against the $500 budget for admin requests', async () => {
   const limits = memoryLimits();
+  limits.state.monthKey = etParts().monthKey;
   limits.state.monthSpentMicros = 12_500_000;
-  const env = baseEnv({ VISUALIZER_LIMITS: limits });
-  const { status, payload } = await postTeam({}, env, { path: '/api/team/spend' });
+  const { status, payload } = await postTeam({}, baseEnv({ VISUALIZER_LIMITS: limits, VISUALIZER_TESTER_SECRET: 'admin-secret' }), { path: '/api/team/spend', headers: { 'x-visualizer-tester-secret': 'admin-secret' } });
   assert.equal(status, 200);
   assert.equal(payload.ok, true);
   assert.equal(payload.spentUsd, 12.5);
@@ -683,7 +683,7 @@ test('team visualize rejects non-JSON Content-Type with 415 before the provider'
 
 test('team visualize and spend responses include Vary for Access JWT and Origin', async () => {
   const env = baseEnv();
-  const spend = await postTeam(null, env, { path: '/api/team/spend' });
+  const spend = await postTeam(null, { ...env, VISUALIZER_TESTER_SECRET: 'admin-secret' }, { path: '/api/team/spend', headers: { 'x-visualizer-tester-secret': 'admin-secret' } });
   assert.equal(spend.status, 200);
   assert.match(String(spend.headers.get('vary') || ''), /Cf-Access-Jwt-Assertion/i);
   assert.match(String(spend.headers.get('vary') || ''), /Origin/i);
@@ -786,4 +786,16 @@ test('team ledger enforces client-wide rendersPerDay cap across staff and prunes
   assert.equal(nextDay.ok, true);
   const oldKeys = Object.keys(state.teamDaily).filter((k) => !k.endsWith(`:${etParts(day2).dayKey}`));
   assert.deepEqual(oldKeys, []);
+});
+
+test('spend status returns 403 with no budget numbers for regular staff browsers', async () => {
+  const limits = memoryLimits();
+  limits.state.monthKey = etParts().monthKey;
+  limits.state.monthSpentMicros = 12_400_000;
+  const { status, payload } = await postTeam({}, baseEnv({ VISUALIZER_LIMITS: limits, VISUALIZER_TESTER_SECRET: 'admin-secret' }), { path: '/api/team/spend' });
+  assert.equal(status, 403);
+  assert.equal(payload.ok, false);
+  assert.equal('spentUsd' in payload, false);
+  assert.equal('budgetUsd' in payload, false);
+  assert.equal('stopAtUsd' in payload, false);
 });
