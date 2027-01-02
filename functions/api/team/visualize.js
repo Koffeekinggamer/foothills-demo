@@ -9,12 +9,9 @@ import {
   tripBudgetCircuit,
 } from '../../_lib/visualize-budget.js';
 import {
-  isPreviewDeployment,
-  isTesterRequest,
   limitsBinding,
   visualizerDisabled,
 } from '../../_lib/visualize-guard.js';
-import { isPagesDevHost, requestHost } from '../../_lib/visualize-request.js';
 import { isQuotaOrBillingError } from '../../_lib/visualize-pricing.js';
 import { editRoomImage, isKeepShownFinish, toDataUrl } from '../../_lib/visualize-provider.js';
 import {
@@ -44,31 +41,24 @@ const IMAGE_FETCH_ERROR = 'We could not load that table photo. Please try anothe
 const DAILY_ERROR = "This staff account has reached today's team render limit.";
 const BUDGET_ERROR = 'Visualizer renders are paused for the rest of this month.';
 const DISABLED_ERROR = 'Team renders paused. The visualizer is turned off.';
-const PREVIEW_ERROR = 'Preview deployments do not make paid renders unless a tester secret is present.';
 const QUOTA_ERROR = 'Team renders paused after an OpenAI quota or billing error. Please try again later.';
 
 async function readJson(request) {
   return readJsonBody(request);
 }
 
-async function teamPaidCallGate(env, request) {
+async function teamPaidCallGate(env) {
   if (visualizerDisabled(env)) {
     return { ok: false, status: 503, error: DISABLED_ERROR, code: 'disabled' };
   }
   if (!limitsBinding(env)) {
     return { ok: false, status: 503, error: TEAM_PAUSED, code: 'not_configured' };
   }
-  const tester = await isTesterRequest(env, request);
-  const host = requestHost(request);
-  const branch = String(env?.CF_PAGES_BRANCH || '').trim();
-  const mode = String(env?.PUBLIC_SITE_MODE || '').trim().toLowerCase();
-  const previewHost = isPagesDevHost(host);
-  const previewBranch = Boolean(branch && branch !== 'main');
-  const lockedMode = mode !== 'production' && mode !== 'development';
-  if ((previewHost || previewBranch || lockedMode || isPreviewDeployment(env, request)) && !tester) {
-    return { ok: false, status: 403, error: PREVIEW_ERROR, code: 'preview_paid_blocked' };
-  }
-  return { ok: true, tester };
+  // Reached only after verifyTeamAccess accepted a staff Access JWT (signature, iss, aud,
+  // exp, allowed email domain). That sign-in is stronger than the tester secret, which a
+  // staff browser cannot send, so preview hosts, non-main branches, and locked modes do
+  // not need the tester secret on the team path. Spend still goes through the ledger.
+  return { ok: true };
 }
 
 function denyReserve(hold) {
@@ -114,7 +104,7 @@ export async function handleTeamVisualize(context) {
   if (!access.ok) return json({ ok: false, error: access.error }, 401);
   if (!teamOriginAllowed(request)) return json({ ok: false, error: 'Bad origin' }, 403);
 
-  const gate = await teamPaidCallGate(env, request);
+  const gate = await teamPaidCallGate(env);
   if (!gate.ok) return json({ ok: false, error: gate.error, code: gate.code }, gate.status);
 
   const incoming = await readJson(request);

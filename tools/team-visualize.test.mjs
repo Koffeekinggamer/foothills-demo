@@ -269,14 +269,18 @@ test('VISUALIZER_DISABLED stops team renders', async () => {
   assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
 });
 
-test('preview deployments make no paid calls without the tester secret', async () => {
+test('preview deployments allow paid team calls for a verified staff JWT without the tester secret', async () => {
   const env = baseEnv({
     PUBLIC_SITE_MODE: 'staging',
     VISUALIZER_TESTER_SECRET: 'preview-secret',
   });
-  const blocked = await postTeam(body(), env);
-  assert.equal(blocked.status, 403);
-  assert.equal(blocked.calls.includes('https://api.openai.com/v1/images/edits'), false);
+  const staff = await postTeam(body(), env);
+  assert.equal(staff.status, 200);
+  assert.equal(staff.payload.ok, true);
+
+  const noJwt = await postTeam(body(), env, { jwt: '' });
+  assert.equal(noJwt.status, 401);
+  assert.equal(noJwt.calls.includes('https://api.openai.com/v1/images/edits'), false);
 
   const allowed = await postTeam(body(), env, {
     headers: { 'X-Visualizer-Tester-Secret': 'preview-secret' },
@@ -330,13 +334,15 @@ test('unset, empty, and unknown site modes fail closed without a ledger', async 
   }
 });
 
-test('unset, empty, and unknown site modes still require the tester secret before a paid call', async () => {
+test('unset, empty, and unknown site modes allow a verified staff JWT without the tester secret', async () => {
   for (const mode of [undefined, '', 'demo']) {
     const env = baseEnv({ PUBLIC_SITE_MODE: mode, VISUALIZER_TESTER_SECRET: 'preview-secret' });
     if (mode === undefined) delete env.PUBLIC_SITE_MODE;
-    const blocked = await postTeam(body(), env);
-    assert.equal(blocked.status, 403, `mode ${JSON.stringify(mode)}`);
-    assert.equal(blocked.calls.includes('https://api.openai.com/v1/images/edits'), false);
+    const staff = await postTeam(body(), env);
+    assert.equal(staff.status, 200, `mode ${JSON.stringify(mode)}`);
+    const noJwt = await postTeam(body(), env, { jwt: '' });
+    assert.equal(noJwt.status, 401, `mode ${JSON.stringify(mode)}`);
+    assert.equal(noJwt.calls.includes('https://api.openai.com/v1/images/edits'), false);
   }
 });
 
@@ -437,14 +443,16 @@ test('a team dailyCount above the staff limit fails closed', async () => {
   assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
 });
 
-test('preview hosts require the tester secret even when PUBLIC_SITE_MODE is production', async () => {
+test('preview hosts allow a verified staff JWT without the tester secret even when PUBLIC_SITE_MODE is production', async () => {
   const env = baseEnv({
     PUBLIC_SITE_MODE: 'production',
     VISUALIZER_TESTER_SECRET: 'preview-secret',
   });
-  const blocked = await postTeam(body(), env, { host: 'https://foothills-site.pages.dev' });
-  assert.equal(blocked.status, 403);
-  assert.equal(blocked.calls.includes('https://api.openai.com/v1/images/edits'), false);
+  const staff = await postTeam(body(), env, { host: 'https://foothills-site.pages.dev' });
+  assert.equal(staff.status, 200);
+  const noJwt = await postTeam(body(), env, { host: 'https://foothills-site.pages.dev', jwt: '' });
+  assert.equal(noJwt.status, 401);
+  assert.equal(noJwt.calls.includes('https://api.openai.com/v1/images/edits'), false);
 
   const allowed = await postTeam(body(), env, {
     host: 'https://foothills-site.pages.dev',
@@ -453,15 +461,17 @@ test('preview hosts require the tester secret even when PUBLIC_SITE_MODE is prod
   assert.equal(allowed.status, 200);
 });
 
-test('a non-main Pages branch requires the tester secret even when PUBLIC_SITE_MODE is production', async () => {
+test('a non-main Pages branch allows a verified staff JWT without the tester secret even when PUBLIC_SITE_MODE is production', async () => {
   const env = baseEnv({
     PUBLIC_SITE_MODE: 'production',
     CF_PAGES_BRANCH: 'cursor/team-room-visualizer-1b2f',
     VISUALIZER_TESTER_SECRET: 'preview-secret',
   });
-  const blocked = await postTeam(body(), env);
-  assert.equal(blocked.status, 403);
-  assert.equal(blocked.calls.includes('https://api.openai.com/v1/images/edits'), false);
+  const staff = await postTeam(body(), env);
+  assert.equal(staff.status, 200);
+  const noJwt = await postTeam(body(), env, { jwt: '' });
+  assert.equal(noJwt.status, 401);
+  assert.equal(noJwt.calls.includes('https://api.openai.com/v1/images/edits'), false);
 });
 
 test('a provider timeout commits the team reservation as spent', async () => {
@@ -545,4 +555,120 @@ test('a catalog fetch failure before the provider releases the team reservation'
   const render = reservationRows(limits).find((row) => row.kind === 'render');
   assert.equal(render.status, 'released');
   assert.equal(limits.state.monthSpentMicros, 0);
+});
+
+// Preview team renders: a server-verified staff Access JWT is enough on preview hosts.
+
+function forgedStaffJwt() {
+  const { privateKey: otherKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const now = Math.floor(Date.now() / 1000);
+  const body = `${b64url({ alg: 'RS256', kid: KID, typ: 'JWT' })}.${b64url({
+    aud: [AUD], email: STAFF, exp: now + 3600, iat: now, iss: TEAM_DOMAIN, nbf: now - 10, sub: 'staff-1',
+  })}`;
+  return `${body}.${sign('RSA-SHA256', Buffer.from(body), otherKey).toString('base64url')}`;
+}
+
+const PREVIEW_HOST = 'https://cursor-team-room-visualizer.foothills-site.pages.dev';
+
+function previewEnv(extra = {}) {
+  return baseEnv({
+    PUBLIC_SITE_MODE: 'staging',
+    CF_PAGES_BRANCH: 'cursor/team-room-visualizer-1b2f',
+    VISUALIZER_TESTER_SECRET: 'preview-secret',
+    ...extra,
+  });
+}
+
+test('a verified staff Access JWT allows a team render on a preview host without the tester secret', async () => {
+  const { status, payload, calls } = await postTeam(body(), previewEnv(), { host: PREVIEW_HOST });
+  assert.equal(status, 200);
+  assert.equal(payload.ok, true);
+  assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), true);
+});
+
+test('a verified staff Access JWT allows a team render on a non-main branch and staging mode', async () => {
+  const { status, payload } = await postTeam(body(), previewEnv(), { host: 'https://foothillsamishfurniture.com' });
+  assert.equal(status, 200);
+  assert.equal(payload.ok, true);
+});
+
+test('a preview team render without an Access JWT is refused before the provider', async () => {
+  const { status, calls } = await postTeam(body(), previewEnv(), { host: PREVIEW_HOST, jwt: '' });
+  assert.equal(status, 401);
+  assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
+});
+
+test('a preview team render without an Access JWT is refused even with the tester secret', async () => {
+  const { status, calls } = await postTeam(body(), previewEnv(), {
+    host: PREVIEW_HOST,
+    jwt: '',
+    headers: { 'X-Visualizer-Tester-Secret': 'preview-secret' },
+  });
+  assert.equal(status, 401);
+  assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
+});
+
+test('a preview team render with a forged Access JWT is refused before the provider', async () => {
+  const { status, calls } = await postTeam(body(), previewEnv(), { host: PREVIEW_HOST, jwt: forgedStaffJwt() });
+  assert.equal(status, 401);
+  assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
+});
+
+test('a preview team render with a staff JWT for a non-staff email domain is refused', async () => {
+  const { status, calls } = await postTeam(body(), previewEnv(), { host: PREVIEW_HOST, jwt: staffJwt('someone@gmail.com') });
+  assert.equal(status, 401);
+  assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
+});
+
+test('the tester secret still lets automation render on preview when a staff JWT is present', async () => {
+  const { status } = await postTeam(body(), previewEnv(), {
+    host: PREVIEW_HOST,
+    headers: { 'X-Visualizer-Tester-Secret': 'preview-secret' },
+  });
+  assert.equal(status, 200);
+});
+
+test('a verified staff JWT on preview still pauses on quota_paused from the shared ledger', async () => {
+  const limits = fakeLimits({ ok: false, code: 'quota_paused', status: 503, reason: 'quota' }, { status: 503 });
+  const { status, payload, calls } = await postTeam(body(), previewEnv({ VISUALIZER_LIMITS: limits }), { host: PREVIEW_HOST });
+  assert.equal(status, 503);
+  assert.equal(payload.code, 'quota_paused');
+  assert.deepEqual(limits.ops, ['reserve']);
+  assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
+});
+
+test('a verified staff JWT on preview still fails closed when the shared ledger is missing', async () => {
+  const { status, calls } = await postTeam(body(), previewEnv({ VISUALIZER_LIMITS: undefined }), { host: PREVIEW_HOST });
+  assert.equal(status, 503);
+  assert.equal(calls.includes('https://api.openai.com/v1/images/edits'), false);
+});
+
+test('a verified staff JWT on preview still reserves on the shared ledger before rendering', async () => {
+  const limits = memoryLimits();
+  const { status } = await postTeam(body(), previewEnv({ VISUALIZER_LIMITS: limits }), { host: PREVIEW_HOST });
+  assert.equal(status, 200);
+  const rows = reservationRows(limits);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].status, 'committed');
+  assert.equal(rows[0].clientId, 'team-app');
+});
+
+test('the public visualizer guard still blocks paid calls on preview hosts without the tester secret', async () => {
+  const { paidCallGate } = await import('../functions/_lib/visualize-guard.js');
+  const env = {
+    PUBLIC_SITE_MODE: 'staging',
+    CF_PAGES_BRANCH: 'cursor/team-room-visualizer-1b2f',
+    VISUALIZER_TESTER_SECRET: 'preview-secret',
+    VISUALIZER_KV: memoryKv(),
+    VISUALIZER_LIMITS: memoryLimits(),
+    TURNSTILE_SECRET_KEY: 'turnstile',
+    VISUALIZER_TOKEN_SECRET: 'token-secret',
+  };
+  const request = new Request(`${PREVIEW_HOST}/api/visualize`, {
+    method: 'POST',
+    headers: { 'Cf-Access-Jwt-Assertion': staffJwt() },
+  });
+  const gate = await paidCallGate(env, request);
+  assert.equal(gate.ok, false);
+  assert.equal(gate.code, 'preview_host');
 });
