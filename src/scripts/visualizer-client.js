@@ -682,15 +682,13 @@ export function bootVisualizer() {
   function placeLeadCard() {
     if (!leadCard) return;
     const steps = root.querySelector('.viz-steps');
-    const generate = root.querySelector('[data-step="generate"]');
+    if (!steps || !steps.parentNode) return;
     const afterResult = !!(previewWrap && !previewWrap.hidden && previewUi.needsLead && !previewUi.leadGate);
-    if (afterResult && generate) {
-      const unlockEl = generate.querySelector('[data-viz-unlock]');
-      if (unlockEl) generate.insertBefore(leadCard, unlockEl);
-      else generate.appendChild(leadCard);
+    if (afterResult) {
+      if (leadCard.previousElementSibling !== steps) steps.parentNode.insertBefore(leadCard, steps.nextSibling);
       return;
     }
-    if (steps && steps.parentNode) steps.parentNode.insertBefore(leadCard, steps);
+    if (leadCard.nextElementSibling !== steps) steps.parentNode.insertBefore(leadCard, steps);
   }
 
   function scrollNoticeIntoView(target) {

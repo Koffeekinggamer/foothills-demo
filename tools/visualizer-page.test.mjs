@@ -1091,6 +1091,83 @@ test('after a mocked render at 390 and 1440 the stepper sits below the sticky he
   }
 });
 
+test('the post-render lead form keeps the same node, typed values, and presence across step switches', {
+  skip: !distFile('see-it-in-my-space.html') && 'run npm run build first',
+}, async () => {
+  const { chromium } = await import('playwright-core');
+  const server = await startStatic();
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
+  const preview = jpeg.toString('base64');
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.route('**/api/visualize-photo', async (route) => {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, token: 'ok', hash: 'abc' }) });
+    });
+    await page.route('**/api/visualize', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true, mime: 'image/jpeg', image: preview, remaining: 0, needsLead: true }),
+      });
+    });
+    await page.goto(`${server.origin}/see-it-in-my-space?product=${OTHER}`, { waitUntil: 'load' });
+    await page.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+    await page.locator('[data-viz-thumb]').waitFor({ state: 'visible' });
+    await page.locator('[data-viz-dock-primary]').click();
+    await clickContinueToWood(page);
+    await page.locator('[data-finish-id="as-shown"]').click();
+    await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
+    await page.locator('[data-viz-lead]').waitFor({ state: 'visible', timeout: 8000 });
+    await page.locator('#viz-name').fill('Pat');
+    await page.locator('#viz-email').fill('pat@example.com');
+    await page.locator('#viz-name').focus();
+    const before = await page.evaluate(() => {
+      const form = document.querySelector('[data-viz-lead]');
+      window.__vizLeadNode = form;
+      const widget = form.querySelector('[data-turnstile]');
+      return {
+        widgetId: widget ? widget.getAttribute('data-widget-id') : '',
+        name: document.querySelector('#viz-name').value,
+        email: document.querySelector('#viz-email').value,
+      };
+    });
+    assert.equal(before.name, 'Pat');
+    assert.equal(before.email, 'pat@example.com');
+
+    for (const step of ['wood', 'table', 'photo', 'generate']) {
+      await page.locator(`[data-viz-goto="${step}"]`).click();
+      const state = await page.evaluate(() => {
+        const form = document.querySelector('[data-viz-lead]');
+        const widget = form && form.querySelector('[data-turnstile]');
+        return {
+          sameNode: form === window.__vizLeadNode,
+          visible: !!(form && !form.hidden && (form.offsetWidth || form.offsetHeight || form.getClientRects().length)),
+          name: document.querySelector('#viz-name').value,
+          email: document.querySelector('#viz-email').value,
+          widgetId: widget ? widget.getAttribute('data-widget-id') : '',
+        };
+      });
+      assert.equal(state.sameNode, true, `${step} keeps the same lead form node`);
+      assert.equal(state.visible, true, `${step} keeps the lead form present after a successful render`);
+      assert.equal(state.name, 'Pat', `${step} keeps the typed name`);
+      assert.equal(state.email, 'pat@example.com', `${step} keeps the typed email`);
+      assert.equal(state.widgetId, before.widgetId, `${step} keeps the same Turnstile widget`);
+    }
+
+    await page.locator('[data-viz-goto="wood"]').click();
+    assert.equal(await page.locator('[data-viz-lead]').isVisible(), true, 'wood step keeps the hi-res form available');
+    await page.locator('[data-viz-goto="generate"]').click();
+    assert.equal(await page.locator('[data-viz-lead]').isVisible(), true, 'returning to preview keeps the hi-res form');
+    assert.equal(await page.locator('#viz-name').inputValue(), 'Pat');
+    assert.equal(await page.evaluate(() => document.querySelector('[data-viz-lead]') === window.__vizLeadNode), true);
+    await page.close();
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
 test('a gate 429 puts the gate message and lead form above the fold', {
   skip: !distFile('see-it-in-my-space.html') && 'run npm run build first',
 }, async () => {

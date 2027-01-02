@@ -992,7 +992,8 @@ html:has(body.page-visualizer) { scroll-padding-top: 0px; }
     max-width: 36rem;
     margin-inline: auto;
   }
-  .viz-step[data-step="generate"] > .viz-lead {
+  .viz-step[data-step="generate"] > .viz-lead,
+  .viz-steps + .viz-lead {
     margin-top: var(--sp-6);
   }
   .viz-generate__side .viz-step-actions { margin-top: 0; }
