@@ -10,6 +10,7 @@ import { COLLECTIONS, PRODUCTS } from '../data/catalog';
 import { imageFlag } from '../data/image-flags.mjs';
 import { WOOD_FINISHES, finishesForTable, swatchPath, tableFacets, visualizerAlt, visualizerDisplayName, visualizerTableHandles } from '../data/visualizer.mjs';
 import { TABLE_STAINS } from '../data/table-stains.mjs';
+import { BASE_PAINTS, baseFinishIds } from '../data/visualizer-two-tone.mjs';
 import { SITE } from '../data/site';
 import { breadcrumbLd, pageTitle } from '../data/seo.mjs';
 
@@ -55,6 +56,9 @@ const crumbs = breadcrumbLd([
 const description = 'Upload a dining room photo and preview a Foothills table in that space. Choose your wood, then ask for the full photo and a custom quote.';
 const BASE_LABEL = { trestle: 'Trestle', pedestal: 'Pedestal', leg: 'Leg', 'double-base': 'Double base' };
 const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pub' };
+const TOP_SPECIES = WOOD_FINISHES.filter((finish) => finish.id !== 'as-shown' && finish.id !== 'painted-two-tone');
+const BASE_STAIN_IDS = baseFinishIds().filter((id) => !BASE_PAINTS.some((paint) => paint.id === id));
+const BASE_STAINS = TABLE_STAINS.filter((stain) => BASE_STAIN_IDS.includes(stain.id));
 ---
 <Base title={pageTitle('See It in My Space')} description={description} path="/see-it-in-my-space" nav="Dining" bodyClass="page-visualizer" jsonld={[crumbs]}>
 <div class="wrap">
@@ -266,6 +270,67 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
             ))}
           </div>
         </fieldset>
+        <div class="viz-two-tone" data-viz-two-tone hidden>
+          <p class="viz-two-tone__line">
+            <span class="viz-two-tone__chip" data-viz-two-tone-chip aria-hidden="true"></span>
+            <span data-viz-two-tone-line></span>
+          </p>
+          <fieldset class="viz-two-tone__row">
+            <legend>Top</legend>
+            <p class="viz-two-tone__subhead" aria-hidden="true">Wood</p>
+            <div class="viz-finish__grid" role="radiogroup" aria-label="Top wood species" data-viz-top-species>
+              {TOP_SPECIES.map((finish) => (
+                <label class="viz-swatch" data-top-id={finish.id} aria-label={finish.label} hidden>
+                  <input type="radio" name="top" value={finish.id} />
+                  <img src={withBase(`/swatches/${finish.id}.webp`)} alt={`${finish.label} wood swatch`} width="256" height="256" loading="eager" decoding="async" />
+                  <span class="viz-swatch__check" aria-hidden="true"></span>
+                  <span>{finish.label}</span>
+                </label>
+              ))}
+            </div>
+            <p class="viz-two-tone__subhead viz-two-tone__subhead--stains" aria-hidden="true">Stain</p>
+            <div class="viz-finish__grid viz-two-tone__stains" role="radiogroup" aria-label="Top stain" data-viz-top-stains>
+              {TABLE_STAINS.map((stain) => (
+                <label class="viz-swatch" data-top-stain-id={stain.id} aria-label={stain.label}>
+                  <input type="radio" name="top-stain" value={stain.id} checked={stain.id === 'natural'} />
+                  <img
+                    src={withBase(`/${stain.chip}`)}
+                    alt={`${stain.label} stain chip`}
+                    width="128"
+                    height="128"
+                    loading="eager"
+                    decoding="async"
+                    data-viz-top-stain-chip={stain.id}
+                  />
+                  <span class="viz-swatch__check" aria-hidden="true"></span>
+                  <span>{stain.label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset class="viz-two-tone__row">
+            <legend>Base</legend>
+            <div class="viz-finish__grid" role="radiogroup" aria-label="Base paint and stain" data-viz-base-grid>
+              {BASE_PAINTS.map((paint) => (
+                <label class="viz-swatch" data-base-id={paint.id} aria-label={paint.label}>
+                  <input type="radio" name="base" value={paint.id} checked={paint.id === 'black'} />
+                  <img src={withBase(`/${paint.chip}`)} alt={`${paint.label} paint chip`} width="128" height="128" loading="eager" decoding="async" />
+                  <span class="viz-swatch__check" aria-hidden="true"></span>
+                  <span>{paint.label}</span>
+                </label>
+              ))}
+              {BASE_STAINS.map((stain) => (
+                <label class="viz-swatch" data-base-id={stain.id} aria-label={stain.label}>
+                  <input type="radio" name="base" value={stain.id} />
+                  <img src={withBase(`/${stain.chip}`)} alt={`${stain.label} stain chip`} width="128" height="128" loading="eager" decoding="async" />
+                  <span class="viz-swatch__check" aria-hidden="true"></span>
+                  <span>{stain.label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <button class="btn btn--block viz-two-tone__preview" type="button" data-viz-two-tone-preview>Preview this combo</button>
+        </div>
         <div class="btn-row viz-step-actions">
           <button class="btn btn--secondary" type="button" data-viz-back="table">Back to table</button>
         </div>
@@ -325,6 +390,8 @@ const STYLE_LABEL = { 'live-edge': 'Live edge', reclaimed: 'Reclaimed', pub: 'Pu
         <div class="viz-summary" data-viz-summary>
           <p><span class="muted">Table</span> <span data-viz-summary-table></span></p>
           <p><span class="muted">Wood</span> <span data-viz-summary-wood>As shown</span></p>
+          <p data-viz-summary-top-row hidden><span class="muted">Top</span> <span data-viz-summary-top></span></p>
+          <p data-viz-summary-base-row hidden><span class="muted">Base</span> <span data-viz-summary-base></span></p>
         </div>
         <div class="viz-preview__aside" data-viz-preview-aside hidden>
           <div class="viz-retry-wood">

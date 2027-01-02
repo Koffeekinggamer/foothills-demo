@@ -22,8 +22,8 @@ It drops any value that looks like an email, a phone number, a `data:` URL or ba
 | `room_photo_added` | A room photo is decoded and shown | method: camera or upload; product_slug |
 | `product_selected` | A table is picked, or preselected by `?product=` | product_slug, category (dining-tables), entry_source |
 | `wood_selected` | A wood, stain, or "Try another wood" choice changes (once per distinct wood + stain) | product_slug, wood, stain, is_two_tone (true for painted-two-tone) |
-| `two_tone_selected` | Both a top and a base finish are chosen in the two-tone picker | top_finish, base_finish, product_slug, is_two_tone: true |
-| `render_started` | A render request is sent | product_slug, wood, stain, is_two_tone |
+| `two_tone_selected` | Painted / Two-Tone is tapped (default top and base) or the top or base combo changes | top_finish, base_finish, product_slug, is_two_tone: true |
+| `render_started` | A render request is sent | product_slug, wood, stain, is_two_tone; for two-tone renders also top_finish, base_finish |
 | `render_succeeded` | A preview is shown | same as render_started, plus duration_bucket: under_15s, 15_30s, 30_45s, 45_60s, over_60s |
 | `render_failed` | A render fails, times out, or is cancelled | same as render_started, plus reason: needs_lead, daily_cap, quota_paused, visitor_cap, budget, prefix_cap, daily_limit, rate_limited, timeout, cancelled, network, http_<status>, unknown |
 | `preview_limit_reached` | The server answers 429 or asks for the lead form | product_slug, reason |
@@ -33,9 +33,11 @@ It drops any value that looks like an email, a phone number, a `data:` URL or ba
 | `hires_requested` | The lead form succeeds while it offers the full-resolution photo | product_slug, wood, stain |
 | `visualizer_book_visit` / `visualizer_call` / `visualizer_text` | Book a visit, Call, or Text us is clicked with `data-cta-location="visualizer"` | product_slug, cta_location |
 
-### Two-tone top/base picker hook
+### Two-tone top/base picker
 
-The separate top and base rows are built in another PR. When both are chosen, call:
+Two-tone `render_started`, `render_succeeded`, and `render_failed` events also include `top_finish` and `base_finish`, using the same finish ids as `two_tone_selected`.
+
+The Wood step calls `trackTwoToneSelected` when Painted / Two-Tone is tapped and again whenever the top or base combo changes. `top_finish` is the top species id when the top stain is Natural, or `species:stain` when a stain is chosen. `base_finish` is the base id (`black`, `antique-white`, `white`, `gray`, or a stain id).
 
 ```js
 import { trackTwoToneSelected } from '../data/analytics.mjs';
