@@ -193,6 +193,21 @@ test('Playwright: mocked gtag records the default two-tone combo and a later top
     });
     assert.equal(twoTone.some((row) => row.params.top_finish === 'cherry:michaels' && row.params.base_finish === 'black'), true);
     assert.equal(twoTone.some((row) => row.params.top_finish === 'cherry:michaels' && row.params.base_finish === 'gray'), true);
+    await page.locator('[data-viz-two-tone-preview]').evaluate((el) => el.click());
+    let renderStarts = [];
+    for (let i = 0; i < 40 && renderStarts.length === 0; i += 1) {
+      await page.waitForTimeout(100);
+      renderStarts = await page.evaluate(() => window.__gtagCalls.filter((row) => row[0] === 'event' && row[1] === 'render_started').map((row) => row[2]));
+    }
+    assert.equal(renderStarts.length, 1);
+    assert.deepEqual(renderStarts[0], {
+      product_slug: CARLISLE,
+      wood: 'painted-two-tone',
+      stain: 'michaels',
+      is_two_tone: true,
+      top_finish: 'cherry:michaels',
+      base_finish: 'gray',
+    });
     const blob = JSON.stringify(events);
     assert.equal(/@example|data:image|555-0100/.test(blob), false);
     await page.close();

@@ -44,7 +44,7 @@ import {
   baseHex,
   choiceHex,
   defaultTwoToneChoice,
-  finishChoiceLabel,
+  topDisplayLabel,
   isTwoToneFinish,
   topSpeciesIds,
   twoToneLine,
@@ -667,7 +667,7 @@ export function bootVisualizer() {
     if (summaryTopRow) summaryTopRow.hidden = !twoTone;
     if (summaryBaseRow) summaryBaseRow.hidden = !twoTone;
     if (twoTone) {
-      if (summaryTop) summaryTop.textContent = finishChoiceLabel(currentTop(), currentTopStain());
+      if (summaryTop) summaryTop.textContent = topDisplayLabel(currentTop(), currentTopStain());
       if (summaryBase) summaryBase.textContent = baseChoiceLabel(currentBase());
     }
   }
@@ -1693,6 +1693,10 @@ export function bootVisualizer() {
       wood: currentFinish(),
       stain: currentStain() || NATURAL_STAIN_ID,
       is_two_tone: currentFinish() === TWO_TONE_FINISH_ID,
+      ...(isTwoToneFinish(currentFinish()) ? {
+        top_finish: topFinishId(currentTop(), currentTopStain()),
+        base_finish: currentBase() || 'black',
+      } : {}),
     };
     track('render_started', renderChoice);
     const timer = window.setTimeout(function () { if (abort) abort.abort(); }, RENDER_TIMEOUT_MS);

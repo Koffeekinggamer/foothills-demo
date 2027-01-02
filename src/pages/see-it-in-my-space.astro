@@ -277,6 +277,7 @@ const BASE_STAINS = TABLE_STAINS.filter((stain) => BASE_STAIN_IDS.includes(stain
           </p>
           <fieldset class="viz-two-tone__row">
             <legend>Top</legend>
+            <p class="viz-two-tone__subhead" aria-hidden="true">Wood</p>
             <div class="viz-finish__grid" role="radiogroup" aria-label="Top wood species" data-viz-top-species>
               {TOP_SPECIES.map((finish) => (
                 <label class="viz-swatch" data-top-id={finish.id} aria-label={finish.label} hidden>
@@ -287,6 +288,7 @@ const BASE_STAINS = TABLE_STAINS.filter((stain) => BASE_STAIN_IDS.includes(stain
                 </label>
               ))}
             </div>
+            <p class="viz-two-tone__subhead viz-two-tone__subhead--stains" aria-hidden="true">Stain</p>
             <div class="viz-finish__grid viz-two-tone__stains" role="radiogroup" aria-label="Top stain" data-viz-top-stains>
               {TABLE_STAINS.map((stain) => (
                 <label class="viz-swatch" data-top-stain-id={stain.id} aria-label={stain.label}>

@@ -171,7 +171,7 @@ test('two-tone defaults, labels, and allowed base finishes', () => {
   const traditions = defaultTwoToneChoice(offeredFinishIdsForHandle(TRADITIONS), 'Reclaimed Barnwood');
   assert.deepEqual(traditions, { top: 'rustic-reclaimed', topStain: 'natural', base: 'black' });
   assert.equal(finishChoiceLabel('cherry', 'michaels'), 'Cherry Michaels');
-  assert.equal(twoToneLine('cherry', 'michaels', 'black'), 'Top: Cherry Michaels, Base: Black');
+  assert.equal(twoToneLine('cherry', 'michaels', 'black'), 'Top: Cherry, Michaels stain; Base: Black');
   assert.equal(DASH.test(twoToneLine('cherry', 'michaels', 'black') + BASE_PAINTS.map((row) => row.prompt).join('')), false);
   const missing = resolveTwoToneChoice({}, offeredFinishIdsForHandle(CARLISLE), 'Brown Maple');
   assert.deepEqual(missing, carlisle);
@@ -415,7 +415,7 @@ test('Playwright: two-tone Top and Base rows stay usable at 390px', {
     const legends = await page.locator('[data-viz-two-tone] legend').allTextContents();
     assert.deepEqual(legends, ['Top', 'Base']);
     const line = await page.locator('[data-viz-two-tone-line]').textContent();
-    assert.equal(line, 'Top: Brown Maple, Base: Black');
+    assert.equal(line, 'Top: Brown Maple, Natural stain; Base: Black');
     assert.equal(DASH.test(line || ''), false);
     assert.equal(await page.locator('input[name="top"]:checked').getAttribute('value'), 'brown-maple');
     assert.equal(await page.locator('input[name="base"]:checked').getAttribute('value'), 'black');
@@ -433,7 +433,7 @@ test('Playwright: two-tone Top and Base rows stay usable at 390px', {
     assert.ok(overflow <= 1, `two-tone overflow ${overflow} at 390`);
     await page.locator('[data-top-id="cherry"]').evaluate((el) => el.click());
     await page.locator('[data-top-stain-id="michaels"]').evaluate((el) => el.click());
-    assert.equal(await page.locator('[data-viz-two-tone-line]').textContent(), 'Top: Cherry Michaels, Base: Black');
+    assert.equal(await page.locator('[data-viz-two-tone-line]').textContent(), 'Top: Cherry, Michaels stain; Base: Black');
     await page.close();
 
     const summaryPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -467,7 +467,7 @@ test('Playwright: two-tone Top and Base rows stay usable at 390px', {
     await summaryPage.locator('[data-viz-two-tone-preview]').click();
     await summaryPage.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
     assert.equal(await summaryPage.locator('[data-viz-summary-wood]').textContent(), 'Two-tone');
-    assert.equal(await summaryPage.locator('[data-viz-summary-top]').textContent(), 'Brown Maple');
+    assert.equal(await summaryPage.locator('[data-viz-summary-top]').textContent(), 'Brown Maple, Natural stain');
     assert.equal(await summaryPage.locator('[data-viz-summary-base]').textContent(), 'Black');
     assert.equal(bodies.length, 1);
     assert.equal(bodies[0].finish, 'painted-two-tone');
@@ -576,7 +576,7 @@ test('Playwright: Two-Tone stays on the Wood step until Preview this combo', {
       await page.waitForTimeout(800);
       assert.equal(bodies.length, 0, `top or base change sent a render at ${viewport.width}`);
       assert.equal(await page.locator('[data-step="wood"]').isVisible(), true);
-      assert.equal(await page.locator('[data-viz-two-tone-line]').textContent(), 'Top: Cherry Michaels, Base: Gray');
+      assert.equal(await page.locator('[data-viz-two-tone-line]').textContent(), 'Top: Cherry, Michaels stain; Base: Gray');
       if (viewport.width === 390) await page.locator('[data-viz-dock-primary]').click();
       else await button.click();
       await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });

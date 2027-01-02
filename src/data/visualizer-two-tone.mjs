@@ -142,8 +142,16 @@ export function baseChoiceLabel(baseId) {
   return stainDisplayLabel(baseId);
 }
 
+export function topDisplayLabel(top, topStain) {
+  const species = FINISH_LABEL[String(top || '')] || '';
+  if (!species) return '';
+  const stain = stainById(topStain || NATURAL_STAIN_ID);
+  if (!stain) return species;
+  return species + ', ' + stainDisplayLabel(stain.id) + (stain.type === 'paint' ? ' paint' : ' stain');
+}
+
 export function twoToneLine(top, topStain, base) {
-  return `Top: ${finishChoiceLabel(top, topStain)}, Base: ${baseChoiceLabel(base)}`;
+  return 'Top: ' + topDisplayLabel(top, topStain) + '; Base: ' + baseChoiceLabel(base);
 }
 
 export function choiceHex(speciesId, stainId) {

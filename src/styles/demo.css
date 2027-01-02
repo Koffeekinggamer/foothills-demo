@@ -707,7 +707,9 @@ html:has(body.page-visualizer.is-viz-result) { scroll-padding-bottom: calc(var(-
 .viz-two-tone__chip { width: 1.75rem; height: 1.75rem; flex: none; border-radius: var(--r-pill); box-shadow: 0 0 0 1px var(--c-line); background: linear-gradient(90deg, var(--viz-top, #c4a472) 50%, var(--viz-base, #010101) 50%); }
 .viz-two-tone__row { margin: 0 0 var(--sp-4); }
 .viz-two-tone__row legend { font-size: var(--fs-small); font-weight: var(--fw-medium); margin-bottom: var(--sp-3); padding: 0; }
-.viz-two-tone__stains { margin-top: var(--sp-4); }
+.viz-two-tone__stains { margin-top: 0; }
+.viz-two-tone__subhead { margin: 0 0 var(--sp-3); font-size: var(--fs-xs); color: var(--c-ink); }
+.viz-two-tone__subhead--stains { margin-top: var(--sp-4); }
 .viz-two-tone .viz-swatch { min-width: 2.75rem; min-height: 2.75rem; }
 .viz-swatch .viz-swatch__check { display: none; position: absolute; top: 0.2rem; right: 0.2rem; width: 1.25rem; height: 1.25rem; max-width: 1.25rem; border-radius: var(--r-pill); background: var(--accent); }
 .viz-swatch .viz-swatch__check::after { content: ""; display: block; width: 0.32rem; height: 0.58rem; margin: 0.2rem auto 0; border: solid var(--on-accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
