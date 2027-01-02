@@ -40,6 +40,7 @@ import {
 import { WOOD_FINISHES } from '../data/visualizer.mjs';
 import { NATURAL_STAIN_ID, isWalnutSpecies, stainById, stainsForSpecies } from '../data/table-stains.mjs';
 import {
+  TWO_TONE_ID,
   baseHex,
   choiceHex,
   defaultTwoToneChoice,
@@ -49,7 +50,9 @@ import {
   twoToneLine,
   baseChoiceLabel,
 } from '../data/visualizer-two-tone.mjs';
-import { trackTwoToneSelected, trackWoodSelected } from '../data/visualizer-analytics.mjs';
+import { durationBucket, entrySource, renderFailureReason, trackEvent, trackTwoToneSelected } from '../data/analytics.mjs';
+
+const TWO_TONE_FINISH_ID = TWO_TONE_ID;
 
 const FINISH_LABEL = Object.fromEntries(WOOD_FINISHES.map((row) => [row.id, row.label]));
 const RENDER_TIMEOUT_MS = 70_000;
@@ -59,6 +62,25 @@ export function bootVisualizer() {
   if (!root || root.getAttribute('data-viz-ready') === 'true') return;
   root.setAttribute('data-viz-ready', 'true');
 
+  const track = (name, params) => trackEvent(name, params, window);
+  let lastWoodKey = '';
+  // One wood_selected per distinct wood + stain choice (a swatch click can also fire the input change).
+  function trackWoodSelected() {
+    const wood = currentFinish();
+    const stain = currentStain() || NATURAL_STAIN_ID;
+    const key = slug() + '|' + wood + '|' + stain;
+    if (key === lastWoodKey) return;
+    lastWoodKey = key;
+    track('wood_selected', {
+      product_slug: slug(),
+      wood,
+      stain,
+      is_two_tone: isTwoToneFinish(wood),
+    });
+  }
+  const slug = () => (selected && selected.handle) || '';
+  let compareTrackedForRender = 0;
+  let renderCount = 0;
   let catalog = [];
   try { catalog = JSON.parse((root.querySelector('[data-viz-catalog]') || {}).textContent || '[]'); } catch (e) { catalog = []; }
   const byHandle = {};
@@ -69,6 +91,9 @@ export function bootVisualizer() {
   if (base.slice(-1) !== '/') base += '/';
   const params = new URLSearchParams(window.location.search);
   let flow = createFlowState({ handles: handles, product: params.get('product') || '' });
+  track('visualizer_open', {
+    entry_source: entrySource({ search: window.location.search, referrer: document.referrer, origin: window.location.origin }),
+  });
   let photo = null;
   let photoCheckSeq = 0;
   let lastRenderedFinish = '';
@@ -82,7 +107,6 @@ export function bootVisualizer() {
   let pendingTopStain = '';
   let pendingBase = '';
   let twoToneTouched = false;
-  let lastWoodEventKey = '';
   let lastTwoToneEventKey = '';
   let photoMustAccept = false;
   const previewUi = { phase: 'idle', message: '', needsLead: false, retry: false, leadGate: false };
@@ -90,6 +114,7 @@ export function bootVisualizer() {
   const LEAD_GATE_COPY = 'Fill out the information below to receive your hi-res image and 5 more previews.';
   const ROOM_PHOTO_ERROR = "Please upload a photo of the room where the table will go, with the floor visible. Photos of people can't be used.";
   let selected = flow.table ? (byHandle[flow.table] || null) : null;
+  if (selected) track('product_selected', { product_slug: selected.handle, category: 'dining-tables', entry_source: 'product_page' });
   let previewClean = '';
   let previewMime = 'image/jpeg';
   let abort = null;
@@ -365,21 +390,11 @@ export function bootVisualizer() {
     };
   }
 
-  function productSlug() {
-    return selected && selected.handle ? selected.handle : '';
-  }
-
-  function trackCurrentWood() {
-    const species = currentFinish();
-    const stain = currentStain() || (species === 'as-shown' ? '' : NATURAL_STAIN_ID);
-    const key = productSlug() + '|' + species + '|' + stain + '|' + (isTwoToneFinish(species) ? '1' : '0');
-    if (key === lastWoodEventKey) return;
-    lastWoodEventKey = key;
-    trackWoodSelected({
-      species: species,
-      stain: stain,
-      productSlug: productSlug(),
-    }, window);
+  function topFinishId(top, topStain) {
+    const species = String(top || '').trim();
+    const stain = String(topStain || NATURAL_STAIN_ID).trim() || NATURAL_STAIN_ID;
+    if (!species) return '';
+    return stain === NATURAL_STAIN_ID ? species : species + ':' + stain;
   }
 
   function trackCurrentTwoTone() {
@@ -388,14 +403,13 @@ export function bootVisualizer() {
     const topStain = currentTopStain() || NATURAL_STAIN_ID;
     const base = currentBase() || 'black';
     if (!top || !base) return;
-    const key = productSlug() + '|' + top + '|' + topStain + '|' + base;
+    const key = slug() + '|' + top + '|' + topStain + '|' + base;
     if (key === lastTwoToneEventKey) return;
     lastTwoToneEventKey = key;
     trackTwoToneSelected({
-      top: top,
-      topStain: topStain,
+      top: topFinishId(top, topStain),
       base: base,
-      productSlug: productSlug(),
+      productSlug: slug(),
     }, window);
   }
 
@@ -659,7 +673,9 @@ export function bootVisualizer() {
   function selectTable(handle) {
     const row = byHandle[handle];
     if (!row) return;
+    const changedTable = !selected || selected.handle !== row.handle;
     selected = row;
+    if (changedTable) track('product_selected', { product_slug: row.handle, category: 'dining-tables' });
     flow = selectTableState(flow, handle);
     if (titleEl) titleEl.textContent = row.title;
     if (linkEl) linkEl.href = row.href;
@@ -691,7 +707,7 @@ export function bootVisualizer() {
       btn.hidden = btn.getAttribute('data-handle') !== handle;
     });
     twoToneTouched = false;
-    lastWoodEventKey = '';
+    lastWoodKey = '';
     lastTwoToneEventKey = '';
     syncFinishes(row.finishes || ['as-shown']);
     updateDock();
@@ -1297,7 +1313,8 @@ export function bootVisualizer() {
     }
   }
 
-  async function takeFile(file) {
+  async function takeFile(file, method) {
+    const photoMethod = method === 'camera' ? 'camera' : 'upload';
     showPhotoError('');
     setPhotoRejected(false);
     try {
@@ -1326,6 +1343,7 @@ export function bootVisualizer() {
       }
       syncStepUi(false);
       photo.check = checkUploadedPhoto(seq, photo);
+      track('room_photo_added', { method: photoMethod, product_slug: slug() });
     } catch (err) {
       const kind = err && err.kind ? err.kind : 'read';
       showPhotoError(photoErrorMessage(kind === 'blob' ? 'read' : kind));
@@ -1559,7 +1577,7 @@ export function bootVisualizer() {
       applyTwoToneDefaults();
       syncTwoTone();
       updateSummary();
-      trackCurrentWood();
+      trackWoodSelected();
       trackCurrentTwoTone();
       scheduleChoiceRender();
       return;
@@ -1569,7 +1587,7 @@ export function bootVisualizer() {
       if (natural) natural.checked = true;
       syncStains(finishId);
     }
-    trackCurrentWood();
+    trackWoodSelected();
     const offered = stainsForSpecies(finishId);
     const waitForStain = finishId !== 'as-shown' && !isWalnutSpecies(finishId) && offered.length > 1;
     if (waitForStain) {
@@ -1632,6 +1650,13 @@ export function bootVisualizer() {
     flow = startRender(flow);
     setStep('generate');
     abort = new AbortController();
+    const renderChoice = {
+      product_slug: slug(),
+      wood: currentFinish(),
+      stain: currentStain() || NATURAL_STAIN_ID,
+      is_two_tone: currentFinish() === TWO_TONE_FINISH_ID,
+    };
+    track('render_started', renderChoice);
     const timer = window.setTimeout(function () { if (abort) abort.abort(); }, RENDER_TIMEOUT_MS);
     setBusy(true);
     startProgressClock();
@@ -1658,6 +1683,11 @@ export function bootVisualizer() {
       });
       const payload = await res.json().catch(function () { return {}; });
       if (!res.ok || !payload.ok) {
+        const failureReason = renderFailureReason({ status: res.status, code: payload.code, needsLead: payload.needsLead });
+        track('render_failed', { ...renderChoice, reason: failureReason });
+        if (failureReason === 'needs_lead' || res.status === 429) {
+          track('preview_limit_reached', { product_slug: slug(), reason: failureReason });
+        }
         const mapped = classifyVisualizerError({ status: res.status, error: payload.error, code: payload.code });
         flow = markRenderFailed(flow, mapped);
         if (!(res.status === 429 && payload.needsLead)) setStatus(mapped.message, true);
@@ -1737,6 +1767,8 @@ export function bootVisualizer() {
         setPreviewUi({ phase: 'ready', message: '', needsLead: false, retry: false });
       }
       setCompare(50);
+      renderCount += 1;
+      track('render_succeeded', { ...renderChoice, duration_bucket: durationBucket(Date.now() - renderStarted) });
       lastRenderedFinish = currentFinish();
       lastRenderedStain = currentStain() || NATURAL_STAIN_ID;
       lastRenderedTop = currentTop();
@@ -1753,6 +1785,12 @@ export function bootVisualizer() {
     } catch (err) {
       const timedOut = err && err.name === 'AbortError' && Date.now() - renderStarted >= RENDER_TIMEOUT_MS - 250;
       const aborted = err && err.name === 'AbortError' && !timedOut;
+      if (!(aborted && restartAfterAbort)) {
+        track('render_failed', {
+          ...renderChoice,
+          reason: renderFailureReason({ timedOut, aborted, network: !timedOut && !aborted }),
+        });
+      }
       const mapped = classifyVisualizerError({ aborted: aborted, timedOut: timedOut || (err && err.name === 'AbortError' && timedOut), status: 502 });
       if (aborted && restartAfterAbort) {
         restartAfterAbort = false;
@@ -1870,12 +1908,12 @@ export function bootVisualizer() {
 
   if (fileInput) {
     fileInput.addEventListener('change', function () {
-      if (fileInput.files && fileInput.files[0]) takeFile(fileInput.files[0]);
+      if (fileInput.files && fileInput.files[0]) takeFile(fileInput.files[0], 'upload');
     });
   }
   if (cameraFile) {
     cameraFile.addEventListener('change', function () {
-      if (cameraFile.files && cameraFile.files[0]) takeFile(cameraFile.files[0]);
+      if (cameraFile.files && cameraFile.files[0]) takeFile(cameraFile.files[0], 'camera');
     });
   }
   if (uploadBtn && fileInput) {
@@ -1920,7 +1958,7 @@ export function bootVisualizer() {
     cameraUse.addEventListener('click', function () {
       const blob = cameraBlob;
       closeCameraModal();
-      if (blob) takeFile(blob);
+      if (blob) takeFile(blob, 'camera');
     });
   }
   if (cameraClose) cameraClose.addEventListener('click', closeCameraModal);
@@ -1959,7 +1997,7 @@ export function bootVisualizer() {
     });
     drop.addEventListener('drop', function (e) {
       const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-      if (file) takeFile(file);
+      if (file) takeFile(file, 'upload');
     });
   }
   if (changeBtn) {
@@ -2060,7 +2098,7 @@ export function bootVisualizer() {
       if (isTwoToneFinish(input.value)) applyTwoToneDefaults();
       syncStains(currentFinish());
       updateSummary();
-      trackCurrentWood();
+      trackWoodSelected();
       if (isTwoToneFinish(input.value)) trackCurrentTwoTone();
     });
   });
@@ -2068,8 +2106,8 @@ export function bootVisualizer() {
     input.addEventListener('change', function () {
       if (input.disabled || limitActive()) return;
       flow = selectStain(flow, input.value, stainsForSpecies(currentFinish()));
+      trackWoodSelected();
       updateSummary();
-      trackCurrentWood();
       if (flow.step === 'wood' || flow.hasPreview) scheduleChoiceRender();
     });
   });
@@ -2080,8 +2118,8 @@ export function bootVisualizer() {
       if (!id || (input && input.disabled) || currentFinish() === 'as-shown' || limitActive()) return;
       if (input) input.checked = true;
       flow = selectStain(flow, id, stainsForSpecies(currentFinish()));
+      trackWoodSelected();
       updateSummary();
-      trackCurrentWood();
       scheduleChoiceRender();
     });
   });
@@ -2098,7 +2136,7 @@ export function bootVisualizer() {
     twoToneTouched = true;
     syncTwoTone();
     updateSummary();
-    trackCurrentWood();
+    trackWoodSelected();
     trackCurrentTwoTone();
     if (flow.step === 'wood' || flow.hasPreview) scheduleChoiceRender();
   }
@@ -2149,7 +2187,7 @@ export function bootVisualizer() {
       syncStains(currentFinish());
       renderRetryWoods(offeredFinishes());
       updateSummary();
-      trackCurrentWood();
+      trackWoodSelected();
       if (isTwoToneFinish(id)) trackCurrentTwoTone();
       scrollPreviewIntoView();
       requestPreview(id);
@@ -2201,13 +2239,20 @@ export function bootVisualizer() {
   });
 
   if (compareRange) {
-    compareRange.addEventListener('input', function () { setCompare(compareRange.value); });
+    compareRange.addEventListener('input', function () {
+      setCompare(compareRange.value);
+      if (renderCount && compareTrackedForRender !== renderCount) {
+        compareTrackedForRender = renderCount;
+        track('compare_slider_used', { product_slug: slug() });
+      }
+    });
   }
   if (toggleBtn && slider) {
     toggleBtn.addEventListener('click', function () {
       const mode = slider.getAttribute('data-mode') || 'split';
       const next = mode === 'split' ? 'before' : mode === 'before' ? 'after' : 'split';
       slider.setAttribute('data-mode', next);
+      track('show_original_toggled', { product_slug: slug(), mode: next });
       toggleBtn.setAttribute('aria-pressed', next === 'split' ? 'false' : 'true');
       toggleBtn.textContent = next === 'split' ? 'Show original only' : next === 'before' ? 'Show preview only' : 'Show comparison slider';
       if (next === 'before') setCompare(100);
@@ -2231,6 +2276,7 @@ export function bootVisualizer() {
   if (leadForm) {
     leadForm.addEventListener('submit', async function (e) {
       e.preventDefault();
+      const leadWasUnlock = !!previewUi.leadGate || !previewClean;
       if (!photo || !selected) {
         if (leadStatus) {
           leadStatus.hidden = false;
@@ -2296,6 +2342,11 @@ export function bootVisualizer() {
           return;
         }
         const hadPreview = !!previewClean;
+        track(leadWasUnlock ? 'unlock_form_submitted' : 'hires_requested', {
+          product_slug: slug(),
+          wood: pendingPick || currentFinish(),
+          stain: pendingStain || currentStain() || NATURAL_STAIN_ID,
+        });
         if (hadPreview && cleanImg) cleanImg.src = previewClean;
         if (unlock) unlock.hidden = !hadPreview;
         leadCard.hidden = true;
@@ -2325,6 +2376,14 @@ export function bootVisualizer() {
       }
     });
   }
+
+  const ctaEvents = { book_appointment_click: 'visualizer_book_visit', click_to_call: 'visualizer_call', text_us_click: 'visualizer_text' };
+  document.addEventListener('click', function (e) {
+    const link = e.target && e.target.closest ? e.target.closest('[data-track]') : null;
+    if (!link || link.getAttribute('data-cta-location') !== 'visualizer') return;
+    const name = ctaEvents[link.getAttribute('data-track')];
+    if (name) track(name, { product_slug: slug(), cta_location: 'visualizer' });
+  });
 
   showMockLoading();
   showMockResult();
