@@ -296,6 +296,9 @@ const ld = [organization, website, store, ...jsonld];
   import { startStoreHoursClock } from '../data/store-hours.mjs';
   startStoreHoursClock();
 </script>
+<script>
+  import '../scripts/analytics-bridge.js';
+</script>
 <script is:inline src={withBase('/site.js')} defer></script>
 {turnstileKey && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=fafTurnstileReady" defer></script>}
 <Tracking slot="body-end" path={path} />
