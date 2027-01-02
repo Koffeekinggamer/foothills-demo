@@ -14,9 +14,11 @@ import {
   BASE_PAINTS,
   baseAllowed,
   baseFinishIds,
+  basePaintById,
   defaultTwoToneChoice,
   finishChoiceLabel,
   resolveTwoToneChoice,
+  topSpeciesAllowed,
   twoToneLine,
   twoToneRenderOptions,
 } from '../src/data/visualizer-two-tone.mjs';
@@ -157,6 +159,13 @@ test('two-tone defaults, labels, and allowed base finishes', () => {
   assert.equal(baseAllowed('pine'), false);
   assert.equal(baseFinishIds().includes('onyx'), true);
   assert.equal(baseFinishIds().includes('black'), true);
+  for (const inherited of ['constructor', 'toString', '__proto__']) {
+    assert.equal(baseAllowed(inherited), false, inherited);
+    assert.equal(basePaintById(inherited), null, inherited);
+    assert.equal(topSpeciesAllowed(offeredFinishIdsForHandle(CARLISLE), inherited), false, inherited);
+    assert.match(resolveTwoToneChoice({ top: inherited, topStain: 'natural', base: 'black' }, offeredFinishIdsForHandle(CARLISLE), 'Brown Maple').error, /top wood/i);
+    assert.match(resolveTwoToneChoice({ top: 'brown-maple', topStain: 'natural', base: inherited }, offeredFinishIdsForHandle(CARLISLE), 'Brown Maple').error, /base finish/i);
+  }
   const carlisle = defaultTwoToneChoice(offeredFinishIdsForHandle(CARLISLE), 'Brown Maple');
   assert.deepEqual(carlisle, { top: 'brown-maple', topStain: 'natural', base: 'black' });
   const traditions = defaultTwoToneChoice(offeredFinishIdsForHandle(TRADITIONS), 'Reclaimed Barnwood');
@@ -238,6 +247,15 @@ test('visualize accepts two-tone top and base, fills defaults, and rejects value
   assert.equal(badBase.status, 400);
   assert.match(badBase.payload.error, /base finish/i);
 
+  for (const [index, inherited] of ['constructor', 'toString', '__proto__'].entries()) {
+    const badInheritedBase = await postVisualize(visualizeBody({ top: 'cherry', topStain: 'michaels', base: inherited }), { ip: `198.51.100.${160 + index}` });
+    assert.equal(badInheritedBase.status, 400, inherited);
+    assert.match(badInheritedBase.payload.error, /base finish/i);
+    const badInheritedTop = await postVisualize(visualizeBody({ top: inherited, topStain: 'natural', base: 'black' }), { ip: `198.51.100.${170 + index}` });
+    assert.equal(badInheritedTop.status, 400, inherited);
+    assert.match(badInheritedTop.payload.error, /top wood/i);
+  }
+
   const badStain = await postVisualize(visualizeBody({
     handle: TRADITIONS,
     top: 'natural-walnut',
@@ -304,6 +322,8 @@ test('source Wood step markup includes Top and Base rows, summary labels, and pa
   const page = readFileSync(join(root, 'src/pages/see-it-in-my-space.astro'), 'utf8');
   const client = readFileSync(join(root, 'src/scripts/visualizer-client.js'), 'utf8');
   assert.match(page, /data-viz-two-tone/);
+  assert.match(page, /Preview this combo/);
+  assert.match(page, /data-viz-two-tone-preview/);
   assert.match(page, />Top</);
   assert.match(page, />Base</);
   assert.match(page, /BASE_PAINTS/);
@@ -388,12 +408,7 @@ test('Playwright: two-tone Top and Base rows stay usable at 390px', {
     await page.locator('[data-finish-id="painted-two-tone"]').click();
     await page.locator('[data-viz-two-tone]').waitFor({ state: 'visible' });
     await page.waitForTimeout(800);
-    if (await page.locator('[data-step="wood"]').isHidden()) {
-      const change = page.locator('[data-viz-change-wood]');
-      if (await change.isVisible()) await change.click();
-      else await page.locator('[data-viz-goto="wood"]').click();
-      await page.locator('[data-step="wood"]').waitFor({ state: 'visible' });
-    }
+    assert.equal(await page.locator('[data-step="wood"]').isVisible(), true);
     assert.equal(await page.locator('[data-viz-stain]').isHidden(), true);
     assert.equal(await page.locator('[data-viz-two-tone]').isVisible(), true);
     const legends = await page.locator('[data-viz-two-tone] legend').allTextContents();
@@ -448,16 +463,138 @@ test('Playwright: two-tone Top and Base rows stay usable at 390px', {
     }
     await summaryPage.locator('[data-step="wood"]').waitFor({ state: 'visible' });
     await summaryPage.locator('[data-finish-id="painted-two-tone"]').click();
+    await summaryPage.locator('[data-viz-two-tone-preview]').click();
     await summaryPage.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
     assert.equal(await summaryPage.locator('[data-viz-summary-wood]').textContent(), 'Two-tone');
     assert.equal(await summaryPage.locator('[data-viz-summary-top]').textContent(), 'Brown Maple');
     assert.equal(await summaryPage.locator('[data-viz-summary-base]').textContent(), 'Black');
-    assert.equal(bodies.length >= 1, true);
+    assert.equal(bodies.length, 1);
     assert.equal(bodies[0].finish, 'painted-two-tone');
     assert.equal(bodies[0].top, 'brown-maple');
     assert.equal(bodies[0].topStain, 'natural');
     assert.equal(bodies[0].base, 'black');
     await summaryPage.close();
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
+async function pickerInView(page) {
+  await page.waitForFunction(() => {
+    const panel = document.querySelector('[data-viz-two-tone]');
+    const header = document.querySelector('.header');
+    const button = document.querySelector('[data-viz-two-tone-preview]');
+    if (!panel || panel.hidden || !button) return false;
+    const box = panel.getBoundingClientRect();
+    const buttonBox = button.getBoundingClientRect();
+    const headerBottom = header ? header.getBoundingClientRect().bottom : 0;
+    return box.top >= headerBottom - 2
+      && box.top < window.innerHeight
+      && buttonBox.top >= headerBottom - 2
+      && buttonBox.bottom <= window.innerHeight + 1
+      && buttonBox.height >= 44;
+  }, null, { timeout: 4000 });
+}
+
+test('Playwright: Two-Tone stays on the Wood step until Preview this combo', {
+  skip: !distFile('see-it-in-my-space.html') && 'run npm run build first',
+}, async () => {
+  const { chromium } = await import('playwright-core');
+  const server = await startStatic();
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
+  try {
+    for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+      const page = await browser.newPage({ viewport });
+      const bodies = [];
+      await page.route('**/api/visualize-photo', async (route) => {
+        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, token: 'ok', hash: 'abc' }) });
+      });
+      await page.route('**/api/visualize', async (route) => {
+        bodies.push(route.request().postDataJSON());
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ ok: true, mime: 'image/jpeg', image: jpeg.toString('base64'), remaining: 1, needsLead: false }),
+        });
+      });
+      await page.goto(`${server.origin}/see-it-in-my-space?product=${CARLISLE}`, { waitUntil: 'load' });
+      await page.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+      await page.locator('[data-viz-thumb]').waitFor({ state: 'visible' });
+      const photoContinue = [
+        page.locator('[data-viz-dock-primary]:visible'),
+        page.getByRole('button', { name: 'Continue to table' }),
+      ];
+      for (const locator of photoContinue) {
+        if (await locator.count()) { await locator.first().click(); break; }
+      }
+      const woodContinue = [
+        page.locator('[data-viz-card-continue]:visible'),
+        page.locator('[data-viz-table-continue]:visible'),
+        page.locator('[data-viz-next="wood"]:visible'),
+        page.locator('[data-viz-dock-primary]:visible'),
+      ];
+      for (const locator of woodContinue) {
+        if (await locator.count()) { await locator.first().click(); break; }
+      }
+      await page.locator('[data-step="wood"]').waitFor({ state: 'visible' });
+      await page.locator('[data-finish-id="painted-two-tone"]').click();
+      await page.locator('[data-viz-two-tone]').waitFor({ state: 'visible' });
+      await pickerInView(page);
+      await page.waitForTimeout(800);
+      assert.equal(await page.locator('[data-step="wood"]').isVisible(), true);
+      assert.equal(bodies.length, 0, `two-tone tap sent a render at ${viewport.width}`);
+      const button = page.locator('[data-viz-two-tone-preview]');
+      assert.equal(await button.textContent(), 'Preview this combo');
+      const buttonBox = await button.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        return { w: box.width, h: box.height };
+      });
+      assert.ok(buttonBox.h >= 44, `preview button height ${buttonBox.h}`);
+      if (viewport.width === 390) {
+        const panelWidth = await page.locator('[data-viz-two-tone]').evaluate((el) => el.getBoundingClientRect().width);
+        assert.ok(buttonBox.w >= panelWidth - 1, `preview button width ${buttonBox.w} at 390`);
+      }
+      await page.locator('[data-top-id="cherry"]').evaluate((el) => el.click());
+      await page.locator('[data-top-stain-id="michaels"]').evaluate((el) => el.click());
+      await page.locator('[data-base-id="gray"]').evaluate((el) => el.click());
+      await page.waitForTimeout(800);
+      assert.equal(bodies.length, 0, `top or base change sent a render at ${viewport.width}`);
+      assert.equal(await page.locator('[data-step="wood"]').isVisible(), true);
+      assert.equal(await page.locator('[data-viz-two-tone-line]').textContent(), 'Top: Cherry Michaels, Base: Gray');
+      await button.click();
+      await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
+      assert.equal(bodies.length, 1);
+      assert.equal(bodies[0].finish, 'painted-two-tone');
+      assert.equal(bodies[0].top, 'cherry');
+      assert.equal(bodies[0].topStain, 'michaels');
+      assert.equal(bodies[0].base, 'gray');
+
+      await page.locator('[data-retry-finish="brown-maple"]').click();
+      for (let i = 0; i < 40 && bodies.length < 2; i += 1) await page.waitForTimeout(100);
+      const afterSingle = bodies.length;
+      assert.equal(afterSingle, 2);
+      const remainingBefore = await page.locator('[data-viz-remaining]').textContent();
+      await page.locator('[data-retry-finish="painted-two-tone"]').click();
+      await page.locator('[data-step="wood"]').waitFor({ state: 'visible' });
+      await page.locator('[data-viz-two-tone]').waitFor({ state: 'visible' });
+      await pickerInView(page);
+      await page.waitForTimeout(800);
+      assert.equal(bodies.length, afterSingle, `two-tone shortcut sent a render at ${viewport.width}`);
+      assert.equal(await page.locator('[data-viz-remaining]').textContent(), remainingBefore);
+      await page.locator('[data-top-id="cherry"]').evaluate((el) => el.click());
+      await page.locator('[data-base-id="white"]').evaluate((el) => el.click());
+      await page.waitForTimeout(800);
+      assert.equal(bodies.length, afterSingle, `shortcut top or base change sent a render at ${viewport.width}`);
+      await page.locator('[data-viz-two-tone-preview]').click();
+      await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
+      assert.equal(bodies.length, afterSingle + 1);
+      assert.equal(bodies.at(-1).finish, 'painted-two-tone');
+      assert.equal(bodies.at(-1).top, 'cherry');
+      assert.equal(bodies.at(-1).base, 'white');
+      await page.close();
+    }
   } finally {
     await browser.close();
     server.close();

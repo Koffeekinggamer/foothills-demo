@@ -77,6 +77,7 @@ export const BASE_PAINTS = [
 
 const PAINT_BY_ID = Object.fromEntries(BASE_PAINTS.map((row) => [row.id, row]));
 const BASE_STAIN_IDS = STAIN_ORDER.filter((id) => id !== 'black');
+const BASE_IDS = new Set([...BASE_PAINTS.map((row) => row.id), ...BASE_STAIN_IDS]);
 
 export function isTwoToneFinish(id) {
   return String(id || '') === TWO_TONE_ID;
@@ -100,7 +101,7 @@ export function defaultTwoToneChoice(offered, shownWood) {
 }
 
 export function topSpeciesAllowed(offered, speciesId) {
-  return topSpeciesIds(offered).includes(String(speciesId || ''));
+  return new Set(topSpeciesIds(offered)).has(String(speciesId || ''));
 }
 
 export function topStainAllowed(speciesId, stainId) {
@@ -108,16 +109,16 @@ export function topStainAllowed(speciesId, stainId) {
 }
 
 export function basePaintById(id) {
-  return PAINT_BY_ID[String(id || '')] || null;
+  const value = String(id || '');
+  return Object.hasOwn(PAINT_BY_ID, value) ? PAINT_BY_ID[value] : null;
 }
 
 export function baseAllowed(id) {
-  const value = String(id || '');
-  return Boolean(PAINT_BY_ID[value] || BASE_STAIN_IDS.includes(value) || value === 'black');
+  return BASE_IDS.has(String(id || ''));
 }
 
 export function baseFinishIds() {
-  return [...BASE_PAINTS.map((row) => row.id), ...BASE_STAIN_IDS];
+  return [...BASE_IDS];
 }
 
 export function stainDisplayLabel(stainId) {

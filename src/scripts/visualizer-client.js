@@ -367,6 +367,8 @@ export function bootVisualizer() {
       const input = label.querySelector('input');
       if (input) input.disabled = limitActive();
     });
+    const previewCombo = root.querySelector('[data-viz-two-tone-preview]');
+    if (previewCombo) previewCombo.disabled = limitActive();
     const naturalChip = root.querySelector('[data-viz-top-stain-chip="natural"]');
     if (naturalChip && top) {
       naturalChip.src = asset('swatches/' + top + '.webp');
@@ -891,6 +893,30 @@ export function bootVisualizer() {
     syncDockMetrics();
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     target.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+  }
+
+  function cancelScheduledChoiceRender() {
+    if (woodPickTimer) {
+      window.clearTimeout(woodPickTimer);
+      woodPickTimer = 0;
+    }
+    pendingWood = '';
+  }
+
+  function scrollTwoToneIntoView() {
+    const panel = root.querySelector('[data-viz-two-tone]');
+    if (!panel || panel.hidden) return;
+    scrollNoticeIntoView(panel);
+  }
+
+  function revealTwoTonePicker() {
+    cancelScheduledChoiceRender();
+    applyTwoToneDefaults();
+    syncTwoTone();
+    updateSummary();
+    trackWoodSelected();
+    trackCurrentTwoTone();
+    scrollTwoToneIntoView();
   }
 
   function syncPreviewUi() {
@@ -1574,12 +1600,7 @@ export function bootVisualizer() {
     if (limitActive()) return;
     applyFinish(finishId);
     if (isTwoToneFinish(finishId)) {
-      applyTwoToneDefaults();
-      syncTwoTone();
-      updateSummary();
-      trackWoodSelected();
-      trackCurrentTwoTone();
-      scheduleChoiceRender();
+      revealTwoTonePicker();
       return;
     }
     if (finishId !== 'as-shown') {
@@ -2095,11 +2116,13 @@ export function bootVisualizer() {
       flow = selectFinish(flow, input.value, offeredFinishes());
       const natural = root.querySelector('input[name="stain"][value="natural"]');
       if (natural) natural.checked = true;
-      if (isTwoToneFinish(input.value)) applyTwoToneDefaults();
+      if (isTwoToneFinish(input.value)) {
+        revealTwoTonePicker();
+        return;
+      }
       syncStains(currentFinish());
       updateSummary();
       trackWoodSelected();
-      if (isTwoToneFinish(input.value)) trackCurrentTwoTone();
     });
   });
   root.querySelectorAll('input[name="stain"]').forEach(function (input) {
@@ -2138,7 +2161,6 @@ export function bootVisualizer() {
     updateSummary();
     trackWoodSelected();
     trackCurrentTwoTone();
-    if (flow.step === 'wood' || flow.hasPreview) scheduleChoiceRender();
   }
   root.querySelectorAll('.viz-swatch[data-top-id]').forEach(function (label) {
     label.addEventListener('click', function () {
@@ -2183,14 +2205,25 @@ export function bootVisualizer() {
       flow = selectFinish(flow, id, offeredFinishes());
       const naturalRetry = root.querySelector('input[name="stain"][value="natural"]');
       if (naturalRetry) naturalRetry.checked = true;
-      if (isTwoToneFinish(id)) applyTwoToneDefaults();
+      if (isTwoToneFinish(id)) {
+        setStep('wood');
+        revealTwoTonePicker();
+        renderRetryWoods(offeredFinishes());
+        return;
+      }
       syncStains(currentFinish());
       renderRetryWoods(offeredFinishes());
       updateSummary();
       trackWoodSelected();
-      if (isTwoToneFinish(id)) trackCurrentTwoTone();
       scrollPreviewIntoView();
       requestPreview(id);
+    });
+  }
+  const previewComboBtn = root.querySelector('[data-viz-two-tone-preview]');
+  if (previewComboBtn) {
+    previewComboBtn.addEventListener('click', function () {
+      if (!isTwoToneFinish(currentFinish()) || limitActive() || previewComboBtn.disabled) return;
+      requestPreview(currentFinish());
     });
   }
   if (dockBtn) {

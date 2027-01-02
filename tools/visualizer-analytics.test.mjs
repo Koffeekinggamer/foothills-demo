@@ -172,13 +172,10 @@ test('Playwright: mocked gtag records the default two-tone combo and a later top
     await page.locator('[data-step="wood"]').waitFor({ state: 'visible' });
     await page.locator('[data-finish-id="cherry"]').click();
     await page.locator('[data-finish-id="painted-two-tone"]').click();
+    await page.locator('[data-step="wood"]').waitFor({ state: 'visible' });
+    await page.locator('[data-viz-two-tone]').waitFor({ state: 'visible' });
     await page.waitForTimeout(800);
-    if (await page.locator('[data-step="wood"]').isHidden()) {
-      const change = page.locator('[data-viz-change-wood]');
-      if (await change.isVisible()) await change.click();
-      else await page.locator('[data-viz-goto="wood"]').click();
-      await page.locator('[data-step="wood"]').waitFor({ state: 'visible' });
-    }
+    assert.equal(await page.locator('[data-step="wood"]').isVisible(), true);
     await page.locator('[data-top-id="cherry"]').evaluate((el) => el.click());
     await page.locator('[data-top-stain-id="michaels"]').evaluate((el) => el.click());
     await page.locator('[data-base-id="gray"]').evaluate((el) => el.click());
