@@ -682,19 +682,18 @@ export function bootVisualizer() {
   function placeLeadCard() {
     if (!leadCard) return;
     const steps = root.querySelector('.viz-steps');
-    const generate = root.querySelector('[data-step="generate"]');
+    if (!steps || !steps.parentNode) return;
     const afterResult = !!(previewWrap && !previewWrap.hidden && previewUi.needsLead && !previewUi.leadGate);
-    if (afterResult && generate) {
-      const unlockEl = generate.querySelector('[data-viz-unlock]');
-      if (unlockEl) generate.insertBefore(leadCard, unlockEl);
-      else generate.appendChild(leadCard);
+    if (afterResult) {
+      if (leadCard.previousElementSibling !== steps) steps.parentNode.insertBefore(leadCard, steps.nextSibling);
       return;
     }
-    if (steps && steps.parentNode) steps.parentNode.insertBefore(leadCard, steps);
+    if (leadCard.nextElementSibling !== steps) steps.parentNode.insertBefore(leadCard, steps);
   }
 
   function scrollNoticeIntoView(target) {
     if (!target || target.hidden || typeof target.scrollIntoView !== 'function') return;
+    syncDockMetrics();
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     target.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
   }
@@ -1220,8 +1219,11 @@ export function bootVisualizer() {
   }
 
   function scrollPreviewIntoView() {
-    const target = (slider && previewWrap && !previewWrap.hidden) ? slider : ((previewWrap && !previewWrap.hidden) ? previewWrap : renderEl);
+    const title = document.querySelector('.page-visualizer .page-hero h1');
+    const image = (slider && previewWrap && !previewWrap.hidden) ? slider : ((previewWrap && !previewWrap.hidden) ? previewWrap : renderEl);
+    const target = title || image;
     if (!target || typeof target.scrollIntoView !== 'function') return;
+    syncDockMetrics();
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     target.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
   }
@@ -1474,7 +1476,7 @@ export function bootVisualizer() {
         remountTurnstile(generateWidget());
         updateDock();
         syncPreviewUi();
-        if (gated) scrollNoticeIntoView(leadCard);
+        if (gated) scrollPreviewIntoView();
         if (limited) scrollNoticeIntoView(limitNotice);
         return;
       }
@@ -1878,13 +1880,14 @@ export function bootVisualizer() {
       if (flow.step === 'photo') setStep('table');
       else if (flow.step === 'table') setStep('wood');
       else if (flow.step === 'wood') return;
-      else if (flow.hasPreview && leadCard && !leadCard.hidden) leadCard.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      else if (flow.hasPreview && leadCard && !leadCard.hidden) scrollNoticeIntoView(leadCard);
       else if (waitingForToken()) {
         updateDock();
       } else if (flow.error && flow.error.retry) requestPreview(currentFinish());
     });
   }
 
+  syncDockMetrics();
   if (selected) selectTable(selected.handle);
   else {
     root.querySelectorAll('.viz-pick[data-handle]').forEach(function (btn) {

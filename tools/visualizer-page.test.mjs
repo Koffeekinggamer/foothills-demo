@@ -926,7 +926,7 @@ test('a returning visitor can unlock without a render and the gate copy stays pu
   }
 });
 
-test('after a successful render at 390px the preview sits above the hi-res form, scroll targets the image, and the sticky button scrolls to the form', {
+test('after a successful render at 390px the preview sits above the hi-res form, the result stays in view, and the sticky button scrolls to the form', {
   skip: !distFile('see-it-in-my-space.html') && 'run npm run build first',
 }, async () => {
   const { chromium } = await import('playwright-core');
@@ -954,6 +954,7 @@ test('after a successful render at 390px the preview sits above the hi-res form,
         const id = this.getAttribute('data-viz-slider') != null ? 'image'
           : this.getAttribute('data-viz-preview') != null ? 'preview'
           : this.getAttribute('data-viz-lead') != null ? 'lead'
+          : this.matches('.page-hero h1') ? 'title'
           : (this.getAttribute('data-step') || this.className || this.tagName);
         window.__vizScrollTargets.push(id);
         return orig.call(this, opts);
@@ -994,8 +995,8 @@ test('after a successful render at 390px the preview sits above the hi-res form,
     assert.ok(layout.imageTop < layout.formTop, `image top ${layout.imageTop} should sit above form top ${layout.formTop}`);
     assert.ok(layout.panelBottom <= layout.formTop + 1, `form should sit below the table and wood panel, panelBottom ${layout.panelBottom} formTop ${layout.formTop}`);
     assert.equal(layout.imageInView, true, 'successful render scroll keeps the result image in view');
-    assert.equal(layout.scrollTargets.includes('lead'), false, `scroll target should be the image, got ${layout.scrollTargets.join(',')}`);
-    assert.equal(layout.scrollTargets.some((id) => id === 'image' || id === 'preview'), true, `scroll target should be the image, got ${layout.scrollTargets.join(',')}`);
+    assert.equal(layout.scrollTargets.includes('lead'), false, `post-render scroll should keep the result in view, got ${layout.scrollTargets.join(',')}`);
+    assert.equal(layout.scrollTargets.some((id) => id === 'title' || id === 'image' || id === 'preview'), true, `post-render scroll should land on the title or result, got ${layout.scrollTargets.join(',')}`);
     assert.equal(layout.dockHidden, false, 'sticky Get the full photo button stays after render');
     assert.equal(layout.dockText, 'Get the full photo');
     await page.locator('[data-viz-dock-primary]').click();
@@ -1008,6 +1009,158 @@ test('after a successful render at 390px the preview sits above the hi-res form,
     const formAfterClick = await page.locator('[data-viz-lead]').boundingBox();
     const view = page.viewportSize();
     assert.ok(formAfterClick && view && formAfterClick.y < view.height && formAfterClick.y + Math.min(formAfterClick.height, 48) > 0, 'sticky button scrolls to the hi-res form');
+    await page.close();
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
+test('after a mocked render at 390 and 1440 the stepper sits below the sticky header', {
+  skip: !distFile('see-it-in-my-space.html') && 'run npm run build first',
+}, async () => {
+  const { chromium } = await import('playwright-core');
+  const server = await startStatic();
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
+  const preview = jpeg.toString('base64');
+  try {
+    for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+      const page = await browser.newPage({ viewport });
+      await page.route('**/api/visualize-photo', async (route) => {
+        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, token: 'ok', hash: 'abc' }) });
+      });
+      await page.route('**/api/visualize', async (route) => {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ ok: true, mime: 'image/jpeg', image: preview, remaining: 0, needsLead: true }),
+        });
+      });
+      await page.goto(`${server.origin}/see-it-in-my-space?product=${OTHER}`, { waitUntil: 'load' });
+      await page.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+      await page.locator('[data-viz-thumb]').waitFor({ state: 'visible' });
+      if (viewport.width < 768) await page.locator('[data-viz-dock-primary]').click();
+      else await page.getByRole('button', { name: 'Continue to table' }).first().click();
+      await clickContinueToWood(page);
+      await page.locator('[data-finish-id="as-shown"]').click();
+      await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
+      await page.waitForFunction(() => {
+        const header = document.querySelector('.header');
+        const stepper = document.querySelector('.viz-progress-nav');
+        const title = document.querySelector('.page-hero h1');
+        const image = document.querySelector('[data-viz-slider]');
+        if (!header || !stepper || !title || !image) return false;
+        const headerBox = header.getBoundingClientRect();
+        const stepperBox = stepper.getBoundingClientRect();
+        const titleBox = title.getBoundingClientRect();
+        const imageBox = image.getBoundingClientRect();
+        return stepperBox.top >= headerBox.bottom - 0.5
+          && titleBox.top >= headerBox.bottom - 0.5
+          && titleBox.bottom <= window.innerHeight
+          && stepperBox.bottom <= window.innerHeight
+          && imageBox.top < window.innerHeight
+          && imageBox.bottom > headerBox.bottom;
+      }, null, { timeout: 4000 });
+      const layout = await page.evaluate(() => {
+        const header = document.querySelector('.header').getBoundingClientRect();
+        const title = document.querySelector('.page-hero h1').getBoundingClientRect();
+        const stepper = document.querySelector('.viz-progress-nav').getBoundingClientRect();
+        const image = document.querySelector('[data-viz-slider]').getBoundingClientRect();
+        return {
+          headerBottom: header.bottom,
+          titleTop: title.top,
+          titleBottom: title.bottom,
+          stepperTop: stepper.top,
+          stepperBottom: stepper.bottom,
+          imageTop: image.top,
+          imageBottom: image.bottom,
+          height: window.innerHeight,
+        };
+      });
+      assert.ok(layout.stepperTop >= layout.headerBottom - 0.5, `${viewport.width} stepper top ${layout.stepperTop} should sit at or below sticky header bottom ${layout.headerBottom}`);
+      assert.ok(layout.titleTop >= layout.headerBottom - 0.5, `${viewport.width} title top ${layout.titleTop} should sit at or below sticky header bottom ${layout.headerBottom}`);
+      assert.ok(layout.titleBottom <= layout.height, `${viewport.width} title should stay fully visible`);
+      assert.ok(layout.stepperBottom <= layout.height, `${viewport.width} stepper should stay fully visible`);
+      assert.ok(layout.imageTop < layout.height && layout.imageBottom > layout.headerBottom, `${viewport.width} result image should stay in view`);
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
+test('the post-render lead form keeps the same node, typed values, and presence across step switches', {
+  skip: !distFile('see-it-in-my-space.html') && 'run npm run build first',
+}, async () => {
+  const { chromium } = await import('playwright-core');
+  const server = await startStatic();
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
+  const preview = jpeg.toString('base64');
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.route('**/api/visualize-photo', async (route) => {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, token: 'ok', hash: 'abc' }) });
+    });
+    await page.route('**/api/visualize', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true, mime: 'image/jpeg', image: preview, remaining: 0, needsLead: true }),
+      });
+    });
+    await page.goto(`${server.origin}/see-it-in-my-space?product=${OTHER}`, { waitUntil: 'load' });
+    await page.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+    await page.locator('[data-viz-thumb]').waitFor({ state: 'visible' });
+    await page.locator('[data-viz-dock-primary]').click();
+    await clickContinueToWood(page);
+    await page.locator('[data-finish-id="as-shown"]').click();
+    await page.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
+    await page.locator('[data-viz-lead]').waitFor({ state: 'visible', timeout: 8000 });
+    await page.locator('#viz-name').fill('Pat');
+    await page.locator('#viz-email').fill('pat@example.com');
+    await page.locator('#viz-name').focus();
+    const before = await page.evaluate(() => {
+      const form = document.querySelector('[data-viz-lead]');
+      window.__vizLeadNode = form;
+      const widget = form.querySelector('[data-turnstile]');
+      return {
+        widgetId: widget ? widget.getAttribute('data-widget-id') : '',
+        name: document.querySelector('#viz-name').value,
+        email: document.querySelector('#viz-email').value,
+      };
+    });
+    assert.equal(before.name, 'Pat');
+    assert.equal(before.email, 'pat@example.com');
+
+    for (const step of ['wood', 'table', 'photo', 'generate']) {
+      await page.locator(`[data-viz-goto="${step}"]`).click();
+      const state = await page.evaluate(() => {
+        const form = document.querySelector('[data-viz-lead]');
+        const widget = form && form.querySelector('[data-turnstile]');
+        return {
+          sameNode: form === window.__vizLeadNode,
+          visible: !!(form && !form.hidden && (form.offsetWidth || form.offsetHeight || form.getClientRects().length)),
+          name: document.querySelector('#viz-name').value,
+          email: document.querySelector('#viz-email').value,
+          widgetId: widget ? widget.getAttribute('data-widget-id') : '',
+        };
+      });
+      assert.equal(state.sameNode, true, `${step} keeps the same lead form node`);
+      assert.equal(state.visible, true, `${step} keeps the lead form present after a successful render`);
+      assert.equal(state.name, 'Pat', `${step} keeps the typed name`);
+      assert.equal(state.email, 'pat@example.com', `${step} keeps the typed email`);
+      assert.equal(state.widgetId, before.widgetId, `${step} keeps the same Turnstile widget`);
+    }
+
+    await page.locator('[data-viz-goto="wood"]').click();
+    assert.equal(await page.locator('[data-viz-lead]').isVisible(), true, 'wood step keeps the hi-res form available');
+    await page.locator('[data-viz-goto="generate"]').click();
+    assert.equal(await page.locator('[data-viz-lead]').isVisible(), true, 'returning to preview keeps the hi-res form');
+    assert.equal(await page.locator('#viz-name').inputValue(), 'Pat');
+    assert.equal(await page.evaluate(() => document.querySelector('[data-viz-lead]') === window.__vizLeadNode), true);
     await page.close();
   } finally {
     await browser.close();
