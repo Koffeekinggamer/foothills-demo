@@ -49,6 +49,7 @@ import {
   twoToneLine,
   baseChoiceLabel,
 } from '../data/visualizer-two-tone.mjs';
+import { trackTwoToneSelected, trackWoodSelected } from '../data/visualizer-analytics.mjs';
 
 const FINISH_LABEL = Object.fromEntries(WOOD_FINISHES.map((row) => [row.id, row.label]));
 const RENDER_TIMEOUT_MS = 70_000;
@@ -81,6 +82,8 @@ export function bootVisualizer() {
   let pendingTopStain = '';
   let pendingBase = '';
   let twoToneTouched = false;
+  let lastWoodEventKey = '';
+  let lastTwoToneEventKey = '';
   let photoMustAccept = false;
   const previewUi = { phase: 'idle', message: '', needsLead: false, retry: false, leadGate: false };
   const WAIT_HINT = 'This usually takes 35 to 40 seconds.';
@@ -360,6 +363,40 @@ export function bootVisualizer() {
       topStain: currentTopStain() || NATURAL_STAIN_ID,
       base: currentBase() || 'black',
     };
+  }
+
+  function productSlug() {
+    return selected && selected.handle ? selected.handle : '';
+  }
+
+  function trackCurrentWood() {
+    const species = currentFinish();
+    const stain = currentStain() || (species === 'as-shown' ? '' : NATURAL_STAIN_ID);
+    const key = productSlug() + '|' + species + '|' + stain + '|' + (isTwoToneFinish(species) ? '1' : '0');
+    if (key === lastWoodEventKey) return;
+    lastWoodEventKey = key;
+    trackWoodSelected({
+      species: species,
+      stain: stain,
+      productSlug: productSlug(),
+    }, window);
+  }
+
+  function trackCurrentTwoTone() {
+    if (!isTwoToneFinish(currentFinish())) return;
+    const top = currentTop();
+    const topStain = currentTopStain() || NATURAL_STAIN_ID;
+    const base = currentBase() || 'black';
+    if (!top || !base) return;
+    const key = productSlug() + '|' + top + '|' + topStain + '|' + base;
+    if (key === lastTwoToneEventKey) return;
+    lastTwoToneEventKey = key;
+    trackTwoToneSelected({
+      top: top,
+      topStain: topStain,
+      base: base,
+      productSlug: productSlug(),
+    }, window);
   }
 
   function syncStains(speciesId) {
@@ -654,6 +691,8 @@ export function bootVisualizer() {
       btn.hidden = btn.getAttribute('data-handle') !== handle;
     });
     twoToneTouched = false;
+    lastWoodEventKey = '';
+    lastTwoToneEventKey = '';
     syncFinishes(row.finishes || ['as-shown']);
     updateDock();
   }
@@ -1520,6 +1559,8 @@ export function bootVisualizer() {
       applyTwoToneDefaults();
       syncTwoTone();
       updateSummary();
+      trackCurrentWood();
+      trackCurrentTwoTone();
       scheduleChoiceRender();
       return;
     }
@@ -1528,6 +1569,7 @@ export function bootVisualizer() {
       if (natural) natural.checked = true;
       syncStains(finishId);
     }
+    trackCurrentWood();
     const offered = stainsForSpecies(finishId);
     const waitForStain = finishId !== 'as-shown' && !isWalnutSpecies(finishId) && offered.length > 1;
     if (waitForStain) {
@@ -2018,6 +2060,8 @@ export function bootVisualizer() {
       if (isTwoToneFinish(input.value)) applyTwoToneDefaults();
       syncStains(currentFinish());
       updateSummary();
+      trackCurrentWood();
+      if (isTwoToneFinish(input.value)) trackCurrentTwoTone();
     });
   });
   root.querySelectorAll('input[name="stain"]').forEach(function (input) {
@@ -2025,6 +2069,7 @@ export function bootVisualizer() {
       if (input.disabled || limitActive()) return;
       flow = selectStain(flow, input.value, stainsForSpecies(currentFinish()));
       updateSummary();
+      trackCurrentWood();
       if (flow.step === 'wood' || flow.hasPreview) scheduleChoiceRender();
     });
   });
@@ -2036,6 +2081,7 @@ export function bootVisualizer() {
       if (input) input.checked = true;
       flow = selectStain(flow, id, stainsForSpecies(currentFinish()));
       updateSummary();
+      trackCurrentWood();
       scheduleChoiceRender();
     });
   });
@@ -2052,6 +2098,8 @@ export function bootVisualizer() {
     twoToneTouched = true;
     syncTwoTone();
     updateSummary();
+    trackCurrentWood();
+    trackCurrentTwoTone();
     if (flow.step === 'wood' || flow.hasPreview) scheduleChoiceRender();
   }
   root.querySelectorAll('.viz-swatch[data-top-id]').forEach(function (label) {
@@ -2101,6 +2149,8 @@ export function bootVisualizer() {
       syncStains(currentFinish());
       renderRetryWoods(offeredFinishes());
       updateSummary();
+      trackCurrentWood();
+      if (isTwoToneFinish(id)) trackCurrentTwoTone();
       scrollPreviewIntoView();
       requestPreview(id);
     });
