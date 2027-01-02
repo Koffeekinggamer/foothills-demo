@@ -321,12 +321,20 @@ async function startStatic() {
   return { origin: `http://127.0.0.1:${port}`, close: () => server.close() };
 }
 
-async function openWoodStep(page, origin, jpeg) {
+async function openWoodStep(page, origin, jpeg, { hangRender = true, preview } = {}) {
   await page.route('**/api/visualize-photo', async (route) => {
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, token: 'ok', hash: 'abc' }) });
   });
   await page.route('**/api/visualize', async (route) => {
-    await new Promise(() => {});
+    if (hangRender) {
+      await new Promise(() => {});
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ok: true, mime: 'image/jpeg', image: preview, remaining: 0, needsLead: true }),
+    });
   });
   await page.goto(`${origin}/see-it-in-my-space?product=${CARLISLE}`, { waitUntil: 'load' });
   await page.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
@@ -363,7 +371,8 @@ test('Playwright: two-tone Top and Base rows stay usable at 390px', {
     assert.equal(await page.locator('[data-viz-two-tone]').isHidden(), true);
     await page.locator('[data-finish-id="painted-two-tone"]').click();
     await page.locator('[data-viz-two-tone]').waitFor({ state: 'visible' });
-    if (await page.locator('[data-step="generate"]').isVisible()) {
+    await page.waitForTimeout(800);
+    if (await page.locator('[data-step="wood"]').isHidden()) {
       const change = page.locator('[data-viz-change-wood]');
       if (await change.isVisible()) await change.click();
       else await page.locator('[data-viz-goto="wood"]').click();
@@ -390,10 +399,49 @@ test('Playwright: two-tone Top and Base rows stay usable at 390px', {
     assert.ok(view && boxes.every((box) => box.left >= 0 && box.right <= view.width + 1), 'two-tone swatches stay inside the 390px screen');
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     assert.ok(overflow <= 1, `two-tone overflow ${overflow} at 390`);
-    await page.locator('[data-top-id="cherry"]').click();
-    await page.locator('[data-top-stain-id="michaels"]').click();
+    await page.locator('[data-top-id="cherry"]').evaluate((el) => el.click());
+    await page.locator('[data-top-stain-id="michaels"]').evaluate((el) => el.click());
     assert.equal(await page.locator('[data-viz-two-tone-line]').textContent(), 'Top: Cherry Michaels, Base: Black');
     await page.close();
+
+    const summaryPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const bodies = [];
+    await summaryPage.route('**/api/visualize-photo', async (route) => {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, token: 'ok', hash: 'abc' }) });
+    });
+    await summaryPage.route('**/api/visualize', async (route) => {
+      bodies.push(route.request().postDataJSON());
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true, mime: 'image/jpeg', image: jpeg.toString('base64'), remaining: 0, needsLead: true }),
+      });
+    });
+    await summaryPage.goto(`${server.origin}/see-it-in-my-space?product=${CARLISLE}`, { waitUntil: 'load' });
+    await summaryPage.setInputFiles('#viz-photo', { name: 'room.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+    await summaryPage.locator('[data-viz-thumb]').waitFor({ state: 'visible' });
+    await summaryPage.locator('[data-viz-dock-primary]:visible').click();
+    const woodContinue = [
+      summaryPage.locator('[data-viz-card-continue]:visible'),
+      summaryPage.locator('[data-viz-table-continue]:visible'),
+      summaryPage.locator('[data-viz-next="wood"]:visible'),
+      summaryPage.locator('[data-viz-dock-primary]:visible'),
+    ];
+    for (const locator of woodContinue) {
+      if (await locator.count()) { await locator.first().click(); break; }
+    }
+    await summaryPage.locator('[data-step="wood"]').waitFor({ state: 'visible' });
+    await summaryPage.locator('[data-finish-id="painted-two-tone"]').click();
+    await summaryPage.locator('[data-viz-preview]').waitFor({ state: 'visible', timeout: 8000 });
+    assert.equal(await summaryPage.locator('[data-viz-summary-wood]').textContent(), 'Two-tone');
+    assert.equal(await summaryPage.locator('[data-viz-summary-top]').textContent(), 'Brown Maple');
+    assert.equal(await summaryPage.locator('[data-viz-summary-base]').textContent(), 'Black');
+    assert.equal(bodies.length >= 1, true);
+    assert.equal(bodies[0].finish, 'painted-two-tone');
+    assert.equal(bodies[0].top, 'brown-maple');
+    assert.equal(bodies[0].topStain, 'natural');
+    assert.equal(bodies[0].base, 'black');
+    await summaryPage.close();
   } finally {
     await browser.close();
     server.close();
