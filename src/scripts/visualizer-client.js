@@ -695,6 +695,7 @@ export function bootVisualizer() {
 
   function scrollNoticeIntoView(target) {
     if (!target || target.hidden || typeof target.scrollIntoView !== 'function') return;
+    syncDockMetrics();
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     target.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
   }
@@ -1220,8 +1221,11 @@ export function bootVisualizer() {
   }
 
   function scrollPreviewIntoView() {
-    const target = (slider && previewWrap && !previewWrap.hidden) ? slider : ((previewWrap && !previewWrap.hidden) ? previewWrap : renderEl);
+    const title = document.querySelector('.page-visualizer .page-hero h1');
+    const image = (slider && previewWrap && !previewWrap.hidden) ? slider : ((previewWrap && !previewWrap.hidden) ? previewWrap : renderEl);
+    const target = title || image;
     if (!target || typeof target.scrollIntoView !== 'function') return;
+    syncDockMetrics();
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     target.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
   }
@@ -1474,7 +1478,7 @@ export function bootVisualizer() {
         remountTurnstile(generateWidget());
         updateDock();
         syncPreviewUi();
-        if (gated) scrollNoticeIntoView(leadCard);
+        if (gated) scrollPreviewIntoView();
         if (limited) scrollNoticeIntoView(limitNotice);
         return;
       }
@@ -1878,13 +1882,14 @@ export function bootVisualizer() {
       if (flow.step === 'photo') setStep('table');
       else if (flow.step === 'table') setStep('wood');
       else if (flow.step === 'wood') return;
-      else if (flow.hasPreview && leadCard && !leadCard.hidden) leadCard.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      else if (flow.hasPreview && leadCard && !leadCard.hidden) scrollNoticeIntoView(leadCard);
       else if (waitingForToken()) {
         updateDock();
       } else if (flow.error && flow.error.retry) requestPreview(currentFinish());
     });
   }
 
+  syncDockMetrics();
   if (selected) selectTable(selected.handle);
   else {
     root.querySelectorAll('.viz-pick[data-handle]').forEach(function (btn) {
