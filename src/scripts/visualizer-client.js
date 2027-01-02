@@ -679,6 +679,20 @@ export function bootVisualizer() {
     if (leadSubmit) leadSubmit.textContent = unlock ? 'Unlock my previews' : 'Send my photo and quote';
   }
 
+  function placeLeadCard() {
+    if (!leadCard) return;
+    const steps = root.querySelector('.viz-steps');
+    const generate = root.querySelector('[data-step="generate"]');
+    const afterResult = !!(previewWrap && !previewWrap.hidden && previewUi.needsLead && !previewUi.leadGate);
+    if (afterResult && generate) {
+      const unlockEl = generate.querySelector('[data-viz-unlock]');
+      if (unlockEl) generate.insertBefore(leadCard, unlockEl);
+      else generate.appendChild(leadCard);
+      return;
+    }
+    if (steps && steps.parentNode) steps.parentNode.insertBefore(leadCard, steps);
+  }
+
   function scrollNoticeIntoView(target) {
     if (!target || target.hidden || typeof target.scrollIntoView !== 'function') return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -711,6 +725,7 @@ export function bootVisualizer() {
     if (leadCard && !rendering) leadCard.hidden = !previewUi.needsLead || limited;
     if (gated && previewUi.needsLead) setStatus('');
     syncLeadCopy();
+    placeLeadCard();
     if (retryBtn && !rendering) {
       retryBtn.hidden = limited || !previewUi.retry;
       retryBtn.disabled = waitingForToken();
@@ -1205,7 +1220,7 @@ export function bootVisualizer() {
   }
 
   function scrollPreviewIntoView() {
-    const target = (previewWrap && !previewWrap.hidden) ? previewWrap : renderEl;
+    const target = (slider && previewWrap && !previewWrap.hidden) ? slider : ((previewWrap && !previewWrap.hidden) ? previewWrap : renderEl);
     if (!target || typeof target.scrollIntoView !== 'function') return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     target.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
@@ -1477,10 +1492,10 @@ export function bootVisualizer() {
       if (payload.needsLead) {
         leadCard.hidden = false;
         if (unlock) unlock.hidden = true;
-        remountTurnstile(leadForm);
         showRemaining(payload.remaining, false);
         setStatus('Fill out the information below to receive your hi-res image and 5 more previews.');
         setPreviewUi({ phase: 'ready', message: '', needsLead: true, retry: false });
+        remountTurnstile(leadForm);
       } else if (Number(payload.remaining) === 0) {
         if (leadCard) leadCard.hidden = true;
         showRemaining(0, true);
@@ -1499,6 +1514,7 @@ export function bootVisualizer() {
       pendingStain = lastRenderedStain;
       flow = markRenderReady(flow);
       renderRetryWoods(offeredFinishes());
+      placeLeadCard();
     } catch (err) {
       const timedOut = err && err.name === 'AbortError' && Date.now() - renderStarted >= RENDER_TIMEOUT_MS - 250;
       const aborted = err && err.name === 'AbortError' && !timedOut;
@@ -1529,6 +1545,7 @@ export function bootVisualizer() {
         requestPreview(String(queued).split('|')[0] || currentFinish());
       } else {
         setBusy(false);
+        if (previewWrap && !previewWrap.hidden && previewUi.phase === 'ready') scrollPreviewIntoView();
       }
     }
   }
@@ -1603,12 +1620,14 @@ export function bootVisualizer() {
       setPreviewShown(true);
       if (previewWait) previewWait.hidden = true;
       leadCard.hidden = false;
-      remountTurnstile(leadForm);
       flow = markRenderReady(flow);
       setPreviewUi({ phase: 'ready', message: '', needsLead: true, retry: false });
+      remountTurnstile(leadForm);
       setStep('generate');
       setCompare(50);
       renderRetryWoods(offeredFinishes());
+      placeLeadCard();
+      scrollPreviewIntoView();
       setStatus('Mock result for local screenshots. This is not a live render.');
     };
     img.src = after.toDataURL('image/jpeg', 0.9);
