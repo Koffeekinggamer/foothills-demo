@@ -618,15 +618,24 @@ export function bootVisualizer() {
     return !!pendingGenerate && !!generateWidget() && !currentRenderToken();
   }
 
+  function unlockGateActive() {
+    return !!(previewUi.leadGate || (previewUi.phase === 'gated' && previewUi.needsLead));
+  }
+
+  function renderInFlight() {
+    return !!(flow.rendering || previewUi.phase === 'rendering' || waitingForToken());
+  }
+
   function dockLabel() {
     if (flow.rendering) return 'Cancel';
     if (flow.step === 'photo') return 'Continue to table';
     if (flow.step === 'table') return 'Continue to wood';
     if (flow.step === 'wood') return 'Pick a wood';
-    if (waitingForToken()) return PREPARING_COPY;
+    if (unlockGateActive()) return 'Unlock my previews';
+    if (renderInFlight()) return PREPARING_COPY;
     if (flow.error && flow.error.retry) return 'Try again';
     if (flow.hasPreview) return 'Get the full photo';
-    return PREPARING_COPY;
+    return 'Try again';
   }
 
   function limitActive() {
@@ -757,6 +766,29 @@ export function bootVisualizer() {
     }
   }
 
+  let lastDockH = 0;
+
+  function measuredDockHeight() {
+    if (!dock) return lastDockH;
+    if (!dock.hidden) {
+      const height = Math.ceil(dock.getBoundingClientRect().height);
+      if (height > 0) lastDockH = height;
+    }
+    return lastDockH;
+  }
+
+  function leadFormSubstantiallyInView() {
+    if (!leadCard || leadCard.hidden) return false;
+    const box = leadCard.getBoundingClientRect();
+    if (!(box.height > 0 && box.width > 0)) return false;
+    const header = document.querySelector('.header');
+    const topBound = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
+    const bottomBound = window.innerHeight;
+    const visible = Math.max(0, Math.min(box.bottom, bottomBound) - Math.max(box.top, topBound));
+    const needed = Math.min(box.height, Math.max(0, bottomBound - topBound)) * 0.4;
+    return visible >= Math.max(96, needed);
+  }
+
   function syncDockMetrics() {
     const header = document.querySelector('.header');
     if (header) {
@@ -765,14 +797,17 @@ export function bootVisualizer() {
       document.documentElement.style.setProperty('--viz-header-h', headerH);
     }
     const mobile = window.matchMedia('(max-width: 767px)').matches;
+    const dockH = measuredDockHeight();
+    const clearance = mobile && dockH > 0 ? dockH + 'px' : '0px';
+    document.body.style.setProperty('--viz-dock-clearance', clearance);
+    document.documentElement.style.setProperty('--viz-dock-clearance', clearance);
     if (!mobile || !dock || dock.hidden) {
       document.body.style.setProperty('--viz-dock-h', '0px');
       document.documentElement.style.setProperty('--viz-dock-h', '0px');
       return;
     }
-    const height = Math.ceil(dock.getBoundingClientRect().height);
-    document.body.style.setProperty('--viz-dock-h', height + 'px');
-    document.documentElement.style.setProperty('--viz-dock-h', height + 'px');
+    document.body.style.setProperty('--viz-dock-h', dockH + 'px');
+    document.documentElement.style.setProperty('--viz-dock-h', dockH + 'px');
   }
 
   function updateDock() {
@@ -792,11 +827,9 @@ export function bootVisualizer() {
       woodNext.disabled = !flow.table;
     });
     if (dock) {
-      const submit = leadCard && !leadCard.hidden ? leadCard.querySelector('[type="submit"]') : null;
-      const box = submit ? submit.getBoundingClientRect() : null;
-      const leadOnScreen = !!(box && box.height > 0 && box.top < window.innerHeight - 12 && box.bottom > 72);
       const mobilePhoto = flow.step === 'photo' && window.matchMedia('(max-width: 767px)').matches;
-      dock.hidden = (!mobilePhoto && (flow.step === 'photo' || flow.step === 'table' || flow.step === 'wood')) || !!(leadOnScreen && flow.hasPreview && !flow.rendering);
+      const hideForLead = leadFormSubstantiallyInView() && !flow.rendering;
+      dock.hidden = (!mobilePhoto && (flow.step === 'photo' || flow.step === 'table' || flow.step === 'wood')) || hideForLead;
     }
     syncDockMetrics();
     syncPhotoFrameCap();
@@ -1474,8 +1507,8 @@ export function bootVisualizer() {
           updateSummary();
         }
         remountTurnstile(generateWidget());
-        updateDock();
         syncPreviewUi();
+        updateDock();
         if (gated) scrollPreviewIntoView();
         if (limited) scrollNoticeIntoView(limitNotice);
         return;
@@ -1880,7 +1913,7 @@ export function bootVisualizer() {
       if (flow.step === 'photo') setStep('table');
       else if (flow.step === 'table') setStep('wood');
       else if (flow.step === 'wood') return;
-      else if (flow.hasPreview && leadCard && !leadCard.hidden) scrollNoticeIntoView(leadCard);
+      else if (leadCard && !leadCard.hidden && (unlockGateActive() || flow.hasPreview)) scrollNoticeIntoView(leadCard);
       else if (waitingForToken()) {
         updateDock();
       } else if (flow.error && flow.error.retry) requestPreview(currentFinish());
